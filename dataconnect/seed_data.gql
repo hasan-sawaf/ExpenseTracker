@@ -1,0 +1,52 @@
+# LOCAL EMULATOR ONLY — Sample seed data for prototyping Money Tracker
+mutation SeedLocalDemoData @auth(level: NO_ACCESS) @transaction {
+  user_upsert(
+    data: {
+      uid: "demo-user"
+      displayName: "Demo User"
+      defaultDailyRate: 15000
+      displayCurrency: "both"
+    }
+  )
+  salary: transaction_insert(
+    data: {
+      userUid: "demo-user"
+      title: "Monthly Salary"
+      type: INCOME
+      amount: 1000
+      currency: USD
+      exchangeRate: 15000
+      amountUsd: 1000
+      amountSyp: 15000000
+      category: SALARY
+      date: "2026-12-01T09:00:00Z"
+      notes: "December salary"
+    }
+  )
+  incomeConversion_insert(
+    data: {
+      transactionId_expr: "response.salary.id"
+      userUid: "demo-user"
+      usdAmount: 300
+      exchangeRate: 15200
+      sypAmount: 4560000
+      date: "2026-12-02T12:00:00Z"
+      notes: "Exchange office"
+    }
+  )
+  transaction_insert(
+    data: {
+      userUid: "demo-user"
+      title: "Groceries"
+      type: EXPENSE
+      amount: 750000
+      currency: SYP
+      exchangeRate: 15000
+      amountUsd: 50
+      amountSyp: 750000
+      category: FOOD
+      date: "2026-12-03T15:30:00Z"
+      notes: "Weekly market"
+    }
+  )
+}

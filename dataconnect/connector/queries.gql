@@ -1,0 +1,147 @@
+# Authorized Queries for Money Tracker (scoped strictly to auth.uid)
+
+query GetMyProfile @auth(level: USER_ANON) {
+  user(key: { uid_expr: "auth.uid" }) {
+    uid
+    displayName
+    defaultDailyRate
+    displayCurrency
+    createdAt
+    updatedAt
+  }
+}
+
+query ListMyTransactions
+  @auth(level: USER_ANON)
+  @refresh(onMutationExecuted: {
+    operation: "CreateTransaction"
+    condition: "request.auth.uid == mutation.auth.uid"
+  })
+  @refresh(onMutationExecuted: {
+    operation: "UpdateTransaction"
+    condition: "request.auth.uid == mutation.auth.uid"
+  })
+  @refresh(onMutationExecuted: {
+    operation: "DeleteTransaction"
+    condition: "request.auth.uid == mutation.auth.uid"
+  })
+  @refresh(onMutationExecuted: {
+    operation: "AddIncomeConversion"
+    condition: "request.auth.uid == mutation.auth.uid"
+  })
+  @refresh(onMutationExecuted: {
+    operation: "DeleteIncomeConversion"
+    condition: "request.auth.uid == mutation.auth.uid"
+  }) {
+  transactions(
+    where: { userUid: { eq_expr: "auth.uid" } }
+    orderBy: [{ date: DESC }, { createdAt: DESC }]
+  ) {
+    id
+    title
+    type
+    amount
+    currency
+    exchangeRate
+    amountUsd
+    amountSyp
+    category
+    date
+    notes
+    createdAt
+    updatedAt
+    conversions: incomeConversions_on_transaction(orderBy: [{ date: ASC }]) {
+      id
+      usdAmount
+      exchangeRate
+      sypAmount
+      date
+      notes
+    }
+  }
+}
+
+query ListMyTransactionsInRange(
+  $startDate: Timestamp!
+  $endDate: Timestamp!
+)
+  @auth(level: USER_ANON)
+  @refresh(onMutationExecuted: {
+    operation: "CreateTransaction"
+    condition: "request.auth.uid == mutation.auth.uid"
+  })
+  @refresh(onMutationExecuted: {
+    operation: "UpdateTransaction"
+    condition: "request.auth.uid == mutation.auth.uid"
+  })
+  @refresh(onMutationExecuted: {
+    operation: "DeleteTransaction"
+    condition: "request.auth.uid == mutation.auth.uid"
+  })
+  @refresh(onMutationExecuted: {
+    operation: "AddIncomeConversion"
+    condition: "request.auth.uid == mutation.auth.uid"
+  })
+  @refresh(onMutationExecuted: {
+    operation: "DeleteIncomeConversion"
+    condition: "request.auth.uid == mutation.auth.uid"
+  }) {
+  transactions(
+    where: {
+      userUid: { eq_expr: "auth.uid" }
+      date: { ge: $startDate, lt: $endDate }
+    }
+    orderBy: [{ date: DESC }, { createdAt: DESC }]
+  ) {
+    id
+    title
+    type
+    amount
+    currency
+    exchangeRate
+    amountUsd
+    amountSyp
+    category
+    date
+    notes
+    createdAt
+    updatedAt
+    conversions: incomeConversions_on_transaction(orderBy: [{ date: ASC }]) {
+      id
+      usdAmount
+      exchangeRate
+      sypAmount
+      date
+      notes
+    }
+  }
+}
+
+query GetTransactionById($id: UUID!) @auth(level: USER_ANON) {
+  transactions(
+    where: { id: { eq: $id }, userUid: { eq_expr: "auth.uid" } }
+    limit: 1
+  ) {
+    id
+    title
+    type
+    amount
+    currency
+    exchangeRate
+    amountUsd
+    amountSyp
+    category
+    date
+    notes
+    createdAt
+    updatedAt
+    conversions: incomeConversions_on_transaction(orderBy: [{ date: ASC }]) {
+      id
+      usdAmount
+      exchangeRate
+      sypAmount
+      date
+      notes
+    }
+  }
+}

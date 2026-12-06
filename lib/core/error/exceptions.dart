@@ -1,0 +1,27 @@
+/// Base class for data-layer exceptions before translation into [Failure].
+sealed class AppException implements Exception {
+  const AppException(this.message);
+  final String message;
+
+  @override
+  String toString() => '$runtimeType: $message';
+}
+
+final class ValidationException extends AppException {
+  const ValidationException(super.message, {this.fieldErrors = const {}});
+  final Map<String, String> fieldErrors;
+}
+
+final class NotFoundException extends AppException {
+  const NotFoundException(super.message);
+}
+
+final class FirestoreDataException extends AppException {
+  const FirestoreDataException(super.message, {this.code});
+  final String? code;
+}
+
+final class AuthException extends AppException {
+  const AuthException(super.message, {this.code});
+  final String? code;
+}

@@ -1,0 +1,5 @@
+connectorId: "expense-tracker"
+generate:
+  dartSdk:
+    outputDir: "../../lib/dataconnect_generated"
+    package: "expense_tracker_dataconnect"

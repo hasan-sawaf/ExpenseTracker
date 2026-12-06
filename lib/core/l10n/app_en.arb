@@ -1,0 +1,204 @@
+{
+  "@@locale": "en",
+  "appTitle": "Money Tracker",
+  "appSubtitle": "Income, real spending, and USD ⇄ SYP exchange tracking",
+  "navOverview": "Overview & Charts",
+  "navAdd": "Add Entry",
+  "navTransactions": "Transactions",
+
+  "todayRateLabel": "Today’s Rate",
+  "rateUnitPrefix": "1 $ =",
+  "rateUnitSuffix": "SYP",
+  "displayModeLabel": "View",
+  "viewBoth": "USD + SYP",
+  "viewUSD": "USD ($)",
+  "viewSYP": "SYP (ل.س)",
+  "toggleThemeAria": "Toggle dark or light theme",
+  "toggleLangAria": "Switch language between English and Arabic",
+  "increaseRateAria": "Increase exchange rate by 500",
+  "decreaseRateAria": "Decrease exchange rate by 500",
+  "usdBtn": "USD ($)",
+  "sypBtn": "SYP",
+  "apiChecking": "Checking...",
+  "apiOnline": "Connected",
+  "apiOffline": "Offline",
+
+  "monthlyOverview": "Monthly Overview",
+  "prevMonth": "Previous month",
+  "nextMonth": "Next month",
+  "currentMonthBtn": "This Month",
+  "quickAddExpense": "Expense",
+  "quickAddIncome": "Income",
+  "totalIncome": "Total Income",
+  "totalSpent": "Total Spent",
+  "netBalance": "Net Balance",
+  "walletsLabel": "Cash Wallets",
+  "usdWalletLabel": "USD Cash:",
+  "sypWalletLabel": "SYP Cash:",
+  "incomeVsSpentHint": "Spent {pct}% of income",
+  "@incomeVsSpentHint": {
+    "placeholders": {
+      "pct": { "type": "String" }
+    }
+  },
+  "noIncomeRecorded": "No income recorded this month",
+
+  "cashFlowTitle": "Cash Flow",
+  "flowDaily": "Daily (This Month)",
+  "flowMonthly": "6-Month Trend",
+  "flowIncomeLegend": "Income",
+  "flowSpentLegend": "Spent",
+  "flowNetLabel": "Net",
+  "noChartData": "No transactions in this period yet.",
+
+  "categoryFlowTitle": "Category Flow",
+  "breakdownExpenses": "Expenses",
+  "breakdownIncome": "Income",
+  "noBreakdownData": "No matching records for this month.",
+
+  "usdConversionsTitle": "USD Income Conversions (USD → SYP)",
+  "noUsdIncomes": "No USD income entries for this month.",
+  "convertedSummary": "Converted {converted} / {total} → {syp}",
+  "@convertedSummary": {
+    "placeholders": {
+      "converted": { "type": "String" },
+      "total": { "type": "String" },
+      "syp": { "type": "String" }
+    }
+  },
+  "remainingUsdLabel": "Remaining in USD: {remaining}",
+  "@remainingUsdLabel": {
+    "placeholders": {
+      "remaining": { "type": "String" }
+    }
+  },
+  "convertActionBtn": "Convert $ → SYP",
+  "convertModalTitle": "Convert USD Income to SYP",
+  "convertAvailableLabel": "Available to convert:",
+  "convertUsdAmountLabel": "Amount in USD ($)",
+  "convertRateLabel": "Exchange Rate Used (1 $ = SYP)",
+  "convertDateLabel": "Exchange Date",
+  "convertNotesLabel": "Note (optional)",
+  "convertNotesPlaceholder": "e.g. Exchange office",
+  "convertReceivePreview": "You receive: {syp}",
+  "@convertReceivePreview": {
+    "placeholders": {
+      "syp": { "type": "String" }
+    }
+  },
+  "convertSubmitBtn": "Record Conversion",
+  "convertHistoryLabel": "Recorded Conversions",
+  "convertAllBtn": "All Remaining",
+  "removeConversionAria": "Remove conversion",
+  "toastConverted": "USD → SYP conversion recorded",
+  "toastConversionDeleted": "Conversion removed",
+
+  "addTransaction": "Add Transaction",
+  "addPageSubtitle": "Record a daily expense or new income in USD or SYP",
+  "recentAdditionsTitle": "Recent Entries",
+  "viewAllTransactionsBtn": "View all",
+  "todayBtn": "Today",
+  "yesterdayBtn": "Yesterday",
+  "typeExpense": "Expense",
+  "typeIncome": "Income",
+  "titleLabel": "Title",
+  "titlePlaceholderExpense": "e.g. Groceries, Taxi, Internet",
+  "titlePlaceholderIncome": "e.g. Monthly Salary, Freelance Project",
+  "amountLabel": "Amount",
+  "currencyLabel": "Currency",
+  "exchangeRateLabel": "Day’s Rate (1$ = SYP)",
+  "equivalentPrefix": "Equivalent:",
+  "categoryLabel": "Category",
+  "dateLabel": "Date",
+  "notesLabel": "Notes",
+  "optionalTag": "(optional)",
+  "notesPlaceholder": "Add any details...",
+  "saveExpenseBtn": "Add Expense",
+  "saveIncomeBtn": "Add Income",
+
+  "initialConvertToggle": "Did you exchange part of this USD income to SYP?",
+  "initialConvertAmountLabel": "Converted USD ($)",
+  "initialConvertRateLabel": "Rate Used (1$ = SYP)",
+  "initialConvertSummary": "Exchanged {usd} → {syp} · Kept in USD: {rem}",
+  "@initialConvertSummary": {
+    "placeholders": {
+      "usd": { "type": "String" },
+      "syp": { "type": "String" },
+      "rem": { "type": "String" }
+    }
+  },
+
+  "historyHeading": "Transactions",
+  "searchPlaceholder": "Search title or notes...",
+  "searchAria": "Search transactions",
+  "filtersBtn": "Filters",
+  "filterAll": "All",
+  "filterExpenses": "Expenses",
+  "filterIncome": "Income",
+  "presetAll": "All Time",
+  "presetToday": "Today",
+  "presetWeek": "This Week",
+  "presetMonth": "This Month",
+  "allCategories": "All Categories",
+  "multiCategoriesCount": "{count} categories",
+  "@multiCategoriesCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "allCurrencies": "All Currencies",
+  "fromDate": "From",
+  "toDate": "To",
+  "minUsd": "Min $",
+  "maxUsd": "Max $",
+  "sortLabel": "Sort",
+  "sortNewest": "Newest First",
+  "sortOldest": "Oldest First",
+  "sortHighest": "Highest Amount ($)",
+  "sortLowest": "Lowest Amount ($)",
+  "resetFilters": "Reset",
+  "filteredIncome": "Income:",
+  "filteredSpent": "Spent:",
+  "filteredNet": "Net:",
+  "loadingText": "Loading transactions...",
+  "emptyExpenses": "No transactions match your filters. Try adjusting filters or add one.",
+
+  "editTransaction": "Edit Transaction",
+  "closeModal": "Close",
+  "cancel": "Cancel",
+  "saveChanges": "Save Changes",
+  "editBtn": "Edit",
+  "deleteBtn": "Delete",
+  "confirmDelete": "Are you sure you want to delete this transaction?",
+  "confirmDeleteConversion": "Remove this conversion record?",
+  "rateTag": "1$ = {rate} SYP",
+  "@rateTag": {
+    "placeholders": {
+      "rate": { "type": "String" }
+    }
+  },
+
+  "toastAdded": "Transaction added successfully",
+  "toastUpdated": "Transaction updated successfully",
+  "toastDeleted": "Transaction deleted",
+  "toastRateUpdated": "Default daily rate updated",
+  "validationClientAmount": "Please enter an amount greater than 0",
+  "validationClientTitle": "Please enter a title",
+  "validationClientRate": "Exchange rate must be greater than 0",
+  "validationConvertExceeds": "Converted USD cannot exceed the income amount",
+
+  "catFood": "Food",
+  "catTransport": "Transport",
+  "catUtilities": "Utilities",
+  "catEntertainment": "Entertainment",
+  "catShopping": "Shopping",
+  "catHealth": "Health",
+  "catEducation": "Education",
+  "catSalary": "Salary",
+  "catFreelance": "Freelance",
+  "catBusiness": "Business",
+  "catGift": "Gift",
+  "catInvestment": "Investment",
+  "catOther": "Other",
+  "sypSymbol": "SYP"
+}

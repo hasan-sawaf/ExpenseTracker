@@ -1,0 +1,119 @@
+# Authorized Mutations for Money Tracker (scoped strictly to auth.uid)
+
+mutation UpsertUserProfile(
+  $displayName: String
+  $defaultDailyRate: Float!
+  $displayCurrency: String!
+) @auth(level: USER_ANON) {
+  user_upsert(
+    data: {
+      uid_expr: "auth.uid"
+      displayName: $displayName
+      defaultDailyRate: $defaultDailyRate
+      displayCurrency: $displayCurrency
+      updatedAt_expr: "request.time"
+    }
+  )
+}
+
+mutation CreateTransaction(
+  $title: String!
+  $type: TransactionType!
+  $amount: Float!
+  $currency: CurrencyCode!
+  $exchangeRate: Float!
+  $amountUsd: Float!
+  $amountSyp: Float!
+  $category: TransactionCategory!
+  $date: Timestamp!
+  $notes: String!
+) @auth(level: USER_ANON) @transaction {
+  user_upsert(data: { uid_expr: "auth.uid", updatedAt_expr: "request.time" })
+  transaction_insert(
+    data: {
+      userUid_expr: "auth.uid"
+      title: $title
+      type: $type
+      amount: $amount
+      currency: $currency
+      exchangeRate: $exchangeRate
+      amountUsd: $amountUsd
+      amountSyp: $amountSyp
+      category: $category
+      date: $date
+      notes: $notes
+    }
+  )
+}
+
+mutation UpdateTransaction(
+  $id: UUID!
+  $title: String!
+  $type: TransactionType!
+  $amount: Float!
+  $currency: CurrencyCode!
+  $exchangeRate: Float!
+  $amountUsd: Float!
+  $amountSyp: Float!
+  $category: TransactionCategory!
+  $date: Timestamp!
+  $notes: String!
+) @auth(level: USER_ANON) {
+  transaction_update(
+    first: { where: { id: { eq: $id }, userUid: { eq_expr: "auth.uid" } } }
+    data: {
+      title: $title
+      type: $type
+      amount: $amount
+      currency: $currency
+      exchangeRate: $exchangeRate
+      amountUsd: $amountUsd
+      amountSyp: $amountSyp
+      category: $category
+      date: $date
+      notes: $notes
+      updatedAt_expr: "request.time"
+    }
+  )
+}
+
+mutation DeleteTransaction($id: UUID!) @auth(level: USER_ANON) {
+  transaction_delete(
+    first: { where: { id: { eq: $id }, userUid: { eq_expr: "auth.uid" } } }
+  )
+}
+
+mutation AddIncomeConversion(
+  $transactionId: UUID!
+  $usdAmount: Float!
+  $exchangeRate: Float!
+  $sypAmount: Int64!
+  $date: Timestamp!
+  $notes: String!
+) @auth(level: USER_ANON) @transaction {
+  query @redact {
+    transaction(id: $transactionId)
+      @check(expr: "this != null", message: "Transaction not found") {
+      userUid @check(expr: "this == auth.uid", message: "Not authorized")
+      type @check(expr: "this == 'INCOME'", message: "Only USD income can be converted")
+      currency @check(expr: "this == 'USD'", message: "Only USD income can be converted")
+    }
+  }
+  incomeConversion_insert(
+    data: {
+      transactionId: $transactionId
+      userUid_expr: "auth.uid"
+      usdAmount: $usdAmount
+      exchangeRate: $exchangeRate
+      sypAmount: $sypAmount
+      date: $date
+      notes: $notes
+    }
+  )
+}
+
+mutation DeleteIncomeConversion($id: UUID!) @auth(level: USER_ANON) {
+  incomeConversion_delete(
+    first: { where: { id: { eq: $id }, userUid: { eq_expr: "auth.uid" } } }
+  )
+}

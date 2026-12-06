@@ -1,0 +1,245 @@
+import 'dart:async';
+
+import 'package:expense_tracker/core/constants/app_constants.dart';
+import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:expense_tracker/features/transactions/domain/entities/transaction_entity.dart';
+import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
+import 'package:expense_tracker/features/transactions/domain/entities/transaction_filter.dart';
+import 'package:expense_tracker/features/transactions/domain/usecases/filter_transactions_usecase.dart';
+import 'package:expense_tracker/features/transactions/domain/usecases/transaction_usecases.dart';
+import 'package:get/get.dart';
+
+/// GetX ViewModel for Transactions History, debounced search, advanced filters,
+/// Overview category drill-down, Recent Entries, and transaction deletion.
+class TransactionsController extends GetxController {
+  TransactionsController({
+    required this.watchTransactions,
+    required this.filterTransactions,
+    required this.deleteTransaction,
+    required this.deleteIncomeConversion,
+    required this.authController,
+  });
+
+  final WatchTransactionsUseCase watchTransactions;
+  final FilterTransactionsUseCase filterTransactions;
+  final DeleteTransactionUseCase deleteTransaction;
+  final DeleteIncomeConversionUseCase deleteIncomeConversion;
+  final AuthController authController;
+
+  final RxBool isLoading = true.obs;
+  final RxBool filtersExpanded = false.obs;
+  final RxList<TransactionEntity> allTransactions = <TransactionEntity>[].obs;
+  final RxList<TransactionEntity> filteredTransactions =
+      <TransactionEntity>[].obs;
+  final Rx<FilteredSummaryEntity> filteredSummary =
+      FilteredSummaryEntity.empty.obs;
+  final Rx<TransactionFilter> filter = const TransactionFilter().obs;
+  final RxString searchText = ''.obs;
+  final RxnString errorMessage = RxnString();
+
+  StreamSubscription<List<TransactionEntity>>? _streamSub;
+  Worker? _searchDebounceWorker;
+  Worker? _authWorker;
+
+  List<TransactionEntity> get recentEntries =>
+      allTransactions.take(5).toList(growable: false);
+
+  @override
+  void onInit() {
+    super.onInit();
+    _searchDebounceWorker = debounce<String>(
+      searchText,
+      (query) {
+        filter.value = filter.value.copyWith(search: query);
+        _recompute();
+      },
+      time: AppConstants.searchDebounce,
+    );
+    _subscribe();
+    _authWorker = ever(authController.user, (_) => _subscribe());
+  }
+
+  void _subscribe() {
+    _streamSub?.cancel();
+    isLoading.value = true;
+    errorMessage.value = null;
+
+    _streamSub = watchTransactions().listen(
+      (list) {
+        allTransactions.assignAll(list);
+        _recompute();
+        isLoading.value = false;
+      },
+      onError: (Object error) {
+        isLoading.value = false;
+        errorMessage.value = error.toString();
+      },
+    );
+  }
+
+  void toggleFiltersPanel() => filtersExpanded.toggle();
+
+  void setSearchQuery(String query) => searchText.value = query;
+
+  void setTypeFilter(TransactionType? type) {
+    filter.value = filter.value.copyWith(type: () => type);
+    _recompute();
+  }
+
+  void toggleCategoryFilter(TransactionCategory category) {
+    final next = Set<TransactionCategory>.of(filter.value.categories);
+    if (!next.add(category)) {
+      next.remove(category);
+    }
+    filter.value = filter.value.copyWith(categories: next);
+    _recompute();
+  }
+
+  void clearCategoriesFilter() {
+    filter.value = filter.value.copyWith(categories: const {});
+    _recompute();
+  }
+
+  void setCurrencyFilter(CurrencyCode? currency) {
+    filter.value = filter.value.copyWith(currency: () => currency);
+    _recompute();
+  }
+
+  void setSort(TransactionSort sort) {
+    filter.value = filter.value.copyWith(sort: sort);
+    _recompute();
+  }
+
+  void setStartDate(DateTime? date) {
+    filter.value = filter.value.copyWith(
+      startDate: () => date?.toUtc(),
+      preset: DatePreset.custom,
+    );
+    _recompute();
+  }
+
+  void setEndDate(DateTime? date) {
+    filter.value = filter.value.copyWith(
+      endDate: () => date?.toUtc(),
+      preset: DatePreset.custom,
+    );
+    _recompute();
+  }
+
+  void setMinAmountUsd(double? minVal) {
+    filter.value = filter.value.copyWith(minAmountUSD: () => minVal);
+    _recompute();
+  }
+
+  void setMaxAmountUsd(double? maxVal) {
+    filter.value = filter.value.copyWith(maxAmountUSD: () => maxVal);
+    _recompute();
+  }
+
+  void selectDatePreset(DatePreset preset) {
+    final now = DateTime.now().toUtc();
+    final today = DateTime.utc(now.year, now.month, now.day);
+
+    DateTime? start;
+    DateTime? end;
+
+    switch (preset) {
+      case DatePreset.today:
+        start = today;
+        end = today;
+      case DatePreset.week:
+        final weekdayFromSunday = today.weekday % 7;
+        start = today.subtract(Duration(days: weekdayFromSunday));
+        end = today;
+      case DatePreset.month:
+        start = DateTime.utc(now.year, now.month, 1);
+        end = DateTime.utc(now.year, now.month + 1, 0);
+      case DatePreset.all:
+      case DatePreset.custom:
+        start = null;
+        end = null;
+    }
+
+    filter.value = filter.value.copyWith(
+      preset: preset,
+      startDate: () => start,
+      endDate: () => end,
+    );
+    _recompute();
+  }
+
+  /// Triggered when tapping any category breakdown row on the Overview page.
+  void drillDownCategory({
+    required TransactionCategory category,
+    required TransactionType type,
+    required int year,
+    required int month,
+  }) {
+    final start = DateTime.utc(year, month, 1);
+    final end = DateTime.utc(year, month + 1, 0);
+    filter.value = filter.value.copyWith(
+      type: () => type,
+      categories: {category},
+      startDate: () => start,
+      endDate: () => end,
+      preset: DatePreset.custom,
+    );
+    _recompute();
+  }
+
+  void resetFilters() {
+    searchText.value = '';
+    filter.value = const TransactionFilter();
+    _recompute();
+  }
+
+  Future<bool> removeTransaction(String id) async {
+    try {
+      await deleteTransaction(id);
+      return true;
+    } catch (e) {
+      errorMessage.value = e.toString();
+      return false;
+    }
+  }
+
+  Future<bool> removeConversion({
+    required String transactionId,
+    required String conversionId,
+  }) async {
+    try {
+      await deleteIncomeConversion(
+        transactionId: transactionId,
+        conversionId: conversionId,
+      );
+      return true;
+    } catch (e) {
+      errorMessage.value = e.toString();
+      return false;
+    }
+  }
+
+  TransactionEntity? findById(String id) {
+    for (final tx in allTransactions) {
+      if (tx.id == id) return tx;
+    }
+    return null;
+  }
+
+  void _recompute() {
+    final res = filterTransactions(
+      transactions: allTransactions,
+      filter: filter.value,
+    );
+    filteredTransactions.assignAll(res.transactions);
+    filteredSummary.value = res.summary;
+  }
+
+  @override
+  void onClose() {
+    _streamSub?.cancel();
+    _searchDebounceWorker?.dispose();
+    _authWorker?.dispose();
+    super.onClose();
+  }
+}
