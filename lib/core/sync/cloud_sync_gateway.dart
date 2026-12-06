@@ -27,5 +27,7 @@ abstract interface class CloudSyncGateway {
 
   Future<double?> fetchUserDailyRate(String uid);
 
+  Stream<double?> watchUserDailyRate(String uid);
+
   void resetSessionState();
 }

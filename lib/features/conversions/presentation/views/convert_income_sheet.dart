@@ -30,6 +30,11 @@ class ConvertIncomeSheet extends StatefulWidget {
     BuildContext context, {
     required TransactionEntity income,
   }) {
+    if (income.remainingUSD <= AppConstants.conversionTolerance) {
+      final l10n = AppLocalizations.of(context);
+      showAppToast(context, l10n.fullyExchangedNotice);
+      return Future<void>.value();
+    }
     return showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
@@ -123,6 +128,7 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
             padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
             child: Obx(() {
               final income = _ctrl.income.value;
+              final isFullyExchanged = _ctrl.isFullyExchanged;
               final receiveSyp = _ctrl.receiveSypPreview;
               final date = _ctrl.date.value;
               final err = _ctrl.errorMessage.value;
@@ -211,260 +217,315 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
                     ),
                     const SizedBox(height: 14),
 
-                    // Quick Percentage Pills + Quick-Fill App Rate Chip
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        GlassPillButton(
-                          label: '25%',
-                          compact: true,
-                          onTap: () => _ctrl.setPercentOfRemaining(0.25),
-                        ),
-                        GlassPillButton(
-                          label: '50%',
-                          compact: true,
-                          onTap: () => _ctrl.setPercentOfRemaining(0.50),
-                        ),
-                        GlassPillButton(
-                          label: l10n.convertAllBtn,
-                          compact: true,
-                          onTap: () => _ctrl.setPercentOfRemaining(1.0),
-                        ),
-                        GlassPillButton(
-                          label: l10n.useAppRateChip(
-                            AppFormatters.formatRate(_ctrl.appDailyRate),
-                          ),
-                          icon: LucideIcons.arrowLeftRight,
-                          compact: true,
-                          onTap: _ctrl.useAppDailyRate,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: GlassTextField(
-                            controller: _usdCtrl,
-                            label: l10n.convertUsdAmountLabel,
-                            hintText: '0.00',
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            inputFormatters: const [
-                              ThousandsSeparatorInputFormatter(
-                                allowDecimal: true,
-                              ),
-                            ],
-                            textDirection: TextDirection.ltr,
-                            onChanged: (v) => _ctrl.usdAmount.value =
-                                AppFormatters.parseFormattedNumber(v) ?? 0,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: GlassTextField(
-                            controller: _rateCtrl,
-                            label: l10n.convertRateLabel,
-                            hintText: '15,000',
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: false,
-                            ),
-                            inputFormatters: const [
-                              ThousandsSeparatorInputFormatter(
-                                allowDecimal: false,
-                              ),
-                            ],
-                            textDirection: TextDirection.ltr,
-                            onChanged: (v) => _ctrl.exchangeRate.value =
-                                AppFormatters.parseFormattedNumber(v) ?? 0,
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (receiveSyp != null) ...[
-                      const SizedBox(height: 10),
+                    if (isFullyExchanged)
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 9,
-                        ),
+                        padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: tokens.primarySoft,
-                          borderRadius: BorderRadius.circular(12),
+                          color: tokens.incomeBg,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: tokens.incomeBorder),
                         ),
-                        child: Text(
-                          l10n.convertReceivePreview(
-                            AppFormatters.formatSyp(
-                              receiveSyp,
-                              languageCode: lang,
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: tokens.income.withValues(alpha: 0.16),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                LucideIcons.circleCheck,
+                                size: 22,
+                                color: tokens.income,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l10n.fullyExchangedBadge,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                      color: tokens.income,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    l10n.fullyExchangedNotice,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: tokens.textMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else ...[
+                      // Quick Percentage Pills + Quick-Fill App Rate Chip
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          GlassPillButton(
+                            label: '25%',
+                            compact: true,
+                            onTap: () => _ctrl.setPercentOfRemaining(0.25),
+                          ),
+                          GlassPillButton(
+                            label: '50%',
+                            compact: true,
+                            onTap: () => _ctrl.setPercentOfRemaining(0.50),
+                          ),
+                          GlassPillButton(
+                            label: l10n.convertAllBtn,
+                            compact: true,
+                            onTap: () => _ctrl.setPercentOfRemaining(1.0),
+                          ),
+                          GlassPillButton(
+                            label: l10n.useAppRateChip(
+                              AppFormatters.formatRate(_ctrl.appDailyRate),
+                            ),
+                            icon: LucideIcons.arrowLeftRight,
+                            compact: true,
+                            onTap: _ctrl.useAppDailyRate,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: GlassTextField(
+                              controller: _usdCtrl,
+                              label: l10n.convertUsdAmountLabel,
+                              hintText: '0.00',
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                decimal: true,
+                              ),
+                              inputFormatters: const [
+                                ThousandsSeparatorInputFormatter(
+                                  allowDecimal: true,
+                                ),
+                              ],
+                              textDirection: TextDirection.ltr,
+                              onChanged: (v) => _ctrl.usdAmount.value =
+                                  AppFormatters.parseFormattedNumber(v) ?? 0,
                             ),
                           ),
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: tokens.primary,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: GlassTextField(
+                              controller: _rateCtrl,
+                              label: l10n.convertRateLabel,
+                              hintText: '15,000',
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                decimal: false,
+                              ),
+                              inputFormatters: const [
+                                ThousandsSeparatorInputFormatter(
+                                  allowDecimal: false,
+                                ),
+                              ],
+                              textDirection: TextDirection.ltr,
+                              onChanged: (v) => _ctrl.exchangeRate.value =
+                                  AppFormatters.parseFormattedNumber(v) ?? 0,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (receiveSyp != null) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 9,
+                          ),
+                          decoration: BoxDecoration(
+                            color: tokens.primarySoft,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            l10n.convertReceivePreview(
+                              AppFormatters.formatSyp(
+                                receiveSyp,
+                                languageCode: lang,
+                              ),
+                            ),
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: tokens.primary,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                    const SizedBox(height: 14),
+                      ],
+                      const SizedBox(height: 14),
 
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.convertDateLabel,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: tokens.textMuted,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  l10n.convertDateLabel,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: tokens.textMuted,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 7),
-                              InkWell(
-                                borderRadius: BorderRadius.circular(
-                                  GlassThemeTokens.inputRadius,
-                                ),
-                                onTap: () async {
-                                  final picked = await showDatePicker(
-                                    context: context,
-                                    initialDate: date.toLocal(),
-                                    firstDate: DateTime(1970),
-                                    lastDate: DateTime(2100),
-                                  );
-                                  if (picked != null) {
-                                    _ctrl.date.value = DateTime.utc(
-                                      picked.year,
-                                      picked.month,
-                                      picked.day,
+                                const SizedBox(height: 7),
+                                InkWell(
+                                  borderRadius: BorderRadius.circular(
+                                    GlassThemeTokens.inputRadius,
+                                  ),
+                                  onTap: () async {
+                                    final picked = await showDatePicker(
+                                      context: context,
+                                      initialDate: date.toLocal(),
+                                      firstDate: DateTime(1970),
+                                      lastDate: DateTime(2100),
                                     );
-                                  }
-                                },
-                                child: Container(
-                                  height: 52,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: tokens.inputFill,
-                                    borderRadius: BorderRadius.circular(
-                                      GlassThemeTokens.inputRadius,
+                                    if (picked != null) {
+                                      _ctrl.date.value = DateTime.utc(
+                                        picked.year,
+                                        picked.month,
+                                        picked.day,
+                                      );
+                                    }
+                                  },
+                                  child: Container(
+                                    height: 52,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
                                     ),
-                                    border: Border.all(
-                                      color: tokens.glassBorderSubtle,
+                                    decoration: BoxDecoration(
+                                      color: tokens.inputFill,
+                                      borderRadius: BorderRadius.circular(
+                                        GlassThemeTokens.inputRadius,
+                                      ),
+                                      border: Border.all(
+                                        color: tokens.glassBorderSubtle,
+                                      ),
                                     ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          AppFormatters.formatUtcDate(
-                                            date,
-                                            languageCode: lang,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w600,
-                                            color: tokens.textPrimary,
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            AppFormatters.formatUtcDate(
+                                              date,
+                                              languageCode: lang,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                              color: tokens.textPrimary,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                      Icon(
-                                        LucideIcons.calendar,
-                                        size: 16,
-                                        color: tokens.hintColor,
-                                      ),
-                                    ],
+                                        Icon(
+                                          LucideIcons.calendar,
+                                          size: 16,
+                                          color: tokens.hintColor,
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: GlassTextField(
-                            controller: _notesCtrl,
-                            label: l10n.convertNotesLabel,
-                            hintText: l10n.convertNotesPlaceholder,
-                            maxLength: AppConstants.maxConversionNotesLength,
-                            onChanged: (v) => _ctrl.notes.value = v,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: GlassTextField(
+                              controller: _notesCtrl,
+                              label: l10n.convertNotesLabel,
+                              hintText: l10n.convertNotesPlaceholder,
+                              maxLength: AppConstants.maxConversionNotesLength,
+                              onChanged: (v) => _ctrl.notes.value = v,
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      if (err != null) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: tokens.dangerBg,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            err,
+                            style: TextStyle(
+                              color: tokens.danger,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ],
-                    ),
+                      const SizedBox(height: 18),
 
-                    if (err != null) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: tokens.dangerBg,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          err,
-                          style: TextStyle(
-                            color: tokens.danger,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
+                      SizedBox(
+                        height: 52,
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: tokens.primary,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
                           ),
+                          onPressed: submitting
+                              ? null
+                              : () async {
+                                  dismissKeyboard();
+                                  final ok = await _ctrl.recordConversion();
+                                  if (ok && context.mounted) {
+                                    Navigator.of(context).pop();
+                                    showAppToast(context, l10n.toastConverted);
+                                  }
+                                },
+                          child: submitting
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Text(
+                                  l10n.convertSubmitBtn,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                         ),
                       ),
                     ],
-                    const SizedBox(height: 18),
-
-                    SizedBox(
-                      height: 52,
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: tokens.primary,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                        ),
-                        onPressed: submitting
-                            ? null
-                            : () async {
-                                dismissKeyboard();
-                                final ok = await _ctrl.recordConversion();
-                                if (ok && context.mounted) {
-                                  showAppToast(context, l10n.toastConverted);
-                                }
-                              },
-                        child: submitting
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : Text(
-                                l10n.convertSubmitBtn,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                      ),
-                    ),
 
                     // Recorded Conversions History
                     const Divider(height: 30),

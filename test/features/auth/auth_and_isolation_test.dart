@@ -177,6 +177,8 @@ void main() {
       ).thenAnswer((_) async {});
       when(() => gateway.fetchUserDailyRate(any()))
           .thenAnswer((_) async => null);
+      when(() => gateway.watchUserDailyRate(any()))
+          .thenAnswer((_) => const Stream<double?>.empty());
       when(() => gateway.resetSessionState()).thenReturn(null);
 
       final syncEngine = OfflineSyncEngine(

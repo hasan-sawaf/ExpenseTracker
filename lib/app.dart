@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
+import 'package:expense_tracker/core/constants/app_assets.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/theme/app_theme.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
@@ -9,8 +12,24 @@ import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-class MoneyTrackerApp extends StatelessWidget {
+class MoneyTrackerApp extends StatefulWidget {
   const MoneyTrackerApp({super.key});
+
+  @override
+  State<MoneyTrackerApp> createState() => _MoneyTrackerAppState();
+}
+
+class _MoneyTrackerAppState extends State<MoneyTrackerApp> {
+  bool _imagesPrecached = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_imagesPrecached) {
+      _imagesPrecached = true;
+      unawaited(AppAssets.precacheAll(context));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

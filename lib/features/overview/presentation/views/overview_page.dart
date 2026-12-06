@@ -1,16 +1,17 @@
 import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/router/app_router.dart';
+import 'package:expense_tracker/core/sync/offline_sync_engine.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
+import 'package:expense_tracker/core/widgets/glass_controls.dart';
+import 'package:expense_tracker/core/widgets/glass_shimmer.dart';
 import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
 import 'package:expense_tracker/features/add_edit_transaction/presentation/controllers/transaction_form_controller.dart';
-import 'package:expense_tracker/features/conversions/presentation/views/convert_income_sheet.dart';
 import 'package:expense_tracker/features/overview/presentation/controllers/overview_controller.dart';
 import 'package:expense_tracker/features/overview/presentation/widgets/cash_flow_chart_card.dart';
 import 'package:expense_tracker/features/overview/presentation/widgets/category_flow_card.dart';
-import 'package:expense_tracker/features/overview/presentation/widgets/usd_conversions_panel.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
 import 'package:expense_tracker/features/settings/presentation/widgets/exchange_rate_sheet.dart';
 import 'package:expense_tracker/features/transaction_history/presentation/controllers/transactions_controller.dart';
@@ -25,7 +26,7 @@ import 'package:material_ui/material_ui.dart';
 /// Page 1: Daily-use Monthly Overview with centered Month Switcher,
 /// Unified Dual-Currency Net Balance Card (live USD | SYP conversion toggle +
 /// Current USD & Current SYP balances + Income/Spent split), Quick-Action Row,
-/// Interactive Cash Flow & Breakdown Charts, and USD Conversions.
+/// and Interactive Cash Flow & Breakdown Charts.
 class OverviewPage extends StatelessWidget {
   const OverviewPage({super.key});
 
@@ -212,6 +213,9 @@ class OverviewPage extends StatelessWidget {
       final month = overviewCtrl.month.value;
       final flowMode = overviewCtrl.flowMode.value;
       final breakdownType = overviewCtrl.breakdownType.value;
+      final isInitialLoading = overviewCtrl.isLoading.value ||
+          (Get.isRegistered<OfflineSyncEngine>() &&
+              Get.find<OfflineSyncEngine>().isInitialCloudLoading.value);
 
       final now = DateTime.now().toUtc();
       final isCurrentMonth = year == now.year && month == now.month;
@@ -247,16 +251,19 @@ class OverviewPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
 
-                  // 2. Unified Dual-Currency Net Balance Card with Live USD | SYP Toggle
-                  _HeroNetBalanceCard(
-                    summary: summary,
-                    balanceCurrency: balanceCurrency,
-                    dailyRate: dailyRate,
-                    languageCode: lang,
-                    l10n: l10n,
-                    onCurrencyChanged: settingsCtrl.setBalanceCurrency,
-                    onRateTap: () => ExchangeRateSheet.show(context),
-                  ),
+                  // 2. Unified Dual-Currency Net Balance Card (or Shimmer while loading)
+                  if (isInitialLoading)
+                    const _OverviewHeroShimmerCard()
+                  else
+                    _HeroNetBalanceCard(
+                      summary: summary,
+                      balanceCurrency: balanceCurrency,
+                      dailyRate: dailyRate,
+                      languageCode: lang,
+                      l10n: l10n,
+                      onCurrencyChanged: settingsCtrl.setBalanceCurrency,
+                      onRateTap: () => ExchangeRateSheet.show(context),
+                    ),
                   const SizedBox(height: 14),
 
                   // 3. Spacious 2-Button Quick-Action Row
@@ -291,8 +298,29 @@ class OverviewPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
 
-                  // 4. Interactive Flow & Breakdown Charts
-                  if (chartsSideBySide)
+                  // 4. Interactive Flow & Breakdown Charts (or Shimmer while loading)
+                  if (isInitialLoading)
+                    if (chartsSideBySide)
+                      const Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 135,
+                            child: _OverviewChartShimmerCard(),
+                          ),
+                          SizedBox(width: 16),
+                          Expanded(
+                            flex: 100,
+                            child: _OverviewChartShimmerCard(),
+                          ),
+                        ],
+                      )
+                    else ...[
+                      const _OverviewChartShimmerCard(),
+                      const SizedBox(height: 16),
+                      const _OverviewChartShimmerCard(),
+                    ]
+                  else if (chartsSideBySide)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -373,15 +401,6 @@ class OverviewPage extends StatelessWidget {
                       },
                     ),
                   ],
-                  const SizedBox(height: 16),
-
-                  // 5. USD Income Exchanges Panel
-                  UsdConversionsPanel(
-                    usdIncomes: summary?.usdIncomes ?? const [],
-                    languageCode: lang,
-                    onConvertTap: (income) =>
-                        ConvertIncomeSheet.show(context, income: income),
-                  ),
                 ],
               ),
             ),
@@ -673,33 +692,18 @@ class _HeroNetBalanceCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              // Clean Direction-Locked USD | SYP Toggle Pill
-              Directionality(
-                textDirection: TextDirection.ltr,
-                child: Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    color: tokens.inputFill,
-                    borderRadius:
-                        BorderRadius.circular(GlassThemeTokens.pillRadius),
-                    border: Border.all(color: tokens.glassBorderSubtle),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _CurrencySwitchChip(
-                        label: 'USD',
-                        selected: !isSypMode,
-                        onTap: () => onCurrencyChanged(CurrencyCode.usd),
-                      ),
-                      _CurrencySwitchChip(
-                        label: 'SYP',
-                        selected: isSypMode,
-                        onTap: () => onCurrencyChanged(CurrencyCode.syp),
-                      ),
-                    ],
-                  ),
-                ),
+              // Smooth Sliding Direction-Locked USD | SYP Switch
+              GlassSegmentedControl<CurrencyCode>(
+                selected: balanceCurrency,
+                onChanged: onCurrencyChanged,
+                compact: true,
+                width: 116,
+                selectedColor: tokens.primary,
+                directionLocked: true,
+                segments: const [
+                  GlassSegment(value: CurrencyCode.usd, label: 'USD'),
+                  GlassSegment(value: CurrencyCode.syp, label: 'SYP'),
+                ],
               ),
             ],
           ),
@@ -837,45 +841,6 @@ class _HeroNetBalanceCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _CurrencySwitchChip extends StatelessWidget {
-  const _CurrencySwitchChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.glass;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? tokens.primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(
-          label,
-          softWrap: false,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            color: selected ? Colors.white : tokens.textMuted,
-          ),
-        ),
       ),
     );
   }
@@ -1104,6 +1069,96 @@ class _QuickActionButton extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+
+class _OverviewHeroShimmerCard extends StatelessWidget {
+  const _OverviewHeroShimmerCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return const GlassCard(
+      padding: EdgeInsets.all(20),
+      borderRadius: 24,
+      child: GlassShimmer(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                ShimmerBox(width: 136, height: 18, borderRadius: 8),
+                ShimmerBox(width: 112, height: 34, borderRadius: 999),
+              ],
+            ),
+            SizedBox(height: 16),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ShimmerBox(width: 210, height: 36, borderRadius: 10),
+            ),
+            SizedBox(height: 10),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ShimmerBox(width: 155, height: 14, borderRadius: 7),
+            ),
+            SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(child: ShimmerBox(height: 78, borderRadius: 16)),
+                SizedBox(width: 10),
+                Expanded(child: ShimmerBox(height: 78, borderRadius: 16)),
+              ],
+            ),
+            SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(child: ShimmerBox(height: 58, borderRadius: 14)),
+                SizedBox(width: 10),
+                Expanded(child: ShimmerBox(height: 58, borderRadius: 14)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OverviewChartShimmerCard extends StatelessWidget {
+  const _OverviewChartShimmerCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return const GlassCard(
+      padding: EdgeInsets.all(18),
+      borderRadius: 22,
+      child: GlassShimmer(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                ShimmerBox(width: 110, height: 18, borderRadius: 8),
+                ShimmerBox(width: 148, height: 32, borderRadius: 999),
+              ],
+            ),
+            SizedBox(height: 16),
+            ShimmerBox(height: 150, borderRadius: 16),
+            SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                ShimmerBox(width: 72, height: 12, borderRadius: 6),
+                ShimmerBox(width: 72, height: 12, borderRadius: 6),
+                ShimmerBox(width: 72, height: 12, borderRadius: 6),
+              ],
+            ),
+          ],
         ),
       ),
     );

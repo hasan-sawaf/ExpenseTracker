@@ -278,7 +278,7 @@
   "@removeConversionAria": {
     "description": "Remove Conversion Aria: Remove exchange"
   },
-  "toastConverted": "USD → SYP exchange recorded",
+  "toastConverted": "Exchanged successfully",
   "@toastConverted": {
     "description": "Toast Converted: USD → SYP exchange recorded"
   },
@@ -1160,5 +1160,69 @@
       }
     },
     "description": "Auth Sign Out Pending Note: You have {count} offline changes saved privately for this account o..."
+  },
+  "navExchange": "USD Exchange",
+  "@navExchange": {
+    "description": "Navigation title for the dedicated USD to SYP exchange page"
+  },
+  "navExchangeShort": "Exchange",
+  "@navExchangeShort": {
+    "description": "Short bottom navigation bar label for the Exchange tab"
+  },
+  "exchangePageSubtitle": "Convert your USD income into SYP cash easily",
+  "@exchangePageSubtitle": {
+    "description": "Friendly subtitle on the Exchange page"
+  },
+  "exchangeFilterAll": "All",
+  "@exchangeFilterAll": {
+    "description": "Filter chip showing all USD incomes on the Exchange page"
+  },
+  "exchangeFilterAvailable": "Available",
+  "@exchangeFilterAvailable": {
+    "description": "Filter chip showing USD incomes that still have remaining USD"
+  },
+  "exchangeFilterCompleted": "Completed",
+  "@exchangeFilterCompleted": {
+    "description": "Filter chip showing USD incomes that are 100% exchanged to SYP"
+  },
+  "exchangeReadyUsdLabel": "USD Ready to Exchange",
+  "@exchangeReadyUsdLabel": {
+    "description": "Summary label for total remaining USD available to exchange"
+  },
+  "exchangeTotalSypReceivedLabel": "Total SYP Received",
+  "@exchangeTotalSypReceivedLabel": {
+    "description": "Summary label for total SYP received from USD exchanges"
+  },
+  "fullyExchangedBadge": "Fully exchanged to SYP",
+  "@fullyExchangedBadge": {
+    "description": "Status badge shown when 100% of a USD income has been exchanged"
+  },
+  "fullyExchangedNotice": "All of this amount has already been exchanged to SYP.",
+  "@fullyExchangedNotice": {
+    "description": "Notice shown when attempting to exchange a fully exchanged USD income"
+  },
+  "addUsdIncomeBtn": "Add USD Income",
+  "@addUsdIncomeBtn": {
+    "description": "Empty-state button to navigate to Add Entry for USD income"
+  },
+  "noAvailableExchanges": "All your USD incomes have been fully exchanged to SYP.",
+  "@noAvailableExchanges": {
+    "description": "Empty filter state when no USD incomes remain available to exchange"
+  },
+  "noCompletedExchanges": "No fully exchanged USD incomes yet.",
+  "@noCompletedExchanges": {
+    "description": "Empty filter state when no USD incomes are fully exchanged yet"
+  },
+  "originalAmountLabel": "Original",
+  "@originalAmountLabel": {
+    "description": "Label for original USD income amount"
+  },
+  "exchangedAmountLabel": "Exchanged",
+  "@exchangedAmountLabel": {
+    "description": "Label for exchanged USD amount"
+  },
+  "remainingAmountLabel": "Remaining",
+  "@remainingAmountLabel": {
+    "description": "Label for remaining USD amount"
   }
 }

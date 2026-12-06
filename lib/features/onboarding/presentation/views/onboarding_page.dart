@@ -191,9 +191,31 @@ class _OnboardingPageState extends State<OnboardingPage> {
                                         ],
                                       ),
                                     ),
-                                    child: Image.asset(
-                                      slide.imageAsset,
+                                    child: Image(
+                                      image: AppAssets.providerFor(
+                                        slide.imageAsset,
+                                      ),
                                       fit: BoxFit.contain,
+                                      gaplessPlayback: true,
+                                      filterQuality: FilterQuality.medium,
+                                      frameBuilder: (
+                                        context,
+                                        child,
+                                        frame,
+                                        wasSynchronouslyLoaded,
+                                      ) {
+                                        if (wasSynchronouslyLoaded) {
+                                          return child;
+                                        }
+                                        return AnimatedOpacity(
+                                          opacity: frame == null ? 0.0 : 1.0,
+                                          duration: const Duration(
+                                            milliseconds: 160,
+                                          ),
+                                          curve: Curves.easeOut,
+                                          child: child,
+                                        );
+                                      },
                                     ),
                                   ),
                                 ),

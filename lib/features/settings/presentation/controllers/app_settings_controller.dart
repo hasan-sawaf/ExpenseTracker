@@ -105,7 +105,7 @@ class AppSettingsController extends GetxController {
     if (rounded <= 0) return;
     settings.value = settings.value.copyWith(dailyRate: rounded);
 
-    final uid = _activeUid;
+    final uid = _activeUid ?? syncEngine?.activeUid;
     if (uid == null || uid.isEmpty) return;
 
     await repository.saveDailyRate(rounded, uid: uid);

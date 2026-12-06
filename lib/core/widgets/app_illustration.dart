@@ -1,8 +1,10 @@
+import 'package:expense_tracker/core/constants/app_assets.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Reusable Liquid Glass illustration frame that renders bundled PNG graphics
-/// with a subtle soft ambient radial glow matching both light and dark themes.
+/// Reusable Liquid Glass illustration frame that renders precached bundled PNG
+/// graphics with a soft ambient radial halo, `gaplessPlayback`, and zero
+/// abrupt pop-in in both light and dark themes.
 class AppIllustration extends StatelessWidget {
   const AppIllustration({
     required this.assetPath,
@@ -32,12 +34,22 @@ class AppIllustration extends StatelessWidget {
           ],
         ),
       ),
-      child: Image.asset(
-        assetPath,
+      child: Image(
+        image: AppAssets.providerFor(assetPath),
         width: size,
         height: size,
         fit: BoxFit.contain,
+        gaplessPlayback: true,
         filterQuality: FilterQuality.medium,
+        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+          if (wasSynchronouslyLoaded) return child;
+          return AnimatedOpacity(
+            opacity: frame == null ? 0.0 : 1.0,
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOut,
+            child: child,
+          );
+        },
       ),
     );
   }

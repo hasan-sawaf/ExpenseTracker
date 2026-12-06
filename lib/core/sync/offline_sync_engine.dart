@@ -57,6 +57,10 @@ class OfflineSyncEngine extends GetxController with WidgetsBindingObserver {
   final Rxn<DateTime> lastSyncedAt = Rxn<DateTime>();
   final RxnString lastSyncError = RxnString();
 
+  /// True only during the initial cloud hydration right after signing into a
+  /// cloud account with an empty local Hive cache (triggers shimmer skeletons).
+  final RxBool isInitialCloudLoading = false.obs;
+
   String? _activeUid;
   int _sessionEpoch = 0;
   bool _isSyncing = false;
@@ -65,7 +69,9 @@ class OfflineSyncEngine extends GetxController with WidgetsBindingObserver {
 
   StreamSubscription<bool>? _connectivitySub;
   StreamSubscription<List<TransactionEntity>>? _remoteSnapshotSub;
+  StreamSubscription<double?>? _remoteProfileSub;
   Timer? _retryTimer;
+  Timer? _initialLoadTimer;
 
   static const List<Duration> _retryDelays = [
     Duration(seconds: 2),
@@ -120,14 +126,29 @@ class OfflineSyncEngine extends GetxController with WidgetsBindingObserver {
     _refreshPendingCount(uid);
 
     if (!isCloudAccount || !isCloudSyncEnabled) {
+      isInitialCloudLoading.value = false;
       status.value = SyncStatus.idle;
       return;
     }
 
     if (isOnline) {
+      final hasLocalCache = storage.readTransactions(uid).isNotEmpty ||
+          lastSyncedAt.value != null;
+      if (!hasLocalCache) {
+        isInitialCloudLoading.value = true;
+        _initialLoadTimer?.cancel();
+        _initialLoadTimer = Timer(const Duration(seconds: 4), () {
+          if (_sessionEpoch == sessionEpoch) {
+            isInitialCloudLoading.value = false;
+          }
+        });
+      } else {
+        isInitialCloudLoading.value = false;
+      }
       _attachRemoteListener(uid, sessionEpoch);
       unawaited(syncNow());
     } else {
+      isInitialCloudLoading.value = false;
       status.value = SyncStatus.offline;
     }
   }
@@ -147,6 +168,7 @@ class OfflineSyncEngine extends GetxController with WidgetsBindingObserver {
     pendingCount.value = 0;
     lastSyncedAt.value = null;
     lastSyncError.value = null;
+    isInitialCloudLoading.value = false;
     status.value = SyncStatus.idle;
   }
 
@@ -476,6 +498,7 @@ class OfflineSyncEngine extends GetxController with WidgetsBindingObserver {
           );
 
           if (!_isAuthorizedSession(uid, epoch)) return;
+          _clearInitialCloudLoading();
           if (pendingEntityIds.isEmpty && !_isSyncing) {
             final now = DateTime.now().toUtc();
             await storage.saveLastSyncedAt(uid, now);
@@ -485,16 +508,35 @@ class OfflineSyncEngine extends GetxController with WidgetsBindingObserver {
         } on SessionMismatchException {
           // Account switched mid-reconciliation; discard cleanly.
         } catch (e) {
+          _clearInitialCloudLoading();
           debugPrint('Cloud snapshot reconcile warning: $e');
         }
       },
       onError: (Object err) {
         if (!_isAuthorizedSession(uid, epoch)) return;
+        _clearInitialCloudLoading();
         debugPrint('Cloud snapshot stream error (offline cache active): $err');
         // Never disrupt local offline UI; mark status offline/error gracefully.
         if (!isOnline) {
           status.value = SyncStatus.offline;
         }
+      },
+    );
+
+    _remoteProfileSub?.cancel();
+    _remoteProfileSub = gateway.watchUserDailyRate(uid).listen(
+      (remoteRate) async {
+        if (!_isAuthorizedSession(uid, epoch)) return;
+        if (remoteRate == null || remoteRate <= 0) return;
+        if (_hasPendingProfileOp(uid)) return;
+        try {
+          await onRemoteDailyRateFetched?.call(uid, remoteRate);
+        } catch (e) {
+          debugPrint('Remote daily rate apply warning: $e');
+        }
+      },
+      onError: (Object err) {
+        debugPrint('Cloud profile rate stream warning: $err');
       },
     );
   }
@@ -507,8 +549,11 @@ class OfflineSyncEngine extends GetxController with WidgetsBindingObserver {
     if (!online) {
       _retryTimer?.cancel();
       _retryTimer = null;
+      _clearInitialCloudLoading();
       _remoteSnapshotSub?.cancel();
       _remoteSnapshotSub = null;
+      _remoteProfileSub?.cancel();
+      _remoteProfileSub = null;
       status.value = SyncStatus.offline;
       return;
     }
@@ -594,12 +639,25 @@ class OfflineSyncEngine extends GetxController with WidgetsBindingObserver {
     return false;
   }
 
+  void _clearInitialCloudLoading() {
+    _initialLoadTimer?.cancel();
+    _initialLoadTimer = null;
+    if (isInitialCloudLoading.value) {
+      isInitialCloudLoading.value = false;
+    }
+  }
+
   Future<void> _cancelRemoteAndTimers() async {
     _retryTimer?.cancel();
     _retryTimer = null;
+    _initialLoadTimer?.cancel();
+    _initialLoadTimer = null;
     final sub = _remoteSnapshotSub;
     _remoteSnapshotSub = null;
     await sub?.cancel();
+    final profSub = _remoteProfileSub;
+    _remoteProfileSub = null;
+    await profSub?.cancel();
   }
 
   @override
@@ -608,8 +666,10 @@ class OfflineSyncEngine extends GetxController with WidgetsBindingObserver {
       WidgetsBinding.instance.removeObserver(this);
     }
     _retryTimer?.cancel();
+    _initialLoadTimer?.cancel();
     _connectivitySub?.cancel();
     _remoteSnapshotSub?.cancel();
+    _remoteProfileSub?.cancel();
     super.onClose();
   }
 }

@@ -17,8 +17,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// Page 2: Focused, distraction-free Add Entry flow.
 /// - Expenses: Clean Hero Amount + Title (required) + Date + Notes (no Category).
-/// - Incomes: Clean Hero Amount + 3 Income Categories (Salary, Gift, Other) + Date +
-///   optional USD -> SYP partial exchange (requiring exchanged USD + actual rate) + Notes.
+/// - Incomes: Clean Hero Amount + 3 Income Categories (Salary, Gift, Other) + Date + Notes.
 class AddEntryPage extends StatefulWidget {
   const AddEntryPage({super.key});
 
@@ -30,8 +29,6 @@ class _AddEntryPageState extends State<AddEntryPage> {
   late final TransactionFormController _formCtrl;
   late final TextEditingController _titleCtrl;
   late final TextEditingController _amountCtrl;
-  late final TextEditingController _initConvUsdCtrl;
-  late final TextEditingController _initConvRateCtrl;
   late final TextEditingController _notesCtrl;
   final FocusNode _amountFocus = FocusNode();
   Worker? _resetWorker;
@@ -50,22 +47,6 @@ class _AddEntryPageState extends State<AddEntryPage> {
             )
           : '',
     );
-    _initConvUsdCtrl = TextEditingController(
-      text: _formCtrl.initialConvertUsd.value > 0
-          ? AppFormatters.formatInputNumber(
-              _formCtrl.initialConvertUsd.value,
-              allowDecimal: true,
-            )
-          : '',
-    );
-    _initConvRateCtrl = TextEditingController(
-      text: _formCtrl.initialConvertRate.value > 0
-          ? AppFormatters.formatInputNumber(
-              _formCtrl.initialConvertRate.value,
-              allowDecimal: false,
-            )
-          : '',
-    );
     _notesCtrl = TextEditingController(text: _formCtrl.notes.value);
 
     _resetWorker = ever(_formCtrl.formResetNonce, (_) => _syncControllers());
@@ -78,18 +59,6 @@ class _AddEntryPageState extends State<AddEntryPage> {
     if (_formCtrl.amount.value == 0 && _amountCtrl.text.isNotEmpty) {
       _amountCtrl.text = '';
     }
-    _initConvUsdCtrl.text = _formCtrl.initialConvertUsd.value > 0
-        ? AppFormatters.formatInputNumber(
-            _formCtrl.initialConvertUsd.value,
-            allowDecimal: true,
-          )
-        : '';
-    _initConvRateCtrl.text = _formCtrl.initialConvertRate.value > 0
-        ? AppFormatters.formatInputNumber(
-            _formCtrl.initialConvertRate.value,
-            allowDecimal: false,
-          )
-        : '';
     if (_notesCtrl.text != _formCtrl.notes.value) {
       _notesCtrl.text = _formCtrl.notes.value;
     }
@@ -115,8 +84,6 @@ class _AddEntryPageState extends State<AddEntryPage> {
     _amountFocus.dispose();
     _titleCtrl.dispose();
     _amountCtrl.dispose();
-    _initConvUsdCtrl.dispose();
-    _initConvRateCtrl.dispose();
     _notesCtrl.dispose();
     super.dispose();
   }
@@ -157,14 +124,10 @@ class _AddEntryPageState extends State<AddEntryPage> {
             Obx(() {
               final settings = settingsCtrl.settings.value;
               final lang = settings.locale.languageCode;
-              final dailyRate = settings.dailyRate;
               final type = _formCtrl.type.value;
               final currency = _formCtrl.currency.value;
               final category = _formCtrl.category.value;
               final date = _formCtrl.date.value;
-              final showInitConv = _formCtrl.showInitialConvertBox;
-              final initConvOn = _formCtrl.initialConvertEnabled.value;
-              final initConvSyp = _formCtrl.initialConvertSypPreview;
               final err = _formCtrl.errorMessage.value;
               final submitting = _formCtrl.isSubmitting.value;
 
@@ -235,37 +198,23 @@ class _AddEntryPageState extends State<AddEntryPage> {
                                 ),
                               ),
                               const Spacer(),
-                              Directionality(
-                                textDirection: TextDirection.ltr,
-                                child: Container(
-                                  padding: const EdgeInsets.all(3),
-                                  decoration: BoxDecoration(
-                                    color: tokens.inputFill,
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(
-                                      color: tokens.glassBorderSubtle,
-                                    ),
+                              GlassSegmentedControl<CurrencyCode>(
+                                selected: currency,
+                                onChanged: _switchCurrency,
+                                compact: true,
+                                width: 116,
+                                selectedColor: accent,
+                                directionLocked: true,
+                                segments: const [
+                                  GlassSegment(
+                                    value: CurrencyCode.usd,
+                                    label: 'USD',
                                   ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      _CurrencyMiniPill(
-                                        label: 'USD',
-                                        selected: currency == CurrencyCode.usd,
-                                        activeColor: accent,
-                                        onTap: () =>
-                                            _switchCurrency(CurrencyCode.usd),
-                                      ),
-                                      _CurrencyMiniPill(
-                                        label: 'SYP',
-                                        selected: currency == CurrencyCode.syp,
-                                        activeColor: accent,
-                                        onTap: () =>
-                                            _switchCurrency(CurrencyCode.syp),
-                                      ),
-                                    ],
+                                  GlassSegment(
+                                    value: CurrencyCode.syp,
+                                    label: 'SYP',
                                   ),
-                                ),
+                                ],
                               ),
                             ],
                           ),
@@ -496,180 +445,9 @@ class _AddEntryPageState extends State<AddEntryPage> {
                         ),
                       ],
                     ),
-
-                    // 5. Conditional Immediate USD -> SYP Cash Exchange Card (USD Income only)
-                    AnimatedSize(
-                      duration: const Duration(milliseconds: 240),
-                      curve: Curves.easeOutCubic,
-                      child: showInitConv
-                          ? Container(
-                              margin: const EdgeInsets.only(top: 16),
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: tokens.incomeBg,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: tokens.incomeBorder),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  InkWell(
-                                    borderRadius: BorderRadius.circular(10),
-                                    onTap: () => _formCtrl
-                                        .toggleInitialConvert(!initConvOn),
-                                    child: Row(
-                                      children: [
-                                        Switch.adaptive(
-                                          value: initConvOn,
-                                          activeTrackColor: tokens.income,
-                                          onChanged:
-                                              _formCtrl.toggleInitialConvert,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            l10n.initialConvertToggle,
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w700,
-                                              color: tokens.income,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  if (initConvOn) ...[
-                                    const SizedBox(height: 10),
-                                    Wrap(
-                                      spacing: 8,
-                                      runSpacing: 8,
-                                      children: [
-                                        GlassPillButton(
-                                          label: '25%',
-                                          compact: true,
-                                          onTap: () => _formCtrl
-                                              .setInitialConvertPercent(0.25),
-                                        ),
-                                        GlassPillButton(
-                                          label: '50%',
-                                          compact: true,
-                                          onTap: () => _formCtrl
-                                              .setInitialConvertPercent(0.50),
-                                        ),
-                                        GlassPillButton(
-                                          label: '100%',
-                                          compact: true,
-                                          onTap: () => _formCtrl
-                                              .setInitialConvertPercent(1.0),
-                                        ),
-                                        GlassPillButton(
-                                          label: l10n.useAppRateChip(
-                                            AppFormatters.formatRate(dailyRate),
-                                          ),
-                                          icon: LucideIcons.arrowLeftRight,
-                                          compact: true,
-                                          onTap: _formCtrl
-                                              .applyAppRateToInitialConvert,
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Expanded(
-                                          child: GlassTextField(
-                                            controller: _initConvUsdCtrl,
-                                            label:
-                                                l10n.initialConvertAmountLabel,
-                                            hintText: '0.00',
-                                            keyboardType: const TextInputType
-                                                .numberWithOptions(
-                                              decimal: true,
-                                            ),
-                                            inputFormatters: const [
-                                              ThousandsSeparatorInputFormatter(
-                                                allowDecimal: true,
-                                              ),
-                                            ],
-                                            textDirection: TextDirection.ltr,
-                                            onChanged: (v) => _formCtrl
-                                                .initialConvertUsd
-                                                .value = AppFormatters
-                                                    .parseFormattedNumber(v) ??
-                                                0,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: GlassTextField(
-                                            controller: _initConvRateCtrl,
-                                            label: l10n.initialConvertRateLabel,
-                                            hintText: '15,000',
-                                            keyboardType: const TextInputType
-                                                .numberWithOptions(
-                                              decimal: false,
-                                            ),
-                                            inputFormatters: const [
-                                              ThousandsSeparatorInputFormatter(
-                                                allowDecimal: false,
-                                              ),
-                                            ],
-                                            textDirection: TextDirection.ltr,
-                                            onChanged: (v) => _formCtrl
-                                                .initialConvertRate
-                                                .value = AppFormatters
-                                                    .parseFormattedNumber(v) ??
-                                                0,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    if (initConvSyp != null) ...[
-                                      const SizedBox(height: 10),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 8,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: tokens.primarySoft,
-                                          borderRadius:
-                                              BorderRadius.circular(11),
-                                        ),
-                                        child: Text(
-                                          l10n.initialConvertSummary(
-                                            AppFormatters.formatUsd(
-                                              _formCtrl.initialConvertUsd.value,
-                                            ),
-                                            AppFormatters.formatSyp(
-                                              initConvSyp,
-                                              languageCode: lang,
-                                            ),
-                                            AppFormatters.formatUsd(
-                                              _formCtrl
-                                                  .initialConvertRemainingUsd,
-                                            ),
-                                          ),
-                                          style: TextStyle(
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: tokens.primary,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ],
-                              ),
-                            )
-                          : const SizedBox.shrink(),
-                    ),
                     const SizedBox(height: 16),
 
-                    // 6. Notes Input
+                    // 5. Notes Input
                     GlassTextField(
                       controller: _notesCtrl,
                       label: '${l10n.notesLabel} ${l10n.optionalTag}',
@@ -765,44 +543,6 @@ class _AddEntryPageState extends State<AddEntryPage> {
               );
             }),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CurrencyMiniPill extends StatelessWidget {
-  const _CurrencyMiniPill({
-    required this.label,
-    required this.selected,
-    required this.activeColor,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final Color activeColor;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.glass;
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? activeColor : Colors.transparent,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            color: selected ? Colors.white : tokens.textMuted,
-          ),
         ),
       ),
     );

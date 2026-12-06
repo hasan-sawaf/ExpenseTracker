@@ -144,9 +144,11 @@ class AuthScaffold extends StatelessWidget {
                               ),
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(20),
-                                child: Image.asset(
-                                  AppAssets.appIcon,
+                                child: Image(
+                                  image: AppAssets.providerFor(AppAssets.appIcon),
                                   fit: BoxFit.cover,
+                                  gaplessPlayback: true,
+                                  filterQuality: FilterQuality.medium,
                                 ),
                               ),
                             ),

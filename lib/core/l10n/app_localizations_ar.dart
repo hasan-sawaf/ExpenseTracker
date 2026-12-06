@@ -208,7 +208,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get removeConversionAria => 'حذف عملية التصريف';
 
   @override
-  String get toastConverted => 'تم تسجيل تصريف الدولار بنجاح';
+  String get toastConverted => 'تم التصريف بنجاح';
 
   @override
   String get toastConversionDeleted => 'تم حذف عملية التصريف';
@@ -862,4 +862,54 @@ class AppLocalizationsAr extends AppLocalizations {
   String authSignOutPendingNote(int count) {
     return 'لديك $count تغييرات غير مرفوعة محفوظة بشكل خاص لهذا الحساب على هذا الجهاز، وسيتم رفعها تلقائياً عند تسجيل الدخول مجدداً بالإنترنت.';
   }
+
+  @override
+  String get navExchange => 'تصريف الدولار';
+
+  @override
+  String get navExchangeShort => 'تصريف';
+
+  @override
+  String get exchangePageSubtitle => 'صرّف دخلك بالدولار إلى ليرة سورية بسهولة';
+
+  @override
+  String get exchangeFilterAll => 'الكل';
+
+  @override
+  String get exchangeFilterAvailable => 'متاح للتصريف';
+
+  @override
+  String get exchangeFilterCompleted => 'مكتمل';
+
+  @override
+  String get exchangeReadyUsdLabel => 'دولار متاح للتصريف';
+
+  @override
+  String get exchangeTotalSypReceivedLabel => 'إجمالي الليرة المستلمة';
+
+  @override
+  String get fullyExchangedBadge => 'تم تصريف كامل المبلغ إلى الليرة';
+
+  @override
+  String get fullyExchangedNotice =>
+      'تم تصريف كامل هذا المبلغ إلى الليرة السورية بالفعل.';
+
+  @override
+  String get addUsdIncomeBtn => 'إضافة دخل بالدولار';
+
+  @override
+  String get noAvailableExchanges =>
+      'تم تصريف جميع مداخيلك بالدولار إلى الليرة بالكامل.';
+
+  @override
+  String get noCompletedExchanges => 'لا توجد مداخيل دولار مصرّفة بالكامل بعد.';
+
+  @override
+  String get originalAmountLabel => 'المبلغ الأصلي';
+
+  @override
+  String get exchangedAmountLabel => 'المصرّف';
+
+  @override
+  String get remainingAmountLabel => 'المتبقي';
 }

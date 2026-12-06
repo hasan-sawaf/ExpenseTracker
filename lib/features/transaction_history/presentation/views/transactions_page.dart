@@ -1,11 +1,13 @@
 import 'package:expense_tracker/core/constants/app_assets.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
+import 'package:expense_tracker/core/sync/offline_sync_engine.dart';
 import 'package:expense_tracker/core/theme/category_styles.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/widgets/app_illustration.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
+import 'package:expense_tracker/core/widgets/glass_shimmer.dart';
 import 'package:expense_tracker/core/widgets/glass_text_field.dart';
 import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
 import 'package:expense_tracker/features/conversions/presentation/views/convert_income_sheet.dart';
@@ -93,6 +95,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
       final activeCount = txCtrl.activeSecondaryFilterCount;
       final isSortedByDate = filter.sort == TransactionSort.dateDesc ||
           filter.sort == TransactionSort.dateAsc;
+      final showShimmer = (txCtrl.isLoading.value ||
+              (Get.isRegistered<OfflineSyncEngine>() &&
+                  Get.find<OfflineSyncEngine>().isInitialCloudLoading.value)) &&
+          items.isEmpty;
 
       // Keep search field synced when Reset Filters or Overview drill-down runs
       if (txCtrl.searchText.value != _searchCtrl.text &&
@@ -228,35 +234,21 @@ class _TransactionsPageState extends State<TransactionsPage> {
               ),
               const SizedBox(height: 12),
 
-              // 3. Compact 3-Column Filtered Summary Card
-              _FilteredSummaryBar(
-                summary: summary,
-                balanceCurrency: balanceCurrency,
-                languageCode: lang,
-                l10n: l10n,
-              ),
+              // 3. Compact 3-Column Filtered Summary Card (or Shimmer while loading)
+              if (showShimmer)
+                const _TransactionsSummaryShimmer()
+              else
+                _FilteredSummaryBar(
+                  summary: summary,
+                  balanceCurrency: balanceCurrency,
+                  languageCode: lang,
+                  l10n: l10n,
+                ),
               const SizedBox(height: 16),
 
               // 4. Date-Grouped Clean Transactions List
-              if (txCtrl.isLoading.value && items.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 48),
-                  child: Center(
-                    child: Column(
-                      children: [
-                        CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: tokens.primary,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          l10n.loadingText,
-                          style: TextStyle(color: tokens.textMuted),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
+              if (showShimmer)
+                const _TransactionsListShimmer()
               else if (items.isEmpty)
                 GlassCard(
                   padding: const EdgeInsets.symmetric(
@@ -669,6 +661,102 @@ class _CleanTransactionRow extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+class _TransactionsSummaryShimmer extends StatelessWidget {
+  const _TransactionsSummaryShimmer();
+
+  @override
+  Widget build(BuildContext context) {
+    return const GlassCard(
+      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      borderRadius: 18,
+      child: GlassShimmer(
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                children: [
+                  ShimmerBox(width: 54, height: 11, borderRadius: 6),
+                  SizedBox(height: 8),
+                  ShimmerBox(width: 82, height: 18, borderRadius: 8),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Column(
+                children: [
+                  ShimmerBox(width: 54, height: 11, borderRadius: 6),
+                  SizedBox(height: 8),
+                  ShimmerBox(width: 82, height: 18, borderRadius: 8),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Column(
+                children: [
+                  ShimmerBox(width: 54, height: 11, borderRadius: 6),
+                  SizedBox(height: 8),
+                  ShimmerBox(width: 82, height: 18, borderRadius: 8),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TransactionsListShimmer extends StatelessWidget {
+  const _TransactionsListShimmer();
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassShimmer(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(bottom: 10, left: 4, right: 4),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ShimmerBox(width: 96, height: 14, borderRadius: 7),
+            ),
+          ),
+          ...List.generate(
+            4,
+            (_) => const Padding(
+              padding: EdgeInsets.only(bottom: 10),
+              child: GlassCard(
+                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                borderRadius: 18,
+                child: Row(
+                  children: [
+                    ShimmerBox(width: 42, height: 42, borderRadius: 12),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ShimmerBox(width: 140, height: 15, borderRadius: 7),
+                          SizedBox(height: 7),
+                          ShimmerBox(width: 88, height: 11, borderRadius: 6),
+                        ],
+                      ),
+                    ),
+                    SizedBox(width: 12),
+                    ShimmerBox(width: 74, height: 20, borderRadius: 8),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

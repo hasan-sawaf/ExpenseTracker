@@ -96,6 +96,8 @@ void main() {
       ),
     ).thenAnswer((_) async {});
     when(() => gateway.fetchUserDailyRate(any())).thenAnswer((_) async => null);
+    when(() => gateway.watchUserDailyRate(any()))
+        .thenAnswer((_) => const Stream<double?>.empty());
     when(() => gateway.resetSessionState()).thenReturn(null);
 
     syncEngine = OfflineSyncEngine(
@@ -290,5 +292,35 @@ void main() {
     await syncEngine.syncNow();
     expect(syncEngine.pendingCount.value, 0);
     expect(syncEngine.status.value, SyncStatus.synced);
+  });
+
+  test('sets isInitialCloudLoading true on fresh online login and clears on first snapshot', () async {
+    // Detach first so going online doesn't pre-stamp lastSyncedAt before fresh login
+    await syncEngine.stopAndDetach();
+    netController.add(true);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await storage.openForUser('uid_1');
+
+    syncEngine.startForUser(
+      uid: 'uid_1',
+      sessionEpoch: 10,
+      isCloudAccount: true,
+    );
+    expect(syncEngine.isInitialCloudLoading.value, isTrue);
+
+    // First cloud snapshot arrives -> shimmer clears immediately
+    cloudStream.add(const []);
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    expect(syncEngine.isInitialCloudLoading.value, isFalse);
+
+    // Subsequent login for same user with warm Hive cache does NOT trigger shimmer
+    await syncEngine.stopAndDetach();
+    await storage.openForUser('uid_1');
+    syncEngine.startForUser(
+      uid: 'uid_1',
+      sessionEpoch: 11,
+      isCloudAccount: true,
+    );
+    expect(syncEngine.isInitialCloudLoading.value, isFalse);
   });
 }

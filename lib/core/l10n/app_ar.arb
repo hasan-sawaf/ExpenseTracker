@@ -278,7 +278,7 @@
   "@removeConversionAria": {
     "description": "Remove Conversion Aria: Remove exchange"
   },
-  "toastConverted": "تم تسجيل تصريف الدولار بنجاح",
+  "toastConverted": "تم التصريف بنجاح",
   "@toastConverted": {
     "description": "Toast Converted: USD → SYP exchange recorded"
   },
@@ -1160,5 +1160,69 @@
       }
     },
     "description": "Auth Sign Out Pending Note: You have {count} offline changes saved privately for this account o..."
+  },
+  "navExchange": "تصريف الدولار",
+  "@navExchange": {
+    "description": "Navigation title for the dedicated USD to SYP exchange page"
+  },
+  "navExchangeShort": "تصريف",
+  "@navExchangeShort": {
+    "description": "Short bottom navigation bar label for the Exchange tab"
+  },
+  "exchangePageSubtitle": "صرّف دخلك بالدولار إلى ليرة سورية بسهولة",
+  "@exchangePageSubtitle": {
+    "description": "Friendly subtitle on the Exchange page"
+  },
+  "exchangeFilterAll": "الكل",
+  "@exchangeFilterAll": {
+    "description": "Filter chip showing all USD incomes on the Exchange page"
+  },
+  "exchangeFilterAvailable": "متاح للتصريف",
+  "@exchangeFilterAvailable": {
+    "description": "Filter chip showing USD incomes that still have remaining USD"
+  },
+  "exchangeFilterCompleted": "مكتمل",
+  "@exchangeFilterCompleted": {
+    "description": "Filter chip showing USD incomes that are 100% exchanged to SYP"
+  },
+  "exchangeReadyUsdLabel": "دولار متاح للتصريف",
+  "@exchangeReadyUsdLabel": {
+    "description": "Summary label for total remaining USD available to exchange"
+  },
+  "exchangeTotalSypReceivedLabel": "إجمالي الليرة المستلمة",
+  "@exchangeTotalSypReceivedLabel": {
+    "description": "Summary label for total SYP received from USD exchanges"
+  },
+  "fullyExchangedBadge": "تم تصريف كامل المبلغ إلى الليرة",
+  "@fullyExchangedBadge": {
+    "description": "Status badge shown when 100% of a USD income has been exchanged"
+  },
+  "fullyExchangedNotice": "تم تصريف كامل هذا المبلغ إلى الليرة السورية بالفعل.",
+  "@fullyExchangedNotice": {
+    "description": "Notice shown when attempting to exchange a fully exchanged USD income"
+  },
+  "addUsdIncomeBtn": "إضافة دخل بالدولار",
+  "@addUsdIncomeBtn": {
+    "description": "Empty-state button to navigate to Add Entry for USD income"
+  },
+  "noAvailableExchanges": "تم تصريف جميع مداخيلك بالدولار إلى الليرة بالكامل.",
+  "@noAvailableExchanges": {
+    "description": "Empty filter state when no USD incomes remain available to exchange"
+  },
+  "noCompletedExchanges": "لا توجد مداخيل دولار مصرّفة بالكامل بعد.",
+  "@noCompletedExchanges": {
+    "description": "Empty filter state when no USD incomes are fully exchanged yet"
+  },
+  "originalAmountLabel": "المبلغ الأصلي",
+  "@originalAmountLabel": {
+    "description": "Label for original USD income amount"
+  },
+  "exchangedAmountLabel": "المصرّف",
+  "@exchangedAmountLabel": {
+    "description": "Label for exchanged USD amount"
+  },
+  "remainingAmountLabel": "المتبقي",
+  "@remainingAmountLabel": {
+    "description": "Label for remaining USD amount"
   }
 }

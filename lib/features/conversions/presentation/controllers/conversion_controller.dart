@@ -1,3 +1,4 @@
+import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/error/exceptions.dart';
 import 'package:expense_tracker/core/utils/currency_calculator.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/conversion_entity.dart';
@@ -31,6 +32,9 @@ class ConversionController extends GetxController {
   final RxnString errorMessage = RxnString();
   final RxInt fieldSyncNonce = 0.obs;
 
+  bool get isFullyExchanged =>
+      income.value.remainingUSD <= AppConstants.conversionTolerance;
+
   int? get receiveSypPreview {
     if (usdAmount.value <= 0 || exchangeRate.value <= 0) return null;
     return CurrencyCalculator.calculateConvertedSyp(
@@ -54,6 +58,11 @@ class ConversionController extends GetxController {
   }
 
   Future<bool> recordConversion() async {
+    if (isFullyExchanged) {
+      errorMessage.value =
+          'All of this amount has already been exchanged to SYP.';
+      return false;
+    }
     isSubmitting.value = true;
     errorMessage.value = null;
     try {

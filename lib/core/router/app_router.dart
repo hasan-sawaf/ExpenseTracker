@@ -3,6 +3,7 @@ import 'package:expense_tracker/features/auth/presentation/controllers/auth_cont
 import 'package:expense_tracker/features/auth/presentation/views/forgot_password_page.dart';
 import 'package:expense_tracker/features/auth/presentation/views/login_page.dart';
 import 'package:expense_tracker/features/auth/presentation/views/register_page.dart';
+import 'package:expense_tracker/features/conversions/presentation/views/exchanges_page.dart';
 import 'package:expense_tracker/features/navigation/presentation/views/app_shell_view.dart';
 import 'package:expense_tracker/features/onboarding/presentation/views/onboarding_page.dart';
 import 'package:expense_tracker/features/overview/presentation/views/overview_page.dart';
@@ -18,6 +19,7 @@ abstract final class AppRoutes {
   static const String forgotPassword = '/forgot-password';
   static const String overview = '/overview';
   static const String add = '/add';
+  static const String exchanges = '/exchanges';
   static const String transactions = '/transactions';
   static const String profile = '/profile';
 }
@@ -91,6 +93,15 @@ GoRouter createAppRouter(AuthController authController) {
                 path: AppRoutes.add,
                 name: 'add',
                 builder: (context, state) => const AddEntryPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.exchanges,
+                name: 'exchanges',
+                builder: (context, state) => const ExchangesPage(),
               ),
             ],
           ),

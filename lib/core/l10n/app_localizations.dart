@@ -479,7 +479,7 @@ abstract class AppLocalizations {
   /// Toast Converted: USD → SYP exchange recorded
   ///
   /// In en, this message translates to:
-  /// **'USD → SYP exchange recorded'**
+  /// **'Exchanged successfully'**
   String get toastConverted;
 
   /// Toast Conversion Deleted: Exchange removed
@@ -1693,6 +1693,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You have {count} offline changes saved privately for this account on this device. They will upload automatically the next time you sign in online.'**
   String authSignOutPendingNote(int count);
+
+  /// Navigation title for the dedicated USD to SYP exchange page
+  ///
+  /// In en, this message translates to:
+  /// **'USD Exchange'**
+  String get navExchange;
+
+  /// Short bottom navigation bar label for the Exchange tab
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange'**
+  String get navExchangeShort;
+
+  /// Friendly subtitle on the Exchange page
+  ///
+  /// In en, this message translates to:
+  /// **'Convert your USD income into SYP cash easily'**
+  String get exchangePageSubtitle;
+
+  /// Filter chip showing all USD incomes on the Exchange page
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get exchangeFilterAll;
+
+  /// Filter chip showing USD incomes that still have remaining USD
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get exchangeFilterAvailable;
+
+  /// Filter chip showing USD incomes that are 100% exchanged to SYP
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get exchangeFilterCompleted;
+
+  /// Summary label for total remaining USD available to exchange
+  ///
+  /// In en, this message translates to:
+  /// **'USD Ready to Exchange'**
+  String get exchangeReadyUsdLabel;
+
+  /// Summary label for total SYP received from USD exchanges
+  ///
+  /// In en, this message translates to:
+  /// **'Total SYP Received'**
+  String get exchangeTotalSypReceivedLabel;
+
+  /// Status badge shown when 100% of a USD income has been exchanged
+  ///
+  /// In en, this message translates to:
+  /// **'Fully exchanged to SYP'**
+  String get fullyExchangedBadge;
+
+  /// Notice shown when attempting to exchange a fully exchanged USD income
+  ///
+  /// In en, this message translates to:
+  /// **'All of this amount has already been exchanged to SYP.'**
+  String get fullyExchangedNotice;
+
+  /// Empty-state button to navigate to Add Entry for USD income
+  ///
+  /// In en, this message translates to:
+  /// **'Add USD Income'**
+  String get addUsdIncomeBtn;
+
+  /// Empty filter state when no USD incomes remain available to exchange
+  ///
+  /// In en, this message translates to:
+  /// **'All your USD incomes have been fully exchanged to SYP.'**
+  String get noAvailableExchanges;
+
+  /// Empty filter state when no USD incomes are fully exchanged yet
+  ///
+  /// In en, this message translates to:
+  /// **'No fully exchanged USD incomes yet.'**
+  String get noCompletedExchanges;
+
+  /// Label for original USD income amount
+  ///
+  /// In en, this message translates to:
+  /// **'Original'**
+  String get originalAmountLabel;
+
+  /// Label for exchanged USD amount
+  ///
+  /// In en, this message translates to:
+  /// **'Exchanged'**
+  String get exchangedAmountLabel;
+
+  /// Label for remaining USD amount
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining'**
+  String get remainingAmountLabel;
 }
 
 class _AppLocalizationsDelegate

@@ -189,6 +189,8 @@ class _CashFlowChartCardState extends State<CashFlowChartCard> {
               GlassSegmentedControl<CashFlowMode>(
                 selected: widget.flowMode,
                 onChanged: widget.onFlowModeChanged,
+                compact: true,
+                width: 170,
                 segments: [
                   GlassSegment(
                     value: CashFlowMode.daily,

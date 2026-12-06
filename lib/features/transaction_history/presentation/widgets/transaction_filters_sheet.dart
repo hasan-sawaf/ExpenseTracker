@@ -368,29 +368,7 @@ class _TransactionFiltersSheetState extends State<TransactionFiltersSheet> {
                           ],
                         ),
                       ],
-                      const SizedBox(height: 22),
-
-                      SizedBox(
-                        height: 52,
-                        child: FilledButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: tokens.primary,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(15),
-                            ),
-                          ),
-                          child: Text(
-                            l10n.applyFiltersBtn,
-                            style: const TextStyle(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
+                      const SizedBox(height: 6),
                     ],
                   ),
                 );

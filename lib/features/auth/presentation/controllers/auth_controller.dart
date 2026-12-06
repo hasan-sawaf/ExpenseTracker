@@ -138,11 +138,12 @@ class AuthController extends GetxController {
       final signedInUser = await authService.signInWithGoogle();
       await sessionCoordinator.activateSession(signedInUser);
       user.value = signedInUser;
+      // Preserve any existing cloud `defaultDailyRate` for returning Google users
+      // instead of overwriting it with the fallback default.
       unawaited(
         firestoreDataSource?.upsertUserProfile(
           displayName: signedInUser.displayName,
           email: signedInUser.email,
-          defaultDailyRate: defaultDailyRate,
         ),
       );
       _notifyRouter();

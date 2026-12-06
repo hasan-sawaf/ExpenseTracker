@@ -319,13 +319,22 @@ class AnimatedLangToggle extends StatelessWidget {
   }
 }
 
-/// Liquid Glass segmented tab selector (`Daily / 6-Month`, `Expenses / Income`, `USD / SYP`).
+/// Silky Apple Liquid Glass sliding-thumb segmented switch
+/// (`USD / SYP`, `Daily / 6-Month`, `Expenses / Income`, etc.).
+///
+/// Uses a single continuous sliding pill thumb (`AnimatedAlign` + equal-width
+/// slots) so switching tabs never flickers shadows, double-lights segments, or
+/// jumps horizontally when adjacent header titles change length.
 class GlassSegmentedControl<T> extends StatelessWidget {
   const GlassSegmentedControl({
     required this.segments,
     required this.selected,
     required this.onChanged,
     this.expand = false,
+    this.compact = false,
+    this.width,
+    this.selectedColor,
+    this.directionLocked = false,
     super.key,
   });
 
@@ -333,86 +342,153 @@ class GlassSegmentedControl<T> extends StatelessWidget {
   final T selected;
   final ValueChanged<T> onChanged;
   final bool expand;
+  final bool compact;
+  final double? width;
+  final Color? selectedColor;
+  final bool directionLocked;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.glass;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final count = segments.length;
+    if (count == 0) return const SizedBox.shrink();
 
-    final children = segments.map((seg) {
-      final isSelected = seg.value == selected;
-      final activeBg = seg.activeColor ??
-          (isDark ? const Color(0xEB334155) : Colors.white);
-      final activeFg = seg.activeColor != null
-          ? Colors.white
-          : (isDark ? const Color(0xFFF8FAFC) : tokens.textPrimary);
+    var selectedIdx = segments.indexWhere((s) => s.value == selected);
+    if (selectedIdx < 0) selectedIdx = 0;
 
-      final pill = GestureDetector(
-        onTap: () => onChanged(seg.value),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-          decoration: BoxDecoration(
-            color: isSelected ? activeBg : Colors.transparent,
-            borderRadius: BorderRadius.circular(GlassThemeTokens.pillRadius),
-            boxShadow: isSelected
-                ? [
+    final activeSeg = segments[selectedIdx];
+    final effectiveAccent = activeSeg.activeColor ?? selectedColor;
+    final thumbBg = effectiveAccent ??
+        (isDark ? const Color(0xFF334155) : Colors.white);
+    final activeFg = effectiveAccent != null
+        ? Colors.white
+        : (isDark ? const Color(0xFFF8FAFC) : tokens.textPrimary);
+
+    final trackHeight = compact ? 36.0 : 42.0;
+    final fontSize = compact ? 12.0 : 13.0;
+    final alignX = count <= 1 ? 0.0 : -1.0 + (2.0 * selectedIdx / (count - 1));
+
+    final control = Container(
+      height: trackHeight,
+      width: expand ? double.infinity : (width ?? count * 84.0),
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: tokens.inputFill,
+        borderRadius: BorderRadius.circular(GlassThemeTokens.pillRadius),
+        border: Border.all(color: tokens.glassBorderSubtle),
+      ),
+      child: Stack(
+        children: [
+          // 1. Single continuous gliding pill thumb (zero shadow snap / flicker)
+          AnimatedAlign(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            alignment: AlignmentDirectional(alignX, 0),
+            child: FractionallySizedBox(
+              widthFactor: 1 / count,
+              heightFactor: 1,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOut,
+                decoration: BoxDecoration(
+                  color: thumbBg,
+                  borderRadius:
+                      BorderRadius.circular(GlassThemeTokens.pillRadius),
+                  border: Border.all(
+                    color: effectiveAccent != null
+                        ? Colors.white.withValues(alpha: 0.22)
+                        : (isDark
+                            ? Colors.white.withValues(alpha: 0.12)
+                            : const Color(0x140F172A)),
+                    width: 0.8,
+                  ),
+                  boxShadow: [
                     BoxShadow(
-                      color: (seg.activeColor ?? const Color(0xFF0F172A))
-                          .withValues(alpha: seg.activeColor != null ? 0.25 : 0.08),
+                      color: (effectiveAccent ?? const Color(0xFF0F172A))
+                          .withValues(
+                        alpha: effectiveAccent != null
+                            ? 0.26
+                            : (isDark ? 0.35 : 0.10),
+                      ),
                       blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (seg.icon != null) ...[
-                Icon(
-                  seg.icon,
-                  size: 14,
-                  color: isSelected ? activeFg : tokens.textMuted,
+                  ],
                 ),
-                const SizedBox(width: 5),
-              ],
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    seg.label,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: isSelected ? activeFg : tokens.textMuted,
+              ),
+            ),
+          ),
+
+          // 2. Equal-width tap targets with smooth color crossfade
+          Row(
+            children: List.generate(count, (idx) {
+              final seg = segments[idx];
+              final isSelected = idx == selectedIdx;
+              final fgColor = isSelected ? activeFg : tokens.textMuted;
+
+              return Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    if (!isSelected) onChanged(seg.value);
+                  },
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (seg.icon != null) ...[
+                              Icon(
+                                seg.icon,
+                                size: compact ? 13 : 14.5,
+                                color: fgColor,
+                              ),
+                              const SizedBox(width: 5),
+                            ],
+                            AnimatedDefaultTextStyle(
+                              duration: const Duration(milliseconds: 180),
+                              curve: Curves.easeOut,
+                              style: TextStyle(
+                                fontFamily: DefaultTextStyle.of(context)
+                                    .style
+                                    .fontFamily,
+                                fontSize: fontSize,
+                                fontWeight: isSelected
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: fgColor,
+                              ),
+                              child: Text(
+                                seg.label,
+                                maxLines: 1,
+                                softWrap: false,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              );
+            }),
           ),
-        ),
-      );
-
-      return expand ? Expanded(child: pill) : pill;
-    }).toList();
-
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: tokens.glassSoft,
-        borderRadius: BorderRadius.circular(GlassThemeTokens.pillRadius),
-        border: Border.all(color: tokens.glassBorder),
-      ),
-      child: Row(
-        mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-        children: children,
+        ],
       ),
     );
+
+    if (directionLocked) {
+      return Directionality(
+        textDirection: TextDirection.ltr,
+        child: control,
+      );
+    }
+    return control;
   }
 }
 

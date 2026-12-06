@@ -119,23 +119,52 @@ class FirestoreTransactionDataSource
     final normalizedUid = uid.trim();
     if (normalizedUid.isEmpty) return;
     try {
-      final data = <String, dynamic>{
-        'displayCurrency': FieldValue.delete(),
+      final docRef = _userDoc(normalizedUid);
+      final existing = await docRef.get();
+      final prev = existing.data() ?? const <String, dynamic>{};
+
+      // Write a strictly allowlisted full document so any deprecated legacy
+      // fields (e.g. `displayCurrency`) are removed automatically and
+      // `isValidUserProfile` + `isCreatedAtImmutable` always pass in Rules.
+      final cleanDoc = <String, dynamic>{
         'updatedAt': FieldValue.serverTimestamp(),
       };
-      if (isInitialCreate) {
-        data['createdAt'] = FieldValue.serverTimestamp();
+
+      final existingCreatedAt = prev['createdAt'];
+      if (existingCreatedAt is Timestamp) {
+        cleanDoc['createdAt'] = existingCreatedAt;
+      } else if (isInitialCreate || !existing.exists) {
+        cleanDoc['createdAt'] = FieldValue.serverTimestamp();
       }
-      if (displayName != null) {
-        data['displayName'] = displayName.trim();
+
+      final nextName = displayName != null
+          ? displayName.trim()
+          : (prev['displayName'] is String
+              ? (prev['displayName'] as String).trim()
+              : null);
+      if (nextName != null && nextName.isNotEmpty) {
+        cleanDoc['displayName'] =
+            nextName.length > 120 ? nextName.substring(0, 120) : nextName;
       }
-      if (email != null && email.trim().isNotEmpty) {
-        data['email'] = email.trim();
+
+      final nextEmail = (email != null && email.trim().isNotEmpty)
+          ? email.trim()
+          : (prev['email'] is String ? (prev['email'] as String).trim() : null);
+      if (nextEmail != null &&
+          nextEmail.isNotEmpty &&
+          nextEmail.length <= 200) {
+        cleanDoc['email'] = nextEmail;
       }
-      if (defaultDailyRate != null && defaultDailyRate > 0) {
-        data['defaultDailyRate'] = defaultDailyRate;
+
+      final prevRate = (prev['defaultDailyRate'] as num?)?.toDouble();
+      final nextRate = (defaultDailyRate != null && defaultDailyRate > 0)
+          ? defaultDailyRate
+          : (prevRate != null && prevRate > 0 ? prevRate : null);
+      if (nextRate != null) {
+        cleanDoc['defaultDailyRate'] = nextRate;
       }
-      await _userDoc(normalizedUid).set(data, SetOptions(merge: true));
+
+      await docRef.set(cleanDoc);
     } catch (e) {
       throw _mapDataError(e, 'Could not sync profile preferences.');
     }
@@ -153,6 +182,18 @@ class FirestoreTransactionDataSource
     } catch (e) {
       throw _mapDataError(e, 'Could not load cloud profile preferences.');
     }
+  }
+
+  @override
+  Stream<double?> watchUserDailyRate(String uid) {
+    final normalizedUid = uid.trim();
+    if (normalizedUid.isEmpty) return const Stream<double?>.empty();
+
+    return _userDoc(normalizedUid).snapshots().map((snap) {
+      if (!snap.exists) return null;
+      final rate = (snap.data()?['defaultDailyRate'] as num?)?.toDouble();
+      return (rate != null && rate > 0) ? rate : null;
+    });
   }
 
   @override

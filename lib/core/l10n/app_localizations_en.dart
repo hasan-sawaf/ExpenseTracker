@@ -208,7 +208,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeConversionAria => 'Remove exchange';
 
   @override
-  String get toastConverted => 'USD → SYP exchange recorded';
+  String get toastConverted => 'Exchanged successfully';
 
   @override
   String get toastConversionDeleted => 'Exchange removed';
@@ -864,4 +864,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String authSignOutPendingNote(int count) {
     return 'You have $count offline changes saved privately for this account on this device. They will upload automatically the next time you sign in online.';
   }
+
+  @override
+  String get navExchange => 'USD Exchange';
+
+  @override
+  String get navExchangeShort => 'Exchange';
+
+  @override
+  String get exchangePageSubtitle =>
+      'Convert your USD income into SYP cash easily';
+
+  @override
+  String get exchangeFilterAll => 'All';
+
+  @override
+  String get exchangeFilterAvailable => 'Available';
+
+  @override
+  String get exchangeFilterCompleted => 'Completed';
+
+  @override
+  String get exchangeReadyUsdLabel => 'USD Ready to Exchange';
+
+  @override
+  String get exchangeTotalSypReceivedLabel => 'Total SYP Received';
+
+  @override
+  String get fullyExchangedBadge => 'Fully exchanged to SYP';
+
+  @override
+  String get fullyExchangedNotice =>
+      'All of this amount has already been exchanged to SYP.';
+
+  @override
+  String get addUsdIncomeBtn => 'Add USD Income';
+
+  @override
+  String get noAvailableExchanges =>
+      'All your USD incomes have been fully exchanged to SYP.';
+
+  @override
+  String get noCompletedExchanges => 'No fully exchanged USD incomes yet.';
+
+  @override
+  String get originalAmountLabel => 'Original';
+
+  @override
+  String get exchangedAmountLabel => 'Exchanged';
+
+  @override
+  String get remainingAmountLabel => 'Remaining';
 }
