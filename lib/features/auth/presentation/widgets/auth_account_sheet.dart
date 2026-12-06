@@ -1,219 +1,441 @@
-import 'package:expense_tracker/core/config/env_config.dart';
+import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
+import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Liquid Glass bottom sheet for managing the Firebase Auth session
-/// (Anonymous session status, Sign In, or Upgrade Anonymous Account to Email/Password).
-class AuthAccountSheet extends StatefulWidget {
-  const AuthAccountSheet({super.key});
+/// Spacious Liquid Glass bottom sheet for Account info, Appearance, Language,
+/// Display Currency, and clean Sign Out (zero technical or backend jargon).
+class AccountPreferencesSheet extends StatelessWidget {
+  const AccountPreferencesSheet({super.key});
 
   static Future<void> show(BuildContext context) {
     return showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const AuthAccountSheet(),
+      builder: (_) => const AccountPreferencesSheet(),
     );
   }
 
-  @override
-  State<AuthAccountSheet> createState() => _AuthAccountSheetState();
-}
-
-class _AuthAccountSheetState extends State<AuthAccountSheet> {
-  final _emailCtrl = TextEditingController();
-  final _passwordCtrl = TextEditingController();
-  bool _isRegisterMode = true;
-
-  @override
-  void dispose() {
-    _emailCtrl.dispose();
-    _passwordCtrl.dispose();
-    super.dispose();
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    final tokens = context.glass;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      useRootNavigator: true,
+      builder: (dialogCtx) => AlertDialog(
+        title: Text(l10n.authSignOutConfirmTitle),
+        content: Text(l10n.authSignOutConfirmMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: tokens.danger,
+              foregroundColor: Colors.white,
+            ),
+            child: Text(l10n.authSignOutBtn),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    Navigator.of(context).pop();
+    await Get.find<AuthController>().signOut();
+    if (!context.mounted) return;
+    showAppToast(context, l10n.authSignedOutToast);
   }
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.glass;
-    final authCtrl = Get.find<AuthController>();
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final l10n = AppLocalizations.of(context);
+    final auth = Get.find<AuthController>();
+    final settingsController = Get.find<AppSettingsController>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(12, 12, 12, bottomInset + 16),
-      child: GlassCard(
-        borderRadius: GlassThemeTokens.modalRadius,
-        child: Obx(() {
-          final isReady = authCtrl.isFirebaseReady;
-          final isAnon = authCtrl.isAnonymous;
-          final email = authCtrl.email;
-          final busy = authCtrl.isBusy.value;
-          final err = authCtrl.errorMessage.value;
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: GlassCard(
+            enableBlur: true,
+            blurSigma: 14,
+            borderRadius: GlassThemeTokens.modalRadius,
+            padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+            child: SingleChildScrollView(
+              child: Obx(() {
+                final user = auth.user.value;
+                final settings = settingsController.settings.value;
+                final isOnline = settingsController.isOnline.value;
+                final isCloud = user?.isCloudAccount ?? false;
+                final statusColor = isCloud
+                    ? (isOnline ? tokens.income : tokens.danger)
+                    : tokens.primary;
+                final statusText = isCloud
+                    ? (isOnline ? l10n.authSyncActive : l10n.apiOffline)
+                    : l10n.authLocalPrivateMode;
 
-          return SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(LucideIcons.wallet, color: tokens.primary, size: 20),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Firebase Account & Sync',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: tokens.textPrimary,
-                            ),
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(LucideIcons.x, size: 18),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: tokens.glassSoft,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: tokens.glassBorder),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        !isReady
-                            ? 'Local Preview Mode (Desktop / Unconfigured)'
-                            : isAnon
-                                ? 'Anonymous Cloud Session'
-                                : 'Signed in as $email',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: tokens.textPrimary,
+                    // Drag handle
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 16),
+                        decoration: BoxDecoration(
+                          color: tokens.hintColor.withValues(alpha: 0.4),
+                          borderRadius: BorderRadius.circular(999),
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        !isReady
-                            ? 'Run on Android/iOS with Firebase initialized to sync with Firebase Data Connect.'
-                            : 'Project: ${EnvConfig.firebaseProjectId} · UID: ${authCtrl.uid ?? "—"}',
-                        style: TextStyle(fontSize: 12, color: tokens.textMuted),
+                    ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.authAccountTitle,
+                            style: TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w800,
+                              color: tokens.textPrimary,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: Icon(LucideIcons.x, color: tokens.textMuted),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+
+                    // User Profile Header Card
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: tokens.glassSoft,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: tokens.glassBorderSubtle),
                       ),
-                    ],
-                  ),
-                ),
-                if (isReady && !isAnon) ...[
-                  const SizedBox(height: 14),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: tokens.danger,
-                      shape: const StadiumBorder(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 50,
+                                height: 50,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      tokens.primary,
+                                      tokens.primaryHover,
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Text(
+                                  auth.initials,
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      auth.displayName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 16.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: tokens.textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      auth.email,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: tokens.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: statusColor.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(
+                                    GlassThemeTokens.pillRadius,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 7,
+                                      height: 7,
+                                      decoration: BoxDecoration(
+                                        color: statusColor,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      statusText,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: statusColor,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            l10n.authPersonalDataNote,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: tokens.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    onPressed: busy
-                        ? null
-                        : () async {
-                            await authCtrl.signOut();
-                            if (context.mounted) {
-                              showAppToast(context, 'Signed out');
-                              Navigator.of(context).pop();
-                            }
-                          },
-                    icon: const Icon(LucideIcons.x, size: 16),
-                    label: const Text('Sign Out'),
-                  ),
-                ],
-                if (isReady && isAnon) ...[
-                  const SizedBox(height: 14),
-                  GlassSegmentedControl<bool>(
-                    expand: true,
-                    selected: _isRegisterMode,
-                    onChanged: (v) => setState(() => _isRegisterMode = v),
-                    segments: const [
-                      GlassSegment(value: true, label: 'Save Account'),
-                      GlassSegment(value: false, label: 'Sign In'),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _emailCtrl,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      hintText: 'you@example.com',
+
+                    const SizedBox(height: 20),
+
+                    // Display Currency Section
+                    _PreferenceSectionLabel(
+                      icon: LucideIcons.coins,
+                      label: l10n.authDisplayCurrencyLabel,
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _passwordCtrl,
-                    obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Password',
+                    const SizedBox(height: 8),
+                    _SegmentedOptionsRow<DisplayCurrencyMode>(
+                      selected: settings.displayCurrency,
+                      options: [
+                        (DisplayCurrencyMode.both, l10n.viewBoth),
+                        (DisplayCurrencyMode.usd, l10n.viewUSD),
+                        (DisplayCurrencyMode.syp, l10n.sypBtn),
+                      ],
+                      onSelected: settingsController.setDisplayCurrency,
                     ),
-                  ),
-                  if (err != null) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      err,
-                      style: TextStyle(color: tokens.danger, fontSize: 12.5),
+
+                    const SizedBox(height: 16),
+
+                    // Appearance Section
+                    _PreferenceSectionLabel(
+                      icon: isDark ? LucideIcons.moon : LucideIcons.sun,
+                      label: l10n.authAppearanceLabel,
+                    ),
+                    const SizedBox(height: 8),
+                    _SegmentedOptionsRow<bool>(
+                      selected: isDark,
+                      options: [
+                        (false, l10n.authLightMode),
+                        (true, l10n.authDarkMode),
+                      ],
+                      onSelected: (dark) => settingsController.setThemeMode(
+                        dark ? ThemeMode.dark : ThemeMode.light,
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+
+    // Language Section (direction-locked LTR & instant switch so no LTR<->RTL lag)
+                    _PreferenceSectionLabel(
+                      icon: LucideIcons.globe,
+                      label: l10n.authLanguageLabel,
+                    ),
+                    const SizedBox(height: 8),
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: _SegmentedOptionsRow<bool>(
+                        selected: settings.isArabic,
+                        animate: false,
+                        options: [
+                          (false, l10n.authLanguageEnglish),
+                          (true, l10n.authLanguageArabic),
+                        ],
+                        onSelected: (ar) => settingsController.setLocale(
+                          ar ? const Locale('ar') : const Locale('en'),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    // Sign Out CTA
+                    SizedBox(
+                      height: 50,
+                      child: OutlinedButton.icon(
+                        onPressed: auth.isBusy.value
+                            ? null
+                            : () => _confirmSignOut(context),
+                        icon: Icon(LucideIcons.logOut, size: 18, color: tokens.danger),
+                        label: Text(
+                          l10n.authSignOutBtn,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: tokens.danger,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: tokens.dangerBg.withValues(alpha: 0.45),
+                          side: BorderSide(
+                            color: tokens.danger.withValues(alpha: 0.35),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
-                  const SizedBox(height: 14),
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: tokens.primary,
-                      shape: const StadiumBorder(),
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                    ),
-                    onPressed: busy
-                        ? null
-                        : () async {
-                            final ok = _isRegisterMode
-                                ? await authCtrl.registerOrUpgrade(
-                                    _emailCtrl.text,
-                                    _passwordCtrl.text,
-                                  )
-                                : await authCtrl.signIn(
-                                    _emailCtrl.text,
-                                    _passwordCtrl.text,
-                                  );
-                            if (ok && context.mounted) {
-                              showAppToast(
-                                context,
-                                _isRegisterMode
-                                    ? 'Account linked to cloud'
-                                    : 'Signed in successfully',
-                              );
-                              Navigator.of(context).pop();
-                            }
-                          },
-                    child: busy
-                        ? const SizedBox(
-                            height: 18,
-                            width: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Text(
-                            _isRegisterMode
-                                ? 'Link Email & Sync Data'
-                                : 'Sign In',
-                          ),
-                  ),
-                ],
-              ],
+                );
+              }),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PreferenceSectionLabel extends StatelessWidget {
+  const _PreferenceSectionLabel({
+    required this.icon,
+    required this.label,
+  });
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.glass;
+    return Row(
+      children: [
+        Icon(icon, size: 15, color: tokens.primary),
+        const SizedBox(width: 7),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: tokens.textMuted,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SegmentedOptionsRow<T> extends StatelessWidget {
+  const _SegmentedOptionsRow({
+    required this.selected,
+    required this.options,
+    required this.onSelected,
+    this.animate = true,
+  });
+
+  final T selected;
+  final List<(T, String)> options;
+  final ValueChanged<T> onSelected;
+  final bool animate;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.glass;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: tokens.glassSoft,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: tokens.glassBorderSubtle),
+      ),
+      child: Row(
+        children: options.map((entry) {
+          final isSelected = entry.$1 == selected;
+          final label = Text(
+            entry.$2,
+            softWrap: false,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: isSelected ? Colors.white : tokens.textMuted,
             ),
           );
-        }),
+          return Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onSelected(entry.$1),
+              child: animate
+                  ? AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      curve: Curves.easeOut,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: isSelected ? tokens.primary : Colors.transparent,
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: label,
+                    )
+                  : Container(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: isSelected ? tokens.primary : Colors.transparent,
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: label,
+                    ),
+            ),
+          );
+        }).toList(),
       ),
     );
   }

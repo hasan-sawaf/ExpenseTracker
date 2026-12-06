@@ -1,4 +1,5 @@
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
+import 'package:expense_tracker/core/theme/category_styles.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
@@ -119,7 +120,7 @@ class _UsdIncomeConversionCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  item.title,
+                  CategoryStyles.displayTitle(item, l10n),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appTitle": "Money Tracker",
+  "appTitle": "ExpenseTracker",
   "appSubtitle": "Income, real spending, and USD ⇄ SYP exchange tracking",
   "navOverview": "Overview & Charts",
   "navAdd": "Add Entry",
@@ -200,5 +200,129 @@
   "catGift": "Gift",
   "catInvestment": "Investment",
   "catOther": "Other",
-  "sypSymbol": "SYP"
+  "sypSymbol": "SYP",
+
+  "onboardingSkip": "Skip",
+  "onboardingNext": "Next",
+  "onboardingGetStarted": "Get Started",
+  "onboardingSlide1Title": "Track Your Daily Money",
+  "onboardingSlide1Desc": "Log expenses and income in seconds with clear monthly summaries and live cash balances.",
+  "onboardingSlide2Title": "USD ⇄ SYP Made Simple",
+  "onboardingSlide2Desc": "Record partial dollar-to-lira exchanges at the exact rate you used and always know what is in your hand.",
+  "onboardingSlide3Title": "Your Private Cloud Account",
+  "onboardingSlide3Desc": "Create your personal account to stay signed in securely and keep your financial history private.",
+
+  "authWelcomeBack": "Welcome Back",
+  "authLoginSubtitle": "Sign in to access your personal money tracker",
+  "authCreateAccountTitle": "Create Account",
+  "authRegisterSubtitle": "Start tracking your income, spending, and cash wallets",
+  "authForgotTitle": "Reset Password",
+  "authForgotSubtitle": "Enter your email and we will send you a password reset link",
+  "authFullNameLabel": "Full Name",
+  "authFullNameHint": "e.g. Hasan Sawaf",
+  "authEmailLabel": "Email Address",
+  "authEmailHint": "name@example.com",
+  "authPasswordLabel": "Password",
+  "authPasswordHint": "At least 6 characters",
+  "authConfirmPasswordLabel": "Confirm Password",
+  "authConfirmPasswordHint": "Re-enter your password",
+  "authSignInBtn": "Sign In",
+  "authCreateAccountBtn": "Create Account",
+  "authForgotPasswordLink": "Forgot password?",
+  "authSendResetLinkBtn": "Send Reset Link",
+  "authBackToSignIn": "Back to Sign In",
+  "authNoAccountPrompt": "Don’t have an account?",
+  "authHaveAccountPrompt": "Already have an account?",
+  "authResetEmailSent": "Password reset link sent! Check your inbox.",
+  "authSignOutBtn": "Sign Out",
+  "authSignOutConfirmTitle": "Sign out of your account?",
+  "authSignOutConfirmMessage": "You will need to sign in again to access your transactions.",
+  "authSignedOutToast": "Signed out successfully",
+  "authSignedInWelcome": "Welcome, {name}!",
+  "@authSignedInWelcome": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "authAccountTitle": "Account & Preferences",
+  "authSyncActive": "Cloud Sync Active",
+  "authLocalPrivateMode": "Private Device Storage",
+  "authPersonalDataNote": "Your transactions are stored privately under your account.",
+  "authAppearanceLabel": "Appearance",
+  "authLightMode": "Light",
+  "authDarkMode": "Dark",
+  "authLanguageLabel": "Language",
+  "authLanguageEnglish": "English",
+  "authLanguageArabic": "العربية",
+  "authDisplayCurrencyLabel": "Display Currency",
+  "authValidationNameRequired": "Please enter your name",
+  "authValidationEmailInvalid": "Please enter a valid email address",
+  "authValidationPasswordShort": "Password must be at least 6 characters",
+  "authValidationPasswordMismatch": "Passwords do not match",
+
+  "authErrInvalidEmail": "That email address doesn’t look valid.",
+  "authErrWrongCredentials": "Incorrect email or password. Please try again.",
+  "authErrEmailInUse": "An account with this email already exists.",
+  "authErrWeakPassword": "Please choose a stronger password (at least 6 characters).",
+  "authErrUserDisabled": "This account has been disabled.",
+  "authErrTooManyRequests": "Too many attempts. Please wait a moment and try again.",
+  "authErrNetwork": "No internet connection. Check your network and try again.",
+  "authErrServiceUnavailable": "Email sign-in is not enabled yet on your cloud project.",
+  "authErrGeneric": "Something went wrong. Please try again.",
+
+  "exchangeRateSheetTitle": "Exchange Rate & Currency",
+  "exchangeRateHelper": "Default daily rate applied to new entries and conversions.",
+  "saveRateBtn": "Apply Rate",
+  "pickDateBtn": "Pick Date",
+  "editRateTapHint": "Edit rate",
+  "selectMonthTitle": "Select Month",
+  "activeFiltersCount": "{count} active",
+  "@activeFiltersCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "applyFiltersBtn": "Apply Filters",
+  "transactionDetailsTitle": "Transaction Details",
+  "dateGroupToday": "Today",
+  "dateGroupYesterday": "Yesterday",
+  "greetingHi": "Hi, {name}",
+  "@greetingHi": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "navOverviewShort": "Overview",
+  "navAddShort": "Add",
+  "navHistoryShort": "History",
+  "showPasswordTooltip": "Show password",
+  "hidePasswordTooltip": "Hide password",
+  "clearFieldTooltip": "Clear",
+  "entriesCountLabel": "{count} entries",
+  "@entriesCountLabel": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "conversionBadgeLabel": "Converted",
+  "remainingShortLabel": "Left",
+  "noNotesLabel": "No notes added",
+
+  "authOrDivider": "or",
+  "authContinueWithGoogle": "Continue with Google",
+  "authErrGoogleCanceled": "Google sign-in was canceled.",
+  "authErrGoogleNotConfigured": "Google sign-in is not configured yet. Please enable it in your cloud project.",
+  "navProfileShort": "Profile",
+  "navProfile": "Profile",
+  "profileQuickRateTitle": "Daily Exchange Rate",
+  "filtersPeriodLabel": "Period",
+  "filtersCustomDates": "Custom dates",
+  "filterQuickAll": "All",
+  "filterQuickWeek": "Week",
+  "filterQuickMonth": "Month",
+  "sortNewestShort": "Newest",
+  "sortOldestShort": "Oldest",
+  "sortHighestShort": "Highest",
+  "sortLowestShort": "Lowest",
+  "searchSimplePlaceholder": "Search transactions..."
 }

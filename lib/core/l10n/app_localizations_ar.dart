@@ -479,4 +479,326 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get sypSymbol => 'ل.س';
+
+  @override
+  String get onboardingSkip => 'تخطي';
+
+  @override
+  String get onboardingNext => 'التالي';
+
+  @override
+  String get onboardingGetStarted => 'ابدأ الآن';
+
+  @override
+  String get onboardingSlide1Title => 'تتبّع أموالك اليومية';
+
+  @override
+  String get onboardingSlide1Desc =>
+      'سجّل مصاريفك ودخلك في ثوانٍ مع ملخص شهري واضح ورصيد الكاش الفعلي بيدك.';
+
+  @override
+  String get onboardingSlide2Title => 'الدولار والليرة ببساطة';
+
+  @override
+  String get onboardingSlide2Desc =>
+      'سجّل تصريف الدولار إلى الليرة بسعر الصرف الفعلي واعرف دائماً المتبقي بيدك.';
+
+  @override
+  String get onboardingSlide3Title => 'حسابك السحابي الخاص';
+
+  @override
+  String get onboardingSlide3Desc =>
+      'أنشئ حسابك الشخصي لتبقى مسجّلاً بأمان وتحفظ سجلّك المالي بشكل خاص بك وحدك.';
+
+  @override
+  String get authWelcomeBack => 'مرحباً بعودتك';
+
+  @override
+  String get authLoginSubtitle => 'سجّل دخولك للوصول إلى متتبع المال الخاص بك';
+
+  @override
+  String get authCreateAccountTitle => 'إنشاء حساب جديد';
+
+  @override
+  String get authRegisterSubtitle =>
+      'ابدأ بتتبع دخلك ومصاريفك ومحافظ الكاش الخاصة بك';
+
+  @override
+  String get authForgotTitle => 'استعادة كلمة المرور';
+
+  @override
+  String get authForgotSubtitle =>
+      'أدخل بريدك الإلكتروني وسنرسل لك رابط إعادة التعيين';
+
+  @override
+  String get authFullNameLabel => 'الاسم الكامل';
+
+  @override
+  String get authFullNameHint => 'مثال: حسن صواف';
+
+  @override
+  String get authEmailLabel => 'البريد الإلكتروني';
+
+  @override
+  String get authEmailHint => 'name@example.com';
+
+  @override
+  String get authPasswordLabel => 'كلمة المرور';
+
+  @override
+  String get authPasswordHint => '6 أحرف على الأقل';
+
+  @override
+  String get authConfirmPasswordLabel => 'تأكيد كلمة المرور';
+
+  @override
+  String get authConfirmPasswordHint => 'أعد إدخال كلمة المرور';
+
+  @override
+  String get authSignInBtn => 'تسجيل الدخول';
+
+  @override
+  String get authCreateAccountBtn => 'إنشاء الحساب';
+
+  @override
+  String get authForgotPasswordLink => 'نسيت كلمة المرور؟';
+
+  @override
+  String get authSendResetLinkBtn => 'إرسال رابط الاستعادة';
+
+  @override
+  String get authBackToSignIn => 'العودة لتسجيل الدخول';
+
+  @override
+  String get authNoAccountPrompt => 'ليس لديك حساب؟';
+
+  @override
+  String get authHaveAccountPrompt => 'لديك حساب بالفعل؟';
+
+  @override
+  String get authResetEmailSent =>
+      'تم إرسال رابط استعادة كلمة المرور! تحقّق من بريدك.';
+
+  @override
+  String get authSignOutBtn => 'تسجيل الخروج';
+
+  @override
+  String get authSignOutConfirmTitle => 'تسجيل الخروج من حسابك؟';
+
+  @override
+  String get authSignOutConfirmMessage =>
+      'ستحتاج لتسجيل الدخول مجدداً للوصول إلى عملياتك.';
+
+  @override
+  String get authSignedOutToast => 'تم تسجيل الخروج بنجاح';
+
+  @override
+  String authSignedInWelcome(String name) {
+    return 'أهلاً بك، $name!';
+  }
+
+  @override
+  String get authAccountTitle => 'الحساب والإعدادات';
+
+  @override
+  String get authSyncActive => 'المزامنة السحابية مفعّلة';
+
+  @override
+  String get authLocalPrivateMode => 'تخزين محلي خاص';
+
+  @override
+  String get authPersonalDataNote =>
+      'عملياتك محفوظة بشكل خاص ومرتبطة بحسابك وحده.';
+
+  @override
+  String get authAppearanceLabel => 'المظهر';
+
+  @override
+  String get authLightMode => 'نهاري';
+
+  @override
+  String get authDarkMode => 'ليلي';
+
+  @override
+  String get authLanguageLabel => 'اللغة';
+
+  @override
+  String get authLanguageEnglish => 'English';
+
+  @override
+  String get authLanguageArabic => 'العربية';
+
+  @override
+  String get authDisplayCurrencyLabel => 'عملة العرض';
+
+  @override
+  String get authValidationNameRequired => 'يرجى إدخال اسمك';
+
+  @override
+  String get authValidationEmailInvalid => 'يرجى إدخال بريد إلكتروني صحيح';
+
+  @override
+  String get authValidationPasswordShort =>
+      'كلمة المرور يجب أن تكون 6 أحرف على الأقل';
+
+  @override
+  String get authValidationPasswordMismatch => 'كلمتا المرور غير متطابقتين';
+
+  @override
+  String get authErrInvalidEmail => 'عنوان البريد الإلكتروني غير صالح.';
+
+  @override
+  String get authErrWrongCredentials =>
+      'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+
+  @override
+  String get authErrEmailInUse =>
+      'يوجد حساب مسجّل بهذا البريد الإلكتروني بالفعل.';
+
+  @override
+  String get authErrWeakPassword =>
+      'يرجى اختيار كلمة مرور أقوى (6 أحرف على الأقل).';
+
+  @override
+  String get authErrUserDisabled => 'تم تعطيل هذا الحساب.';
+
+  @override
+  String get authErrTooManyRequests =>
+      'محاولات كثيرة جداً. يرجى الانتظار قليلاً والمحاولة مجدداً.';
+
+  @override
+  String get authErrNetwork =>
+      'لا يوجد اتصال بالإنترنت. تحقّق من الشبكة وحاول مجدداً.';
+
+  @override
+  String get authErrServiceUnavailable =>
+      'تسجيل الدخول بالبريد الإلكتروني غير مفعّل بعد على المشروع السحابي.';
+
+  @override
+  String get authErrGeneric => 'حدث خطأ ما. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get exchangeRateSheetTitle => 'سعر الصرف وعملة العرض';
+
+  @override
+  String get exchangeRateHelper =>
+      'سعر الصرف اليومي الافتراضي للعمليات والتحويلات الجديدة.';
+
+  @override
+  String get saveRateBtn => 'تطبيق السعر';
+
+  @override
+  String get pickDateBtn => 'اختر تاريخاً';
+
+  @override
+  String get editRateTapHint => 'تعديل السعر';
+
+  @override
+  String get selectMonthTitle => 'اختر الشهر';
+
+  @override
+  String activeFiltersCount(int count) {
+    return '$count نشط';
+  }
+
+  @override
+  String get applyFiltersBtn => 'تطبيق الفلاتر';
+
+  @override
+  String get transactionDetailsTitle => 'تفاصيل العملية';
+
+  @override
+  String get dateGroupToday => 'اليوم';
+
+  @override
+  String get dateGroupYesterday => 'أمس';
+
+  @override
+  String greetingHi(String name) {
+    return 'مرحباً، $name';
+  }
+
+  @override
+  String get navOverviewShort => 'الملخص';
+
+  @override
+  String get navAddShort => 'إضافة';
+
+  @override
+  String get navHistoryShort => 'السجل';
+
+  @override
+  String get showPasswordTooltip => 'إظهار كلمة المرور';
+
+  @override
+  String get hidePasswordTooltip => 'إخفاء كلمة المرور';
+
+  @override
+  String get clearFieldTooltip => 'مسح';
+
+  @override
+  String entriesCountLabel(int count) {
+    return '$count عملية';
+  }
+
+  @override
+  String get conversionBadgeLabel => 'تم التصريف';
+
+  @override
+  String get remainingShortLabel => 'متبقي';
+
+  @override
+  String get noNotesLabel => 'لا توجد ملاحظات';
+
+  @override
+  String get authOrDivider => 'أو';
+
+  @override
+  String get authContinueWithGoogle => 'المتابعة بحساب جوجل';
+
+  @override
+  String get authErrGoogleCanceled => 'تم إلغاء تسجيل الدخول بجوجل.';
+
+  @override
+  String get authErrGoogleNotConfigured =>
+      'تسجيل الدخول بجوجل غير مهيّأ بعد في المشروع السحابي.';
+
+  @override
+  String get navProfileShort => 'حسابي';
+
+  @override
+  String get navProfile => 'الملف الشخصي';
+
+  @override
+  String get profileQuickRateTitle => 'سعر الصرف اليومي';
+
+  @override
+  String get filtersPeriodLabel => 'الفترة';
+
+  @override
+  String get filtersCustomDates => 'تواريخ مخصصة';
+
+  @override
+  String get filterQuickAll => 'الكل';
+
+  @override
+  String get filterQuickWeek => 'الأسبوع';
+
+  @override
+  String get filterQuickMonth => 'الشهر';
+
+  @override
+  String get sortNewestShort => 'الأحدث';
+
+  @override
+  String get sortOldestShort => 'الأقدم';
+
+  @override
+  String get sortHighestShort => 'الأعلى';
+
+  @override
+  String get sortLowestShort => 'الأقل';
+
+  @override
+  String get searchSimplePlaceholder => 'ابحث في العمليات...';
 }

@@ -13,6 +13,9 @@ class GlassThemeTokens extends ThemeExtension<GlassThemeTokens> {
     required this.glassHighlight,
     required this.textPrimary,
     required this.textMuted,
+    required this.hintColor,
+    required this.inputFill,
+    required this.inputFocusFill,
     required this.primary,
     required this.primaryHover,
     required this.primarySoft,
@@ -42,6 +45,9 @@ class GlassThemeTokens extends ThemeExtension<GlassThemeTokens> {
   final Color glassHighlight;
   final Color textPrimary;
   final Color textMuted;
+  final Color hintColor;
+  final Color inputFill;
+  final Color inputFocusFill;
   final Color primary;
   final Color primaryHover;
   final Color primarySoft;
@@ -64,7 +70,7 @@ class GlassThemeTokens extends ThemeExtension<GlassThemeTokens> {
   static const double cardRadius = 20;
   static const double modalRadius = 24;
   static const double innerCardRadius = 16;
-  static const double inputRadius = 12;
+  static const double inputRadius = 14;
   static const double pillRadius = 999;
 
   static const GlassThemeTokens light = GlassThemeTokens(
@@ -77,6 +83,9 @@ class GlassThemeTokens extends ThemeExtension<GlassThemeTokens> {
     glassHighlight: Color(0xF2FFFFFF), // rgba(255,255,255,0.95)
     textPrimary: Color(0xFF0F172A),
     textMuted: Color(0xFF475569),
+    hintColor: Color(0xFF94A3B8),
+    inputFill: Color(0xD9FFFFFF),
+    inputFocusFill: Color(0xF5FFFFFF),
     primary: Color(0xFF2563EB),
     primaryHover: Color(0xFF1D4ED8),
     primarySoft: Color(0x242563EB),
@@ -107,6 +116,9 @@ class GlassThemeTokens extends ThemeExtension<GlassThemeTokens> {
     glassHighlight: Color(0x29FFFFFF), // rgba(255,255,255,0.16)
     textPrimary: Color(0xFFF1F5F9),
     textMuted: Color(0xFF94A3B8),
+    hintColor: Color(0xFF64748B),
+    inputFill: Color(0xC70F172A),
+    inputFocusFill: Color(0xE61E293B),
     primary: Color(0xFF60A5FA),
     primaryHover: Color(0xFF3B82F6),
     primarySoft: Color(0x333B82F6),
@@ -138,6 +150,9 @@ class GlassThemeTokens extends ThemeExtension<GlassThemeTokens> {
     Color? glassHighlight,
     Color? textPrimary,
     Color? textMuted,
+    Color? hintColor,
+    Color? inputFill,
+    Color? inputFocusFill,
     Color? primary,
     Color? primaryHover,
     Color? primarySoft,
@@ -167,6 +182,9 @@ class GlassThemeTokens extends ThemeExtension<GlassThemeTokens> {
       glassHighlight: glassHighlight ?? this.glassHighlight,
       textPrimary: textPrimary ?? this.textPrimary,
       textMuted: textMuted ?? this.textMuted,
+      hintColor: hintColor ?? this.hintColor,
+      inputFill: inputFill ?? this.inputFill,
+      inputFocusFill: inputFocusFill ?? this.inputFocusFill,
       primary: primary ?? this.primary,
       primaryHover: primaryHover ?? this.primaryHover,
       primarySoft: primarySoft ?? this.primarySoft,
@@ -201,6 +219,9 @@ class GlassThemeTokens extends ThemeExtension<GlassThemeTokens> {
       glassHighlight: Color.lerp(glassHighlight, other.glassHighlight, t)!,
       textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
       textMuted: Color.lerp(textMuted, other.textMuted, t)!,
+      hintColor: Color.lerp(hintColor, other.hintColor, t)!,
+      inputFill: Color.lerp(inputFill, other.inputFill, t)!,
+      inputFocusFill: Color.lerp(inputFocusFill, other.inputFocusFill, t)!,
       primary: Color.lerp(primary, other.primary, t)!,
       primaryHover: Color.lerp(primaryHover, other.primaryHover, t)!,
       primarySoft: Color.lerp(primarySoft, other.primarySoft, t)!,

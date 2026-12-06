@@ -9,8 +9,8 @@ import 'package:expense_tracker/features/transactions/domain/usecases/transactio
 import 'package:get/get.dart';
 
 /// GetX ViewModel for Overview & Flow Charts.
-/// Subscribes to the 6-month reactive stream and computes KPIs, Cash Wallets,
-/// Daily Flow, 6-Month Trend, Category Breakdowns, and USD Incomes.
+/// Subscribes to the signed-in user's 6-month reactive stream and clears
+/// state immediately upon sign-out so data never leaks across accounts.
 class OverviewController extends GetxController {
   OverviewController({
     required this.watchTransactionsInRange,
@@ -27,7 +27,7 @@ class OverviewController extends GetxController {
   final Rx<CashFlowMode> flowMode = CashFlowMode.daily.obs;
   final Rx<TransactionType> breakdownType = TransactionType.expense.obs;
 
-  final RxBool isLoading = true.obs;
+  final RxBool isLoading = false.obs;
   final Rxn<MonthlySummaryEntity> summary = Rxn<MonthlySummaryEntity>();
   final RxnString errorMessage = RxnString();
 
@@ -73,6 +73,15 @@ class OverviewController extends GetxController {
 
   void _subscribeForSelectedMonth() {
     _streamSub?.cancel();
+    _streamSub = null;
+
+    if (!authController.isAuthenticated) {
+      summary.value = null;
+      isLoading.value = false;
+      errorMessage.value = null;
+      return;
+    }
+
     isLoading.value = true;
     errorMessage.value = null;
 
@@ -96,9 +105,9 @@ class OverviewController extends GetxController {
         isLoading.value = false;
         errorMessage.value = null;
       },
-      onError: (Object error) {
+      onError: (_) {
         isLoading.value = false;
-        errorMessage.value = error.toString();
+        errorMessage.value = 'sync_error';
       },
     );
   }

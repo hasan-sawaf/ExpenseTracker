@@ -1,0 +1,258 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Personal dual-currency (USD / SYP) Expense Tracker (Money Tracker).
+// All data is strictly private per authenticated, non-anonymous user.
+//
+// Collection: users
+// Document ID: {userId} (matches Firebase Auth request.auth.uid)
+// Fields (strict allowlist; all fields optional to support incremental/merge sync):
+//   - displayName: string | null (optional, <= 120 chars) - User's display name (PII)
+//   - email: string | null (optional, <= 200 chars, valid email if non-empty) - User's email (PII)
+//   - defaultDailyRate: number (optional, > 0 && <= 1e12) - Default SYP per 1 USD exchange rate
+//   - displayCurrency: string (optional, in ['both', 'USD', 'SYP']) - Preferred display mode
+//   - createdAt: timestamp (optional, immutable once set) - Profile creation timestamp
+//   - updatedAt: timestamp (optional) - Last profile update timestamp
+//
+// Subcollection: users/{userId}/transactions
+// Document ID: {txId} (auto-generated or client UUID)
+// Fields (strict allowlist; 11 core fields + createdAt required on create;
+//   title is REQUIRED for expenses and FORBIDDEN for incomes; createdAt immutable on update if present):
+//   - title: string (REQUIRED if type == 'expense': 1..200 chars, non-blank after trim;
+//       FORBIDDEN if type == 'income': must not be present on income documents) - Expense title
+//   - type: string (required, in ['expense', 'income']) - Transaction direction
+//   - amount: number (required, > 0 && <= 1e15) - Original amount in native currency
+//   - currency: string (required, in ['USD', 'SYP']) - Native currency code
+//   - exchangeRate: number (required, > 0 && <= 1e12) - SYP per 1 USD rate snapshot
+//   - amountUSD: number (required, >= 0 && <= 1e15) - Computed USD snapshot (0 allowed for tiny SYP)
+//   - amountSYP: number (required, >= 0 && <= 1e15) - Computed SYP snapshot
+//   - category: string (required, in ['food', 'transport', 'utilities', 'entertainment',
+//       'shopping', 'health', 'education', 'salary', 'freelance', 'business',
+//       'gift', 'investment', 'other']) - Transaction category
+//   - date: timestamp (required) - User-selected UTC transaction date
+//   - notes: string (required, 0..500 chars) - Optional free-text notes (empty string if none)
+//   - conversions: list (required, size <= 50; MUST be empty unless type == 'income' && currency == 'USD')
+//       Note: Firestore Rules CEL does not support arbitrary list iteration; individual
+//       conversion entry shapes and cumulative USD balance caps are validated by client domain
+//       logic (ValidateTransactionUseCase) and can be additionally enforced via Cloud Functions
+//       or a subcollection if server-side per-item validation is required.
+//   - createdAt: timestamp (required on create, immutable on update if present on existing doc)
+//   - updatedAt: timestamp (required) - Last modification timestamp
+//
+// Access & Query Assumptions:
+//   - Anonymous Firebase Auth sessions are denied all Firestore reads and writes.
+//   - Users can read/list/query (including orderBy('date') and date range where() queries),
+//     create, update (including partial updates to conversions + updatedAt or edited fields),
+//     and delete only within their own /users/{userId} tree.
+//   - Subcollection rules deliberately do not check exists(/users/$(userId)) so first-login
+//     real-time listeners, offline writes, and account deletion succeed without extra read billing.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Require an authenticated non-anonymous Firebase Auth user.
+    function isAuthenticated() {
+      return request.auth != null &&
+             'firebase' in request.auth.token &&
+             'sign_in_provider' in request.auth.token.firebase &&
+             request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    // Verify the authenticated non-anonymous user owns the target userId path.
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Enforce strict schema allowlist (prevents extraneous fields and privilege injection).
+    function hasOnlyAllowedFields(data, allowedFields) {
+      return data.keys().hasOnly(allowedFields);
+    }
+
+    // Verify all required keys exist on the resulting document.
+    function hasRequiredFields(data, requiredFields) {
+      return data.keys().hasAll(requiredFields);
+    }
+
+    // Validate basic email format when a non-empty email string is stored.
+    function isValidEmail(email) {
+      return email is string &&
+             email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    // Validate strictly positive finite numbers within safe bounds (blocks <= 0, NaN, Infinity).
+    function isFinitePositiveNumber(value, maxVal) {
+      return value is number && value > 0 && value <= maxVal;
+    }
+
+    // Validate non-negative finite numbers within safe bounds (blocks < 0, NaN, Infinity).
+    function isFiniteNonNegativeNumber(value, maxVal) {
+      return value is number && value >= 0 && value <= maxVal;
+    }
+
+    // Protect createdAt from modification or deletion on update once present on the document.
+    function isCreatedAtImmutable() {
+      return !('createdAt' in resource.data) ||
+             ('createdAt' in request.resource.data &&
+              request.resource.data.createdAt == resource.data.createdAt);
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update rules)
+    // ===============================================================
+
+    // Validate users/{userId} profile & preference document.
+    function isValidUserProfile(data) {
+      return hasOnlyAllowedFields(data, [
+               'displayName',
+               'email',
+               'defaultDailyRate',
+               'displayCurrency',
+               'createdAt',
+               'updatedAt'
+             ]) &&
+             (!('displayName' in data) ||
+              data.displayName == null ||
+              (data.displayName is string && data.displayName.size() <= 120)) &&
+             (!('email' in data) ||
+              data.email == null ||
+              (data.email is string &&
+               data.email.size() <= 200 &&
+               (data.email.size() == 0 || isValidEmail(data.email)))) &&
+             (!('defaultDailyRate' in data) ||
+              isFinitePositiveNumber(data.defaultDailyRate, 1000000000000)) &&
+             (!('displayCurrency' in data) ||
+              (data.displayCurrency is string &&
+               data.displayCurrency in ['both', 'USD', 'SYP'])) &&
+             (!('createdAt' in data) || data.createdAt is timestamp) &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    // Validate transaction title according to transaction type:
+    // - expense: 'title' is required, 1..200 chars, non-blank after trim.
+    // - income:  'title' must NOT exist on the document.
+    function isValidTransactionTitle(data) {
+      return (data.type == 'expense' &&
+              'title' in data &&
+              data.title is string &&
+              data.title.size() >= 1 &&
+              data.title.size() <= 200 &&
+              data.title.trim().size() >= 1) ||
+             (data.type == 'income' && !('title' in data));
+    }
+
+    // Validate users/{userId}/transactions/{txId} document against full post-write state.
+    // Because Firestore merges partial updates into request.resource.data before evaluation,
+    // partial updates (e.g., updating conversions + updatedAt, deleting 'title' when switching
+    // an expense to an income, or editing fields + updatedAt) work seamlessly while enforcing
+    // every schema and domain invariant.
+    function isValidTransaction(data) {
+      let allowedFields = [
+        'title',
+        'type',
+        'amount',
+        'currency',
+        'exchangeRate',
+        'amountUSD',
+        'amountSYP',
+        'category',
+        'date',
+        'notes',
+        'conversions',
+        'createdAt',
+        'updatedAt'
+      ];
+      let requiredFields = [
+        'type',
+        'amount',
+        'currency',
+        'exchangeRate',
+        'amountUSD',
+        'amountSYP',
+        'category',
+        'date',
+        'notes',
+        'conversions',
+        'updatedAt'
+      ];
+      let validCategories = [
+        'food',
+        'transport',
+        'utilities',
+        'entertainment',
+        'shopping',
+        'health',
+        'education',
+        'salary',
+        'freelance',
+        'business',
+        'gift',
+        'investment',
+        'other'
+      ];
+
+      return hasOnlyAllowedFields(data, allowedFields) &&
+             hasRequiredFields(data, requiredFields) &&
+             data.type is string &&
+             data.type in ['expense', 'income'] &&
+             isValidTransactionTitle(data) &&
+             isFinitePositiveNumber(data.amount, 1000000000000000) &&
+             data.currency is string &&
+             data.currency in ['USD', 'SYP'] &&
+             isFinitePositiveNumber(data.exchangeRate, 1000000000000) &&
+             isFiniteNonNegativeNumber(data.amountUSD, 1000000000000000) &&
+             isFiniteNonNegativeNumber(data.amountSYP, 1000000000000000) &&
+             data.category is string &&
+             data.category in validCategories &&
+             data.date is timestamp &&
+             data.notes is string &&
+             data.notes.size() <= 500 &&
+             data.conversions is list &&
+             data.conversions.size() <= 50 &&
+             ((data.type == 'income' && data.currency == 'USD') ||
+              data.conversions.size() == 0) &&
+             (!('createdAt' in data) || data.createdAt is timestamp) &&
+             data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Private per-user profile & settings document (contains PII: email, displayName).
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidUserProfile(request.resource.data);
+      allow update: if isOwner(userId) &&
+                       isValidUserProfile(request.resource.data) &&
+                       isCreatedAtImmutable();
+      allow delete: if isOwner(userId);
+
+      // Private per-user transactions subcollection.
+      match /transactions/{txId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         'createdAt' in request.resource.data &&
+                         isValidTransaction(request.resource.data);
+        allow update: if isOwner(userId) &&
+                         isValidTransaction(request.resource.data) &&
+                         isCreatedAtImmutable();
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Default deny all reads and writes to any other path.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

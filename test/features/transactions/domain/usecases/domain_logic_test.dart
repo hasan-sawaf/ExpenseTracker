@@ -110,6 +110,41 @@ void main() {
   group('ValidateTransactionUseCase', () {
     const validator = ValidateTransactionUseCase();
 
+    test('requires title for expenses and strips title for incomes', () {
+      final blankExpense = TransactionEntity(
+        id: '',
+        title: '   ',
+        type: TransactionType.expense,
+        amount: 25,
+        currency: CurrencyCode.usd,
+        exchangeRate: 15000,
+        amountUSD: 25,
+        amountSYP: 375000,
+        category: TransactionCategory.food,
+        date: DateTime.utc(2026, 12, 1),
+      );
+      expect(
+        () => validator.validateAndNormalize(blankExpense),
+        throwsA(isA<ValidationException>()),
+      );
+
+      final incomeNoTitle = TransactionEntity(
+        id: '',
+        title: '',
+        type: TransactionType.income,
+        amount: 500,
+        currency: CurrencyCode.usd,
+        exchangeRate: 15000,
+        amountUSD: 500,
+        amountSYP: 7500000,
+        category: TransactionCategory.salary,
+        date: DateTime.utc(2026, 12, 1),
+      );
+      final normalized = validator.validateAndNormalize(incomeNoTitle);
+      expect(normalized.title, isEmpty);
+      expect(normalized.amountSYP, 7500000);
+    });
+
     test('blocks conversions exceeding income amount', () {
       final income = TransactionEntity(
         id: '1',

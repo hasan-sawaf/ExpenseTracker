@@ -26,7 +26,7 @@ class TransactionsController extends GetxController {
   final DeleteIncomeConversionUseCase deleteIncomeConversion;
   final AuthController authController;
 
-  final RxBool isLoading = true.obs;
+  final RxBool isLoading = false.obs;
   final RxBool filtersExpanded = false.obs;
   final RxList<TransactionEntity> allTransactions = <TransactionEntity>[].obs;
   final RxList<TransactionEntity> filteredTransactions =
@@ -43,6 +43,18 @@ class TransactionsController extends GetxController {
 
   List<TransactionEntity> get recentEntries =>
       allTransactions.take(5).toList(growable: false);
+
+  /// Count of active secondary filters (shown as badge on Filters button).
+  int get activeSecondaryFilterCount {
+    final f = filter.value;
+    var count = 0;
+    if (f.preset != DatePreset.all) count++;
+    if (f.categories.isNotEmpty) count++;
+    if (f.currency != null) count++;
+    if (f.minAmountUSD != null || f.maxAmountUSD != null) count++;
+    if (f.sort != TransactionSort.dateDesc) count++;
+    return count;
+  }
 
   @override
   void onInit() {
@@ -61,6 +73,19 @@ class TransactionsController extends GetxController {
 
   void _subscribe() {
     _streamSub?.cancel();
+    _streamSub = null;
+
+    if (!authController.isAuthenticated) {
+      allTransactions.clear();
+      filteredTransactions.clear();
+      filteredSummary.value = FilteredSummaryEntity.empty;
+      searchText.value = '';
+      filter.value = const TransactionFilter();
+      isLoading.value = false;
+      errorMessage.value = null;
+      return;
+    }
+
     isLoading.value = true;
     errorMessage.value = null;
 
@@ -70,9 +95,9 @@ class TransactionsController extends GetxController {
         _recompute();
         isLoading.value = false;
       },
-      onError: (Object error) {
+      onError: (_) {
         isLoading.value = false;
-        errorMessage.value = error.toString();
+        errorMessage.value = 'sync_error';
       },
     );
   }
@@ -197,8 +222,8 @@ class TransactionsController extends GetxController {
     try {
       await deleteTransaction(id);
       return true;
-    } catch (e) {
-      errorMessage.value = e.toString();
+    } catch (_) {
+      errorMessage.value = 'delete_error';
       return false;
     }
   }
@@ -213,8 +238,8 @@ class TransactionsController extends GetxController {
         conversionId: conversionId,
       );
       return true;
-    } catch (e) {
-      errorMessage.value = e.toString();
+    } catch (_) {
+      errorMessage.value = 'conversion_error';
       return false;
     }
   }

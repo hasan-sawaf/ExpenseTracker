@@ -1,71 +1,54 @@
-# UI Design System — iOS Liquid Glass
-
-This specification mirrors the original web frontend (`frontend/css/styles.css`, `index.html`, `charts.js`, `ui.js`).
+# UI Design System — Mobile-First iOS Liquid Glass
 
 ---
 
 ## 1. Visual Language & Tokens (`lib/core/theme/glass_tokens.dart`)
 
-- **Ambient Background (`AmbientBackground`)**: 4 soft radial pastel blobs over `#EEF3F9` (Light) or `#080D1A` (Dark).
-- **Glass Cards (`GlassCard`)**: Translucent linear gradient + `BackdropFilter(sigma: 20)` + `1px` luminous border + soft drop shadow.
+- **Ambient Background (`AmbientBackground`)**: 4 soft radial pastel blobs over `#EEF3F9` (Light) or `#080D1A` (Dark), cached in a `RepaintBoundary`.
+- **Glass Cards (`GlassCard`)**: Translucent linear gradient + `1px` luminous border + soft drop shadow. `enableBlur` defaults to `false` on scrolling list cards for locked 60/120 FPS on mid-range Android GPUs and is enabled selectively (`blurSigma: 10–14`) on fixed floating chrome (bottom nav bar & modal sheets).
 - **Corner Radii**:
-  - Cards: `20px` | Modals/Sheets: `24px` | Inner cards: `16px` | Inputs: `12px` | Pills/Buttons/Toggles: `999px`.
+  - Cards: `20–24px` | Modals/Sheets: `24px` | Inner cards: `16px` | Inputs: `14px` | Pills/Toggles: `999px`.
 - **Semantic Palette**:
   - Primary: `#2563EB` (light) / `#60A5FA` (dark)
   - Income: `#059669` (light) / `#34D399` (dark)
   - Expense: `#E11D48` (light) / `#FB7185` (dark)
   - Danger: `#DC2626` (light) / `#F87171` (dark)
   - Success: `#16A34A` (light) / `#4ADE80` (dark)
+  - **Hint Text**: `#94A3B8` (light) / `#64748B` (dark) — soft muted gray, never solid black.
 
-## 2. Category Styles (`lib/core/theme/category_styles.dart`)
+## 2. Animated Input Fields (`lib/core/widgets/glass_text_field.dart`)
 
-| Type | Category | Color | Lucide Icon |
-| :--- | :--- | :--- | :--- |
-| Expense | `food` | `#F59E0B` | `LucideIcons.utensils` |
-| Expense | `transport` | `#3B82F6` | `LucideIcons.car` |
-| Expense | `utilities` | `#6366F1` | `LucideIcons.zap` |
-| Expense | `entertainment` | `#C026D3` | `LucideIcons.tv` |
-| Expense | `shopping` | `#EC4899` | `LucideIcons.shoppingBag` |
-| Expense | `health` | `#14B8A6` | `LucideIcons.heart` |
-| Expense | `education` | `#8B5CF6` | `LucideIcons.graduationCap` |
-| Income | `salary` | `#10B981` | `LucideIcons.briefcase` |
-| Income | `freelance` | `#06B6D4` | `LucideIcons.laptop` |
-| Income | `business` | `#0EA5E9` | `LucideIcons.building2` |
-| Income | `gift` | `#F43F5E` | `LucideIcons.gift` |
-| Income | `investment` | `#22C55E` | `LucideIcons.trendingUp` |
-| Shared | `other` | `#64748B` | `LucideIcons.ellipsis` |
+- Smooth `200ms` focus border (`1px` subtle → `1.7px` primary/danger), subtle focus fill lift, and soft outer focus glow (`alpha: 0.14`).
+- Animated label & prefix icon color transition on focus.
+- Animated password visibility toggle (`eye` / `eyeOff`) and animated clear (`x`) button.
+- Smooth `AnimatedSize` + `AnimatedOpacity` inline error display.
 
-## 3. Localization, RTL & Numbers
+## 3. Category Styles (`lib/core/theme/category_styles.dart`)
 
-- **Bilingual**: English (`en`, LTR) and Arabic (`ar`, RTL) with Levantine Arabic month names (`كانون الثاني`, `شباط`, `آذار`, etc.).
-- **Numeric Isolation**: Wrap currency amounts, signs, and rates in `LtrNumberText` (`Directionality.ltr` + `FontFeature.tabularFigures()`).
-- **Display Currency Switcher**: `USD + SYP` (both), `USD ($)`, or `SYP (ل.س)` updates KPIs, charts, tooltips, filtered strip, and list items.
+13 categories (`food`, `transport`, `utilities`, `entertainment`, `shopping`, `health`, `education`, `salary`, `freelance`, `business`, `gift`, `investment`, `other`) rendered as 1-tap visual chips in forms and colored `CategoryIconBadge` avatars across history and charts.
 
-## 4. Screen Blueprint Checklist
+## 4. Screen Blueprint
 
-### Adaptive Navigation Shell (`AppShellView`)
-- Desktop (`> 960px`): `258px` glass sidebar + global topbar
-- Mobile (`<= 960px`): Compact brand bar + global topbar + floating glass bottom tab bar (`borderRadius: 22`, hides when keyboard opens)
-- Global Topbar: `1 $ = [−] 15,000 [+] SYP` rate stepper, Display Currency selector, animated Sun/Moon theme switch, animated EN/ع language switch
+### Onboarding (`OnboardingPage`)
+- 3 slides with matching Liquid Glass artwork (`assets/onboarding/slide_1..3.png`), top `English`/`العربية` switcher, `Skip`, animated pill dots, and `54px` `Next`/`Get Started` button.
 
-### Screen 1: Overview & Charts (`OverviewPage`)
-- Header with count badge, Quick-Add pills (`+ Expense`, `+ Income`), Month Navigator (`<`, Month picker, Year input, `>`, `This Month`)
-- 4 KPI Cards: Total Income, Total Spent, Net Balance (with spent-% progress bar turning red `> 100%`), Cash Wallets (`USD Cash` & `SYP Cash`)
-- Cash Flow Chart (`fl_chart`): Segmented switch between **Daily** (smooth dual-area gradient + dashed Net line) and **6-Month Trend** (grouped rounded bars + solid Net line)
-- Category Flow Card (`fl_chart`): Segmented switch (**Expenses** / **Income**), `70%` cutout Donut with centered total + clickable Breakdown rows that **drill down** to Transactions filtered by that category & month
-- USD Income Conversions Panel: Cards with progress bar, converted/remaining summary, rate chips, and `Convert $ → SYP` button
+### Authentication (`LoginPage`, `RegisterPage`, `ForgotPasswordPage`)
+- Shared `AuthScaffold` with brand icon halo, top theme & language pills, frosted form card, animated `GlassTextField`s, and clean localized error banners (`AuthErrorMapper`).
+
+### Adaptive Shell (`AppShellView`)
+- **Single-row 60px Header**: Start = brand badge + warm greeting/page title; End = tappable Rate Chip (`1$ = 15,000`, opens `ExchangeRateSheet`) + User Initials Avatar Pill with live status dot (opens `AccountPreferencesSheet`).
+- **Mobile Bottom Bar**: Refined frosted floating glass pill (`Overview`, `Add`, `History`), hides when keyboard opens.
+- **Desktop (`> 960px`)**: `260px` glass sidebar with user profile card footer.
+
+### Screen 1: Overview (`OverviewPage`)
+- Centered `< Month Year >` switcher (tapping opens Month/Year grid sheet; `This Month` pill appears when off current month).
+- **Unified Hero Balance Card**: Net Balance + entries badge + Income/Spent split sub-tiles + Spent-% progress bar.
+- **Quick-Action Row**: Two `48px` buttons (`+ Expense` | `+ Income`).
+- **2-Column Cash Wallets Strip**: `USD Cash` | `SYP Cash`.
+- **Charts & Conversions**: `CashFlowChartCard`, `CategoryFlowCard` (drill-down chevron), and `UsdConversionsPanel`.
 
 ### Screen 2: Add Entry (`AddEntryPage`)
-- Create Transaction Form: Expense/Income toggle, Title, Amount + USD/SYP toggle, Day's Rate + live equivalent preview, conditional Immediate USD→SYP Conversion box (`25% / 50% / 100%`), Category picker with icons, Date picker + `Today`/`Yesterday` pills, auto-growing Notes (`<= 500`), Submit (retains selected type & currency after save)
-- Recent Entries Card: Top 5 recent transactions + `View all` shortcut
+- Expense/Income pill, **Hero Amount Card** (`34px` tabular input with gray `0.00` hint, inline `USD|SYP` pill, tappable equivalent/rate chip with expandable rate input), **1-tap visual category grid**, `GlassTextField` Title & Notes, `Today`/`Yesterday`/`Pick Date` pills, smoothly animated USD Income conversion switch, `54px` CTA, and tappable Recent Entries.
 
-### Screen 3: Transactions History (`TransactionsPage`)
-- Count badge + Type pills (`All`, `Expenses`, `Income`)
-- Debounced search bar (`250ms`) + collapsible `Filters` button with active count badge
-- Collapsible Filters Panel: Date presets (`All Time`, `Today`, `This Week`, `This Month`), Reset button, Multi-select Category picker, Currency, Sort (`Newest`, `Oldest`, `Highest $`, `Lowest $`), From/To Dates, Min/Max `$`
-- Filtered Summary Strip (Income, Spent, Net)
-- Transaction Cards: `4px` start-edge income/expense stripe, category chip, date + rate chip, embedded USD conversion chips with inline delete, dual amounts, and `Convert` / `Edit` / `Delete` actions
-
-### Modals / Sheets
-- **Edit Transaction Sheet**: Full form reusing `TransactionFormCubit.loadForEdit(tx)`
-- **Convert USD Income Sheet**: Available balance banner, `25% / 50% / All Remaining` pills, USD amount, rate, live SYP preview, date, note, submit, and live-updating Recorded Conversions history with delete buttons
+### Screen 3: Transactions (`TransactionsPage`)
+- `GlassTextField` search + `Filters` chip (opens `TransactionFiltersSheet` with active count badge), Type pills, 3-column summary card, **date-grouped rows** (`Today`, `Yesterday`, formatted date), and **tap-to-open `TransactionDetailSheet`** with Edit, Convert, Delete, and conversion history.

@@ -1,4 +1,5 @@
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
+import 'package:expense_tracker/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -111,5 +112,15 @@ abstract final class CategoryStyles {
       TransactionCategory.investment => l10n.catInvestment,
       TransactionCategory.other => l10n.catOther,
     };
+  }
+
+  /// Display title for any transaction:
+  /// - Expenses show their user-entered title (falling back to category if empty).
+  /// - Incomes always show their localized category name (no separate title field).
+  static String displayTitle(TransactionEntity tx, AppLocalizations l10n) {
+    if (tx.isIncome || tx.title.trim().isEmpty) {
+      return localizedLabel(tx.category, l10n);
+    }
+    return tx.title.trim();
   }
 }

@@ -30,4 +30,12 @@ abstract final class AppConstants {
   static const String prefDailyRateKey = 'expenseTracker_dailyRate';
   static const String prefDisplayCurrencyKey = 'expenseTracker_displayCurrency';
   static const String prefActivePageKey = 'expenseTracker_activePage';
+  static const String prefHasSeenOnboardingKey =
+      'expenseTracker_hasSeenOnboarding';
+  static const String prefLocalTransactionsPrefix =
+      'expenseTracker_localTx_';
+  static const String prefLocalAuthAccountsKey =
+      'expenseTracker_localAccounts';
+  static const String prefLocalCurrentUserKey =
+      'expenseTracker_localCurrentUser';
 }

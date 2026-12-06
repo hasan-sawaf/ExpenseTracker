@@ -4,11 +4,13 @@ import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
+import 'package:expense_tracker/core/widgets/glass_text_field.dart';
 import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
-import 'package:expense_tracker/features/add_edit_transaction/presentation/views/edit_transaction_sheet.dart';
 import 'package:expense_tracker/features/conversions/presentation/views/convert_income_sheet.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
 import 'package:expense_tracker/features/transaction_history/presentation/controllers/transactions_controller.dart';
+import 'package:expense_tracker/features/transaction_history/presentation/widgets/transaction_detail_sheet.dart';
+import 'package:expense_tracker/features/transaction_history/presentation/widgets/transaction_filters_sheet.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_filter.dart';
@@ -16,8 +18,9 @@ import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Page 3: Transactions History, Debounced Search, Collapsible Advanced Filters,
-/// Filtered Summary Strip, and full interactive Transaction Cards.
+/// Page 3: Clean daily-fintech Transactions History with animated search field,
+/// Filters Bottom Sheet, compact 3-column summary card, date-grouped rows,
+/// and tap-to-open Transaction Detail & Actions sheet.
 class TransactionsPage extends StatefulWidget {
   const TransactionsPage({super.key});
 
@@ -26,40 +29,48 @@ class TransactionsPage extends StatefulWidget {
 }
 
 class _TransactionsPageState extends State<TransactionsPage> {
-  final _searchCtrl = TextEditingController();
-  final _minUsdCtrl = TextEditingController();
-  final _maxUsdCtrl = TextEditingController();
+  final TextEditingController _searchCtrl = TextEditingController();
 
   @override
   void dispose() {
     _searchCtrl.dispose();
-    _minUsdCtrl.dispose();
-    _maxUsdCtrl.dispose();
     super.dispose();
   }
 
-  Future<bool> _confirmDialog(BuildContext context, String message) async {
-    final l10n = AppLocalizations.of(context);
-    final res = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: context.glass.danger,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.deleteBtn),
-          ),
-        ],
-      ),
-    );
-    return res ?? false;
+  List<_DateGroup> _groupByDate(
+    List<TransactionEntity> items,
+    String lang,
+    AppLocalizations l10n,
+  ) {
+    final nowUtc = DateTime.now().toUtc();
+    final todayKey = _dayKey(nowUtc);
+    final yesterdayKey = _dayKey(nowUtc.subtract(const Duration(days: 1)));
+
+    final groups = <_DateGroup>[];
+    final byKey = <String, _DateGroup>{};
+
+    for (final item in items) {
+      final key = _dayKey(item.date);
+      final existing = byKey[key];
+      if (existing != null) {
+        existing.items.add(item);
+      } else {
+        final label = key == todayKey
+            ? l10n.dateGroupToday
+            : key == yesterdayKey
+                ? l10n.dateGroupYesterday
+                : AppFormatters.formatUtcDate(item.date, languageCode: lang);
+        final group = _DateGroup(key: key, label: label, items: [item]);
+        byKey[key] = group;
+        groups.add(group);
+      }
+    }
+    return groups;
+  }
+
+  String _dayKey(DateTime dt) {
+    final u = dt.toUtc();
+    return '${u.year}-${u.month}-${u.day}';
   }
 
   @override
@@ -76,219 +87,297 @@ class _TransactionsPageState extends State<TransactionsPage> {
       final filter = txCtrl.filter.value;
       final items = txCtrl.filteredTransactions;
       final summary = txCtrl.filteredSummary.value;
-      final expanded = txCtrl.filtersExpanded.value;
-      final activeCount = filter.activeAdvancedFilterCount;
+      final activeCount = txCtrl.activeSecondaryFilterCount;
+      final isSortedByDate = filter.sort == TransactionSort.dateDesc ||
+          filter.sort == TransactionSort.dateAsc;
+
+      // Sync cleared search field when Reset Filters is triggered from sheet
+      if (txCtrl.searchText.value.isEmpty && _searchCtrl.text.isNotEmpty) {
+        _searchCtrl.clear();
+      }
 
       return Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1200),
+          constraints: const BoxConstraints(maxWidth: 1120),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 104),
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 108),
             children: [
-              GlassCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Header + Count Badge + Type Pills
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              l10n.historyHeading,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleLarge
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: tokens.textPrimary,
-                                  ),
-                            ),
-                            const SizedBox(width: 8),
+              // 1. Search Bar + Filters Bottom Sheet Trigger
+              Row(
+                children: [
+                  Expanded(
+                    child: GlassTextField(
+                      controller: _searchCtrl,
+                      hintText: l10n.searchSimplePlaceholder,
+                      prefixIcon: LucideIcons.search,
+                      showClearButton: true,
+                      onChanged: txCtrl.setSearchQuery,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 13,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  InkWell(
+                    onTap: () => TransactionFiltersSheet.show(context),
+                    borderRadius: BorderRadius.circular(14),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      height: 50,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      decoration: BoxDecoration(
+                        color: activeCount > 0
+                            ? tokens.primary
+                            : tokens.inputFill,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: activeCount > 0
+                              ? tokens.primary
+                              : tokens.glassBorderSubtle,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            LucideIcons.slidersHorizontal,
+                            size: 16,
+                            color: activeCount > 0
+                                ? Colors.white
+                                : tokens.textPrimary,
+                          ),
+                          if (activeCount > 0) ...[
+                            const SizedBox(width: 6),
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 2,
+                                horizontal: 6,
+                                vertical: 1,
                               ),
                               decoration: BoxDecoration(
-                                color: tokens.glassSoft,
+                                color: Colors.white.withValues(alpha: 0.25),
                                 borderRadius: BorderRadius.circular(999),
-                                border: Border.all(color: tokens.glassBorder),
                               ),
                               child: LtrNumberText(
-                                '${items.length}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: tokens.textMuted,
+                                '$activeCount',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
                                 ),
                               ),
                             ),
                           ],
-                        ),
-                        Wrap(
-                          spacing: 6,
-                          children: [
-                            GlassPillButton(
-                              label: l10n.filterAll,
-                              selected: filter.type == null,
-                              onTap: () => txCtrl.setTypeFilter(null),
-                            ),
-                            GlassPillButton(
-                              label: l10n.filterExpenses,
-                              selected: filter.type == TransactionType.expense,
-                              onTap: () => txCtrl
-                                  .setTypeFilter(TransactionType.expense),
-                            ),
-                            GlassPillButton(
-                              label: l10n.filterIncome,
-                              selected: filter.type == TransactionType.income,
-                              onTap: () =>
-                                  txCtrl.setTypeFilter(TransactionType.income),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Search Bar + Collapsible Filters Button
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _searchCtrl,
-                            onChanged: txCtrl.setSearchQuery,
-                            decoration: InputDecoration(
-                              hintText: l10n.searchPlaceholder,
-                              prefixIcon: const Icon(
-                                LucideIcons.search,
-                                size: 17,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(999),
-                                borderSide: BorderSide(
-                                  color: tokens.glassBorder,
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(999),
-                                borderSide: BorderSide(
-                                  color: tokens.glassBorder,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        GlassPillButton(
-                          label: activeCount > 0
-                              ? '${l10n.filtersBtn} ($activeCount)'
-                              : l10n.filtersBtn,
-                          icon: LucideIcons.funnel,
-                          selected: expanded || activeCount > 0,
-                          onTap: txCtrl.toggleFiltersPanel,
-                        ),
-                      ],
-                    ),
-
-                    // Collapsible Filters Panel
-                    if (expanded) ...[
-                      const SizedBox(height: 12),
-                      _FiltersPanel(
-                        filter: filter,
-                        languageCode: lang,
-                        l10n: l10n,
-                        minUsdCtrl: _minUsdCtrl,
-                        maxUsdCtrl: _maxUsdCtrl,
-                        txCtrl: txCtrl,
-                        onReset: () {
-                          _searchCtrl.clear();
-                          _minUsdCtrl.clear();
-                          _maxUsdCtrl.clear();
-                          txCtrl.resetFilters();
-                        },
+                        ],
                       ),
-                    ],
-                    const SizedBox(height: 12),
-
-                    // Filtered Summary Strip
-                    _FilteredSummaryStrip(
-                      summary: summary,
-                      displayCurrency: displayCurrency,
-                      languageCode: lang,
-                      l10n: l10n,
                     ),
-                    const SizedBox(height: 12),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
 
-                    // Transactions List
-                    if (txCtrl.isLoading.value && items.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 32),
-                        child: Center(
-                          child: Text(
-                            l10n.loadingText,
-                            style: TextStyle(color: tokens.textMuted),
+              // 2. Type Filter Pills + Entries Count
+              Row(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          GlassPillButton(
+                            label: l10n.filterAll,
+                            compact: true,
+                            selected: filter.type == null,
+                            onTap: () => txCtrl.setTypeFilter(null),
                           ),
+                          const SizedBox(width: 7),
+                          GlassPillButton(
+                            label: l10n.filterExpenses,
+                            compact: true,
+                            selected: filter.type == TransactionType.expense,
+                            onTap: () =>
+                                txCtrl.setTypeFilter(TransactionType.expense),
+                          ),
+                          const SizedBox(width: 7),
+                          GlassPillButton(
+                            label: l10n.filterIncome,
+                            compact: true,
+                            selected: filter.type == TransactionType.income,
+                            onTap: () =>
+                                txCtrl.setTypeFilter(TransactionType.income),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    l10n.entriesCountLabel(items.length),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: tokens.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // 3. Compact 3-Column Filtered Summary Card
+              _FilteredSummaryBar(
+                summary: summary,
+                displayCurrency: displayCurrency,
+                languageCode: lang,
+                l10n: l10n,
+              ),
+              const SizedBox(height: 16),
+
+              // 4. Date-Grouped Clean Transactions List
+              if (txCtrl.isLoading.value && items.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 48),
+                  child: Center(
+                    child: Column(
+                      children: [
+                        CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: tokens.primary,
                         ),
-                      )
-                    else if (items.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 32),
-                        child: Text(
-                          l10n.emptyExpenses,
-                          textAlign: TextAlign.center,
+                        const SizedBox(height: 12),
+                        Text(
+                          l10n.loadingText,
                           style: TextStyle(color: tokens.textMuted),
                         ),
-                      )
-                    else
-                      ...items.map(
-                        (item) => _TransactionItemCard(
-                          item: item,
-                          displayCurrency: displayCurrency,
-                          languageCode: lang,
-                          l10n: l10n,
-                          onConvert: () =>
-                              ConvertIncomeSheet.show(context, income: item),
-                          onEdit: () => EditTransactionSheet.show(
-                            context,
-                            transaction: item,
-                          ),
-                          onDelete: () async {
-                            final confirmed = await _confirmDialog(
-                              context,
-                              l10n.confirmDelete,
-                            );
-                            if (!confirmed) return;
-                            final ok = await txCtrl.removeTransaction(item.id);
-                            if (ok && context.mounted) {
-                              showAppToast(context, l10n.toastDeleted);
-                            }
-                          },
-                          onDeleteConversion: (convId) async {
-                            final confirmed = await _confirmDialog(
-                              context,
-                              l10n.confirmDeleteConversion,
-                            );
-                            if (!confirmed) return;
-                            final ok = await txCtrl.removeConversion(
-                              transactionId: item.id,
-                              conversionId: convId,
-                            );
-                            if (ok && context.mounted) {
-                              showAppToast(context, l10n.toastConversionDeleted);
-                            }
-                          },
+                      ],
+                    ),
+                  ),
+                )
+              else if (items.isEmpty)
+                GlassCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 38,
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        LucideIcons.receiptText,
+                        size: 36,
+                        color: tokens.hintColor,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        l10n.emptyExpenses,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 1.45,
+                          color: tokens.textMuted,
                         ),
                       ),
-                  ],
+                    ],
+                  ),
+                )
+              else if (isSortedByDate)
+                ..._groupByDate(items, lang, l10n).map(
+                  (group) => Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: 8,
+                            left: 4,
+                            right: 4,
+                          ),
+                          child: Text(
+                            group.label,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: tokens.textMuted,
+                            ),
+                          ),
+                        ),
+                        GlassCard(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          borderRadius: 20,
+                          child: Column(
+                            children: List.generate(group.items.length, (i) {
+                              final item = group.items[i];
+                              return Column(
+                                children: [
+                                  _CleanTransactionRow(
+                                    item: item,
+                                    displayCurrency: displayCurrency,
+                                    languageCode: lang,
+                                    l10n: l10n,
+                                    onTap: () => TransactionDetailSheet.show(
+                                      context,
+                                      transaction: item,
+                                    ),
+                                    onConvertTap: item.isUsdIncome
+                                        ? () => ConvertIncomeSheet.show(
+                                              context,
+                                              income: item,
+                                            )
+                                        : null,
+                                  ),
+                                  if (i < group.items.length - 1)
+                                    Divider(
+                                      height: 1,
+                                      indent: 66,
+                                      endIndent: 16,
+                                      color: tokens.glassBorderSubtle,
+                                    ),
+                                ],
+                              );
+                            }),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                GlassCard(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  borderRadius: 20,
+                  child: Column(
+                    children: List.generate(items.length, (i) {
+                      final item = items[i];
+                      return Column(
+                        children: [
+                          _CleanTransactionRow(
+                            item: item,
+                            displayCurrency: displayCurrency,
+                            languageCode: lang,
+                            l10n: l10n,
+                            showDateInSubtitle: true,
+                            onTap: () => TransactionDetailSheet.show(
+                              context,
+                              transaction: item,
+                            ),
+                            onConvertTap: item.isUsdIncome
+                                ? () => ConvertIncomeSheet.show(
+                                      context,
+                                      income: item,
+                                    )
+                                : null,
+                          ),
+                          if (i < items.length - 1)
+                            Divider(
+                              height: 1,
+                              indent: 66,
+                              endIndent: 16,
+                              color: tokens.glassBorderSubtle,
+                            ),
+                        ],
+                      );
+                    }),
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -297,283 +386,20 @@ class _TransactionsPageState extends State<TransactionsPage> {
   }
 }
 
-class _FiltersPanel extends StatelessWidget {
-  const _FiltersPanel({
-    required this.filter,
-    required this.languageCode,
-    required this.l10n,
-    required this.minUsdCtrl,
-    required this.maxUsdCtrl,
-    required this.txCtrl,
-    required this.onReset,
+class _DateGroup {
+  _DateGroup({
+    required this.key,
+    required this.label,
+    required this.items,
   });
 
-  final TransactionFilter filter;
-  final String languageCode;
-  final AppLocalizations l10n;
-  final TextEditingController minUsdCtrl;
-  final TextEditingController maxUsdCtrl;
-  final TransactionsController txCtrl;
-  final VoidCallback onReset;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.glass;
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: tokens.glassSoft,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: tokens.glassBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Date Presets + Reset
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  GlassPillButton(
-                    label: l10n.presetAll,
-                    compact: true,
-                    selected: filter.preset == DatePreset.all,
-                    onTap: () => txCtrl.selectDatePreset(DatePreset.all),
-                  ),
-                  GlassPillButton(
-                    label: l10n.presetToday,
-                    compact: true,
-                    selected: filter.preset == DatePreset.today,
-                    onTap: () => txCtrl.selectDatePreset(DatePreset.today),
-                  ),
-                  GlassPillButton(
-                    label: l10n.presetWeek,
-                    compact: true,
-                    selected: filter.preset == DatePreset.week,
-                    onTap: () => txCtrl.selectDatePreset(DatePreset.week),
-                  ),
-                  GlassPillButton(
-                    label: l10n.presetMonth,
-                    compact: true,
-                    selected: filter.preset == DatePreset.month,
-                    onTap: () => txCtrl.selectDatePreset(DatePreset.month),
-                  ),
-                ],
-              ),
-              TextButton.icon(
-                onPressed: onReset,
-                icon: const Icon(LucideIcons.rotateCcw, size: 14),
-                label: Text(l10n.resetFilters),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // Multi-Select Categories Chips
-          Text(
-            l10n.categoryLabel,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: tokens.textMuted,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              GlassPillButton(
-                label: l10n.allCategories,
-                compact: true,
-                selected: filter.categories.isEmpty,
-                onTap: txCtrl.clearCategoriesFilter,
-              ),
-              ...TransactionCategory.values.map(
-                (cat) => GlassPillButton(
-                  label: CategoryStyles.localizedLabel(cat, l10n),
-                  icon: CategoryStyles.of(cat).icon,
-                  compact: true,
-                  selected: filter.categories.contains(cat),
-                  onTap: () => txCtrl.toggleCategoryFilter(cat),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // Currency + Sort Row
-          Row(
-            children: [
-              Expanded(
-                child: DropdownButtonFormField<CurrencyCode?>(
-                  initialValue: filter.currency,
-                  decoration: InputDecoration(labelText: l10n.currencyLabel),
-                  items: [
-                    DropdownMenuItem(
-                      value: null,
-                      child: Text(l10n.allCurrencies),
-                    ),
-                    DropdownMenuItem(
-                      value: CurrencyCode.usd,
-                      child: Text(l10n.usdBtn),
-                    ),
-                    DropdownMenuItem(
-                      value: CurrencyCode.syp,
-                      child: Text(l10n.sypBtn),
-                    ),
-                  ],
-                  onChanged: txCtrl.setCurrencyFilter,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: DropdownButtonFormField<TransactionSort>(
-                  initialValue: filter.sort,
-                  decoration: InputDecoration(labelText: l10n.sortLabel),
-                  items: [
-                    DropdownMenuItem(
-                      value: TransactionSort.dateDesc,
-                      child: Text(l10n.sortNewest),
-                    ),
-                    DropdownMenuItem(
-                      value: TransactionSort.dateAsc,
-                      child: Text(l10n.sortOldest),
-                    ),
-                    DropdownMenuItem(
-                      value: TransactionSort.amountDesc,
-                      child: Text(l10n.sortHighest),
-                    ),
-                    DropdownMenuItem(
-                      value: TransactionSort.amountAsc,
-                      child: Text(l10n.sortLowest),
-                    ),
-                  ],
-                  onChanged: (s) {
-                    if (s != null) txCtrl.setSort(s);
-                  },
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          // From Date / To Date
-          Row(
-            children: [
-              Expanded(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () async {
-                    final picked = await showDatePicker(
-                      context: context,
-                      initialDate:
-                          (filter.startDate ?? DateTime.now()).toLocal(),
-                      firstDate: DateTime(1970),
-                      lastDate: DateTime(2100),
-                    );
-                    if (picked != null) {
-                      txCtrl.setStartDate(
-                        DateTime.utc(picked.year, picked.month, picked.day),
-                      );
-                    }
-                  },
-                  child: InputDecorator(
-                    decoration: InputDecoration(labelText: l10n.fromDate),
-                    child: Text(
-                      filter.startDate != null
-                          ? AppFormatters.formatUtcDate(
-                              filter.startDate!,
-                              languageCode: languageCode,
-                            )
-                          : '—',
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () async {
-                    final picked = await showDatePicker(
-                      context: context,
-                      initialDate: (filter.endDate ?? DateTime.now()).toLocal(),
-                      firstDate: DateTime(1970),
-                      lastDate: DateTime(2100),
-                    );
-                    if (picked != null) {
-                      txCtrl.setEndDate(
-                        DateTime.utc(picked.year, picked.month, picked.day),
-                      );
-                    }
-                  },
-                  child: InputDecorator(
-                    decoration: InputDecoration(labelText: l10n.toDate),
-                    child: Text(
-                      filter.endDate != null
-                          ? AppFormatters.formatUtcDate(
-                              filter.endDate!,
-                              languageCode: languageCode,
-                            )
-                          : '—',
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          // Min USD / Max USD
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: minUsdCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  onChanged: (v) =>
-                      txCtrl.setMinAmountUsd(double.tryParse(v.trim())),
-                  decoration: InputDecoration(
-                    labelText: l10n.minUsd,
-                    hintText: '0',
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextField(
-                  controller: maxUsdCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  onChanged: (v) =>
-                      txCtrl.setMaxAmountUsd(double.tryParse(v.trim())),
-                  decoration: InputDecoration(
-                    labelText: l10n.maxUsd,
-                    hintText: '∞',
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  final String key;
+  final String label;
+  final List<TransactionEntity> items;
 }
 
-class _FilteredSummaryStrip extends StatelessWidget {
-  const _FilteredSummaryStrip({
+class _FilteredSummaryBar extends StatelessWidget {
+  const _FilteredSummaryBar({
     required this.summary,
     required this.displayCurrency,
     required this.languageCode,
@@ -589,16 +415,14 @@ class _FilteredSummaryStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.glass;
 
-    String fmt(double usd, int syp) {
+    String primaryVal(double usd, int syp) {
       final dual = AppFormatters.formatDualAmounts(
         usd: usd,
         syp: syp.toDouble(),
         displayMode: displayCurrency,
         languageCode: languageCode,
       );
-      return displayCurrency == DisplayCurrencyMode.both
-          ? '${dual.primary} (${dual.secondary})'
-          : dual.primary;
+      return dual.primary;
     }
 
     final netSign = summary.netBalanceUSD > 0
@@ -607,32 +431,34 @@ class _FilteredSummaryStrip extends StatelessWidget {
             ? '−'
             : '';
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: tokens.glassSoft,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: tokens.glassBorder),
-      ),
-      child: Wrap(
-        spacing: 18,
-        runSpacing: 6,
+    return GlassCard(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      borderRadius: 18,
+      child: Row(
         children: [
-          _StripMetric(
-            label: l10n.filteredIncome,
-            value: fmt(summary.totalIncomeUSD, summary.totalIncomeSYP),
-            color: tokens.income,
+          Expanded(
+            child: _SummaryColumn(
+              label: l10n.filteredIncome.replaceAll(':', ''),
+              value: primaryVal(summary.totalIncomeUSD, summary.totalIncomeSYP),
+              color: tokens.income,
+            ),
           ),
-          _StripMetric(
-            label: l10n.filteredSpent,
-            value: fmt(summary.totalSpentUSD, summary.totalSpentSYP),
-            color: tokens.expense,
+          Container(width: 1, height: 28, color: tokens.glassBorderSubtle),
+          Expanded(
+            child: _SummaryColumn(
+              label: l10n.filteredSpent.replaceAll(':', ''),
+              value: primaryVal(summary.totalSpentUSD, summary.totalSpentSYP),
+              color: tokens.expense,
+            ),
           ),
-          _StripMetric(
-            label: l10n.filteredNet,
-            value:
-                '$netSign${fmt(summary.netBalanceUSD.abs(), summary.netBalanceSYP.abs())}',
-            color: tokens.primary,
+          Container(width: 1, height: 28, color: tokens.glassBorderSubtle),
+          Expanded(
+            child: _SummaryColumn(
+              label: l10n.filteredNet.replaceAll(':', ''),
+              value:
+                  '$netSign${primaryVal(summary.netBalanceUSD.abs(), summary.netBalanceSYP.abs())}',
+              color: summary.netBalanceUSD >= 0 ? tokens.primary : tokens.danger,
+            ),
           ),
         ],
       ),
@@ -640,8 +466,8 @@ class _FilteredSummaryStrip extends StatelessWidget {
   }
 }
 
-class _StripMetric extends StatelessWidget {
-  const _StripMetric({
+class _SummaryColumn extends StatelessWidget {
+  const _SummaryColumn({
     required this.label,
     required this.value,
     required this.color,
@@ -653,18 +479,27 @@ class _StripMetric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          '$label ',
-          style: TextStyle(fontSize: 12.5, color: context.glass.textMuted),
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: context.glass.textMuted,
+          ),
         ),
+        const SizedBox(height: 3),
         LtrNumberText(
           value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w700,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w800,
             color: color,
           ),
         ),
@@ -673,26 +508,26 @@ class _StripMetric extends StatelessWidget {
   }
 }
 
-class _TransactionItemCard extends StatelessWidget {
-  const _TransactionItemCard({
+/// Scannable, uncluttered daily transaction row.
+/// Tapping anywhere opens [TransactionDetailSheet] with Edit / Convert / Delete & notes.
+class _CleanTransactionRow extends StatelessWidget {
+  const _CleanTransactionRow({
     required this.item,
     required this.displayCurrency,
     required this.languageCode,
     required this.l10n,
-    required this.onConvert,
-    required this.onEdit,
-    required this.onDelete,
-    required this.onDeleteConversion,
+    required this.onTap,
+    this.onConvertTap,
+    this.showDateInSubtitle = false,
   });
 
   final TransactionEntity item;
   final DisplayCurrencyMode displayCurrency;
   final String languageCode;
   final AppLocalizations l10n;
-  final VoidCallback onConvert;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-  final ValueChanged<String> onDeleteConversion;
+  final VoidCallback onTap;
+  final VoidCallback? onConvertTap;
+  final bool showDateInSubtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -705,7 +540,9 @@ class _TransactionItemCard extends StatelessWidget {
     if (item.currency == CurrencyCode.syp) {
       mainAmt =
           '$sign${AppFormatters.formatSyp(item.amountSYP, languageCode: languageCode)}';
-      subAmt = '≈ ${AppFormatters.formatUsd(item.amountUSD)}';
+      subAmt = displayCurrency == DisplayCurrencyMode.syp
+          ? ''
+          : '≈ ${AppFormatters.formatUsd(item.amountUSD)}';
     } else {
       mainAmt = '$sign${AppFormatters.formatUsd(item.amountUSD)}';
       subAmt = displayCurrency == DisplayCurrencyMode.usd
@@ -713,248 +550,122 @@ class _TransactionItemCard extends StatelessWidget {
           : '≈ ${AppFormatters.formatSyp(item.amountSYP, languageCode: languageCode)}';
     }
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: tokens.glassSoft,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: tokens.glassBorder),
-      ),
-      child: IntrinsicHeight(
+    final displayTitle = CategoryStyles.displayTitle(item, l10n);
+    final catLabel = CategoryStyles.localizedLabel(item.category, l10n);
+    final subtitleParts = <String>[
+      if (item.isExpense)
+        catLabel
+      else
+        l10n.rateTag(AppFormatters.formatRate(item.exchangeRate)),
+      if (showDateInSubtitle)
+        AppFormatters.formatUtcDate(item.date, languageCode: languageCode),
+    ];
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Start-edge 4px income/expense accent bar
-            Container(
-              width: 4,
-              decoration: BoxDecoration(
-                color: accent,
-                borderRadius: const BorderRadiusDirectional.horizontal(
-                  start: Radius.circular(16),
-                ),
+            CategoryIconBadge(
+              category: item.category,
+              size: 42,
+              iconSize: 19,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    displayTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          subtitleParts.join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: tokens.textMuted,
+                          ),
+                        ),
+                      ),
+                      if (item.isUsdIncome && item.remainingUSD > 0 && onConvertTap != null) ...[
+                        const SizedBox(width: 7),
+                        GestureDetector(
+                          onTap: onConvertTap,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: tokens.primarySoft,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  LucideIcons.arrowLeftRight,
+                                  size: 10.5,
+                                  color: tokens.primary,
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  '${item.conversionPercentage}%',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: tokens.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
               ),
             ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(13),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                item.title,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 15,
-                                  color: tokens.textPrimary,
-                                ),
-                              ),
-                              CategoryPillChip(
-                                category: item.category,
-                                label: CategoryStyles.localizedLabel(
-                                  item.category,
-                                  l10n,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            LtrNumberText(
-                              mainAmt,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 15.5,
-                                color: accent,
-                              ),
-                            ),
-                            if (subAmt.isNotEmpty)
-                              LtrNumberText(
-                                subAmt,
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: tokens.textMuted,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    if (item.notes.isNotEmpty) ...[
-                      const SizedBox(height: 5),
-                      Text(
-                        item.notes,
-                        style: TextStyle(fontSize: 12.5, color: tokens.textMuted),
-                      ),
-                    ],
-                    const SizedBox(height: 7),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              LucideIcons.calendar,
-                              size: 13,
-                              color: tokens.textMuted,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              AppFormatters.formatUtcDate(
-                                item.date,
-                                languageCode: languageCode,
-                              ),
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: tokens.textMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: tokens.glassGradientStart,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: tokens.glassBorder),
-                          ),
-                          child: LtrNumberText(
-                            l10n.rateTag(
-                              AppFormatters.formatRate(item.exchangeRate),
-                            ),
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: tokens.textMuted,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    // Embedded USD Income Conversions Block
-                    if (item.isUsdIncome) ...[
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.all(9),
-                        decoration: BoxDecoration(
-                          color: tokens.glassGradientEnd,
-                          borderRadius: BorderRadius.circular(11),
-                          border: Border.all(color: tokens.glassBorder),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${l10n.convertedSummary(AppFormatters.formatUsd(item.convertedUSD), AppFormatters.formatUsd(item.amount), AppFormatters.formatSyp(item.convertedSYP, languageCode: languageCode))} · '
-                              '${l10n.remainingUsdLabel(AppFormatters.formatUsd(item.remainingUSD))}',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: tokens.textPrimary,
-                              ),
-                            ),
-                            if (item.conversions.isNotEmpty) ...[
-                              const SizedBox(height: 6),
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
-                                children: item.conversions.map((c) {
-                                  return Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: tokens.primarySoft,
-                                      borderRadius: BorderRadius.circular(999),
-                                      border: Border.all(
-                                        color: tokens.primary
-                                            .withValues(alpha: 0.35),
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        LtrNumberText(
-                                          '${AppFormatters.formatUsd(c.usdAmount)} @ '
-                                          '${AppFormatters.formatRate(c.exchangeRate)} → '
-                                          '${AppFormatters.formatSyp(c.sypAmount, languageCode: languageCode)}',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600,
-                                            color: tokens.primary,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 4),
-                                        InkWell(
-                                          onTap: () => onDeleteConversion(c.id),
-                                          child: Icon(
-                                            LucideIcons.x,
-                                            size: 13,
-                                            color: tokens.primary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }).toList(),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
-
-                    // Actions Row
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        if (item.isUsdIncome)
-                          GlassPillButton(
-                            label: l10n.convertActionBtn,
-                            icon: LucideIcons.arrowLeftRight,
-                            compact: true,
-                            onTap: onConvert,
-                          ),
-                        GlassPillButton(
-                          label: l10n.editBtn,
-                          icon: LucideIcons.pencil,
-                          compact: true,
-                          onTap: onEdit,
-                        ),
-                        GlassPillButton(
-                          label: l10n.deleteBtn,
-                          icon: LucideIcons.trash2,
-                          tintColor: tokens.danger,
-                          compact: true,
-                          onTap: onDelete,
-                        ),
-                      ],
-                    ),
-                  ],
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                LtrNumberText(
+                  mainAmt,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: accent,
+                  ),
                 ),
-              ),
+                if (subAmt.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  LtrNumberText(
+                    subAmt,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.textMuted,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ],
         ),

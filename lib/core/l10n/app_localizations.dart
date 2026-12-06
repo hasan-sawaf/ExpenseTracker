@@ -101,7 +101,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'Money Tracker'**
+  /// **'ExpenseTracker'**
   String get appTitle;
 
   /// No description provided for @appSubtitle.
@@ -1003,6 +1003,600 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'SYP'**
   String get sypSymbol;
+
+  /// No description provided for @onboardingSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get onboardingSkip;
+
+  /// No description provided for @onboardingNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get onboardingNext;
+
+  /// No description provided for @onboardingGetStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Started'**
+  String get onboardingGetStarted;
+
+  /// No description provided for @onboardingSlide1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Track Your Daily Money'**
+  String get onboardingSlide1Title;
+
+  /// No description provided for @onboardingSlide1Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Log expenses and income in seconds with clear monthly summaries and live cash balances.'**
+  String get onboardingSlide1Desc;
+
+  /// No description provided for @onboardingSlide2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'USD ⇄ SYP Made Simple'**
+  String get onboardingSlide2Title;
+
+  /// No description provided for @onboardingSlide2Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Record partial dollar-to-lira exchanges at the exact rate you used and always know what is in your hand.'**
+  String get onboardingSlide2Desc;
+
+  /// No description provided for @onboardingSlide3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Private Cloud Account'**
+  String get onboardingSlide3Title;
+
+  /// No description provided for @onboardingSlide3Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your personal account to stay signed in securely and keep your financial history private.'**
+  String get onboardingSlide3Desc;
+
+  /// No description provided for @authWelcomeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome Back'**
+  String get authWelcomeBack;
+
+  /// No description provided for @authLoginSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to access your personal money tracker'**
+  String get authLoginSubtitle;
+
+  /// No description provided for @authCreateAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Account'**
+  String get authCreateAccountTitle;
+
+  /// No description provided for @authRegisterSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start tracking your income, spending, and cash wallets'**
+  String get authRegisterSubtitle;
+
+  /// No description provided for @authForgotTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Password'**
+  String get authForgotTitle;
+
+  /// No description provided for @authForgotSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email and we will send you a password reset link'**
+  String get authForgotSubtitle;
+
+  /// No description provided for @authFullNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Name'**
+  String get authFullNameLabel;
+
+  /// No description provided for @authFullNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Hasan Sawaf'**
+  String get authFullNameHint;
+
+  /// No description provided for @authEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email Address'**
+  String get authEmailLabel;
+
+  /// No description provided for @authEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'name@example.com'**
+  String get authEmailHint;
+
+  /// No description provided for @authPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get authPasswordLabel;
+
+  /// No description provided for @authPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 6 characters'**
+  String get authPasswordHint;
+
+  /// No description provided for @authConfirmPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Password'**
+  String get authConfirmPasswordLabel;
+
+  /// No description provided for @authConfirmPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-enter your password'**
+  String get authConfirmPasswordHint;
+
+  /// No description provided for @authSignInBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign In'**
+  String get authSignInBtn;
+
+  /// No description provided for @authCreateAccountBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Account'**
+  String get authCreateAccountBtn;
+
+  /// No description provided for @authForgotPasswordLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get authForgotPasswordLink;
+
+  /// No description provided for @authSendResetLinkBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Reset Link'**
+  String get authSendResetLinkBtn;
+
+  /// No description provided for @authBackToSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Sign In'**
+  String get authBackToSignIn;
+
+  /// No description provided for @authNoAccountPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Don’t have an account?'**
+  String get authNoAccountPrompt;
+
+  /// No description provided for @authHaveAccountPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account?'**
+  String get authHaveAccountPrompt;
+
+  /// No description provided for @authResetEmailSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Password reset link sent! Check your inbox.'**
+  String get authResetEmailSent;
+
+  /// No description provided for @authSignOutBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign Out'**
+  String get authSignOutBtn;
+
+  /// No description provided for @authSignOutConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of your account?'**
+  String get authSignOutConfirmTitle;
+
+  /// No description provided for @authSignOutConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You will need to sign in again to access your transactions.'**
+  String get authSignOutConfirmMessage;
+
+  /// No description provided for @authSignedOutToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out successfully'**
+  String get authSignedOutToast;
+
+  /// No description provided for @authSignedInWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome, {name}!'**
+  String authSignedInWelcome(String name);
+
+  /// No description provided for @authAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account & Preferences'**
+  String get authAccountTitle;
+
+  /// No description provided for @authSyncActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud Sync Active'**
+  String get authSyncActive;
+
+  /// No description provided for @authLocalPrivateMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Private Device Storage'**
+  String get authLocalPrivateMode;
+
+  /// No description provided for @authPersonalDataNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your transactions are stored privately under your account.'**
+  String get authPersonalDataNote;
+
+  /// No description provided for @authAppearanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get authAppearanceLabel;
+
+  /// No description provided for @authLightMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get authLightMode;
+
+  /// No description provided for @authDarkMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get authDarkMode;
+
+  /// No description provided for @authLanguageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get authLanguageLabel;
+
+  /// No description provided for @authLanguageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get authLanguageEnglish;
+
+  /// No description provided for @authLanguageArabic.
+  ///
+  /// In en, this message translates to:
+  /// **'العربية'**
+  String get authLanguageArabic;
+
+  /// No description provided for @authDisplayCurrencyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Display Currency'**
+  String get authDisplayCurrencyLabel;
+
+  /// No description provided for @authValidationNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your name'**
+  String get authValidationNameRequired;
+
+  /// No description provided for @authValidationEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid email address'**
+  String get authValidationEmailInvalid;
+
+  /// No description provided for @authValidationPasswordShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must be at least 6 characters'**
+  String get authValidationPasswordShort;
+
+  /// No description provided for @authValidationPasswordMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match'**
+  String get authValidationPasswordMismatch;
+
+  /// No description provided for @authErrInvalidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'That email address doesn’t look valid.'**
+  String get authErrInvalidEmail;
+
+  /// No description provided for @authErrWrongCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect email or password. Please try again.'**
+  String get authErrWrongCredentials;
+
+  /// No description provided for @authErrEmailInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'An account with this email already exists.'**
+  String get authErrEmailInUse;
+
+  /// No description provided for @authErrWeakPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Please choose a stronger password (at least 6 characters).'**
+  String get authErrWeakPassword;
+
+  /// No description provided for @authErrUserDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'This account has been disabled.'**
+  String get authErrUserDisabled;
+
+  /// No description provided for @authErrTooManyRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please wait a moment and try again.'**
+  String get authErrTooManyRequests;
+
+  /// No description provided for @authErrNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. Check your network and try again.'**
+  String get authErrNetwork;
+
+  /// No description provided for @authErrServiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Email sign-in is not enabled yet on your cloud project.'**
+  String get authErrServiceUnavailable;
+
+  /// No description provided for @authErrGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get authErrGeneric;
+
+  /// No description provided for @exchangeRateSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange Rate & Currency'**
+  String get exchangeRateSheetTitle;
+
+  /// No description provided for @exchangeRateHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Default daily rate applied to new entries and conversions.'**
+  String get exchangeRateHelper;
+
+  /// No description provided for @saveRateBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply Rate'**
+  String get saveRateBtn;
+
+  /// No description provided for @pickDateBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick Date'**
+  String get pickDateBtn;
+
+  /// No description provided for @editRateTapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit rate'**
+  String get editRateTapHint;
+
+  /// No description provided for @selectMonthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Month'**
+  String get selectMonthTitle;
+
+  /// No description provided for @activeFiltersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} active'**
+  String activeFiltersCount(int count);
+
+  /// No description provided for @applyFiltersBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply Filters'**
+  String get applyFiltersBtn;
+
+  /// No description provided for @transactionDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction Details'**
+  String get transactionDetailsTitle;
+
+  /// No description provided for @dateGroupToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get dateGroupToday;
+
+  /// No description provided for @dateGroupYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get dateGroupYesterday;
+
+  /// No description provided for @greetingHi.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi, {name}'**
+  String greetingHi(String name);
+
+  /// No description provided for @navOverviewShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get navOverviewShort;
+
+  /// No description provided for @navAddShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get navAddShort;
+
+  /// No description provided for @navHistoryShort.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get navHistoryShort;
+
+  /// No description provided for @showPasswordTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPasswordTooltip;
+
+  /// No description provided for @hidePasswordTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePasswordTooltip;
+
+  /// No description provided for @clearFieldTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clearFieldTooltip;
+
+  /// No description provided for @entriesCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} entries'**
+  String entriesCountLabel(int count);
+
+  /// No description provided for @conversionBadgeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Converted'**
+  String get conversionBadgeLabel;
+
+  /// No description provided for @remainingShortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get remainingShortLabel;
+
+  /// No description provided for @noNotesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes added'**
+  String get noNotesLabel;
+
+  /// No description provided for @authOrDivider.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get authOrDivider;
+
+  /// No description provided for @authContinueWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get authContinueWithGoogle;
+
+  /// No description provided for @authErrGoogleCanceled.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in was canceled.'**
+  String get authErrGoogleCanceled;
+
+  /// No description provided for @authErrGoogleNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in is not configured yet. Please enable it in your cloud project.'**
+  String get authErrGoogleNotConfigured;
+
+  /// No description provided for @navProfileShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get navProfileShort;
+
+  /// No description provided for @navProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get navProfile;
+
+  /// No description provided for @profileQuickRateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Exchange Rate'**
+  String get profileQuickRateTitle;
+
+  /// No description provided for @filtersPeriodLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get filtersPeriodLabel;
+
+  /// No description provided for @filtersCustomDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom dates'**
+  String get filtersCustomDates;
+
+  /// No description provided for @filterQuickAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get filterQuickAll;
+
+  /// No description provided for @filterQuickWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get filterQuickWeek;
+
+  /// No description provided for @filterQuickMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get filterQuickMonth;
+
+  /// No description provided for @sortNewestShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get sortNewestShort;
+
+  /// No description provided for @sortOldestShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest'**
+  String get sortOldestShort;
+
+  /// No description provided for @sortHighestShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest'**
+  String get sortHighestShort;
+
+  /// No description provided for @sortLowestShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest'**
+  String get sortLowestShort;
+
+  /// No description provided for @searchSimplePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Search transactions...'**
+  String get searchSimplePlaceholder;
 }
 
 class _AppLocalizationsDelegate

@@ -73,8 +73,8 @@ class ConversionController extends GetxController {
     } on AppException catch (e) {
       errorMessage.value = e.message;
       return false;
-    } catch (e) {
-      errorMessage.value = e.toString();
+    } catch (_) {
+      errorMessage.value = 'Something went wrong. Please try again.';
       return false;
     } finally {
       isSubmitting.value = false;
@@ -96,8 +96,8 @@ class ConversionController extends GetxController {
     } on AppException catch (e) {
       errorMessage.value = e.message;
       return false;
-    } catch (e) {
-      errorMessage.value = e.toString();
+    } catch (_) {
+      errorMessage.value = 'Something went wrong. Please try again.';
       return false;
     } finally {
       isSubmitting.value = false;

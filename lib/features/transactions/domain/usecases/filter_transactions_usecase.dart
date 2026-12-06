@@ -46,7 +46,8 @@ class FilterTransactionsUseCase {
       if (query.isNotEmpty) {
         final inTitle = tx.title.toLowerCase().contains(query);
         final inNotes = tx.notes.toLowerCase().contains(query);
-        if (!inTitle && !inNotes) return false;
+        final inCategory = tx.category.value.toLowerCase().contains(query);
+        if (!inTitle && !inNotes && !inCategory) return false;
       }
       final txDate = tx.date.toUtc();
       if (startUtc != null && txDate.isBefore(startUtc)) {

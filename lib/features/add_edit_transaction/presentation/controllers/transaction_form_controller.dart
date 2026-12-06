@@ -119,7 +119,9 @@ class TransactionFormController extends GetxController {
     if (!valid.contains(category.value)) {
       category.value = valid.first;
     }
-    if (nextType != TransactionType.income) {
+    if (nextType == TransactionType.income) {
+      title.value = '';
+    } else {
       initialConvertEnabled.value = false;
       initialConvertUsd.value = 0;
     }
@@ -184,7 +186,7 @@ class TransactionFormController extends GetxController {
 
       final entity = TransactionEntity(
         id: editingId.value ?? '',
-        title: title.value,
+        title: type.value == TransactionType.expense ? title.value : '',
         type: type.value,
         amount: amount.value,
         currency: currency.value,
@@ -218,8 +220,8 @@ class TransactionFormController extends GetxController {
     } on AppException catch (e) {
       errorMessage.value = e.message;
       return false;
-    } catch (e) {
-      errorMessage.value = e.toString();
+    } catch (_) {
+      errorMessage.value = 'Something went wrong. Please try again.';
       return false;
     } finally {
       isSubmitting.value = false;

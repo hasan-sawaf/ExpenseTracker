@@ -36,6 +36,9 @@ abstract final class EnvConfig {
   static String get firebaseIosBundleId =>
       _read('FIREBASE_IOS_BUNDLE_ID', fallback: 'com.expensetracker.expenseTracker');
 
+  static String get googleServerClientId => _read('GOOGLE_SERVER_CLIENT_ID');
+  static String get googleIosClientId => _read('GOOGLE_IOS_CLIENT_ID');
+
   static String get dataConnectLocation =>
       _read('DATACONNECT_LOCATION', fallback: 'us-central1');
   static String get dataConnectServiceId =>

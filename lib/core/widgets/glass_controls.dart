@@ -1,10 +1,13 @@
+import 'dart:ui';
+
 import 'package:expense_tracker/core/theme/category_styles.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Shows a floating Liquid Glass pill SnackBar matching `toast-success` / `toast-error`.
+/// Shows a sleek frosted Liquid Glass floating pill toast in the standard
+/// bottom SnackBar placement (clearing the floating bottom navigation bar).
 void showAppToast(
   BuildContext context,
   String message, {
@@ -12,23 +15,93 @@ void showAppToast(
 }) {
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return;
+  final tokens = context.glass;
+  final accent = isError ? tokens.danger : tokens.income;
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
-      content: Text(
-        message,
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w600,
-          fontSize: 13.5,
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      padding: EdgeInsets.zero,
+      duration: const Duration(milliseconds: 2600),
+      margin: const EdgeInsets.fromLTRB(20, 0, 20, 88),
+      content: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: isDark
+                        ? const [Color(0xEB1E293B), Color(0xDE0F172A)]
+                        : const [Color(0xF5FFFFFF), Color(0xE8F8FAFC)],
+                  ),
+                  border: Border.all(
+                    color: accent.withValues(alpha: 0.35),
+                    width: 1.1,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: tokens.shadowColor.withValues(
+                        alpha: isDark ? 0.55 : 0.14,
+                      ),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.15),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        isError
+                            ? LucideIcons.circleAlert
+                            : LucideIcons.check,
+                        size: 14,
+                        color: accent,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        message,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: tokens.textPrimary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
-      backgroundColor: isError
-          ? const Color(0xEBDC2626)
-          : const Color(0xEB059669),
-      duration: const Duration(seconds: 3),
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 86),
     ),
   );
 }
@@ -201,9 +274,7 @@ class AnimatedLangToggle extends StatelessWidget {
                     ),
                   ],
                 ),
-                AnimatedAlign(
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeOutCubic,
+                Align(
                   alignment:
                       isArabic ? Alignment.centerRight : Alignment.centerLeft,
                   child: Container(
@@ -308,14 +379,17 @@ class GlassSegmentedControl<T> extends StatelessWidget {
                 const SizedBox(width: 5),
               ],
               Flexible(
-                child: Text(
-                  seg.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: isSelected ? activeFg : tokens.textMuted,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    seg.label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: isSelected ? activeFg : tokens.textMuted,
+                    ),
                   ),
                 ),
               ),

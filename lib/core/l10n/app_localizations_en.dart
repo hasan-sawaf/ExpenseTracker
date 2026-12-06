@@ -10,7 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'Money Tracker';
+  String get appTitle => 'ExpenseTracker';
 
   @override
   String get appSubtitle =>
@@ -481,4 +481,326 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sypSymbol => 'SYP';
+
+  @override
+  String get onboardingSkip => 'Skip';
+
+  @override
+  String get onboardingNext => 'Next';
+
+  @override
+  String get onboardingGetStarted => 'Get Started';
+
+  @override
+  String get onboardingSlide1Title => 'Track Your Daily Money';
+
+  @override
+  String get onboardingSlide1Desc =>
+      'Log expenses and income in seconds with clear monthly summaries and live cash balances.';
+
+  @override
+  String get onboardingSlide2Title => 'USD ⇄ SYP Made Simple';
+
+  @override
+  String get onboardingSlide2Desc =>
+      'Record partial dollar-to-lira exchanges at the exact rate you used and always know what is in your hand.';
+
+  @override
+  String get onboardingSlide3Title => 'Your Private Cloud Account';
+
+  @override
+  String get onboardingSlide3Desc =>
+      'Create your personal account to stay signed in securely and keep your financial history private.';
+
+  @override
+  String get authWelcomeBack => 'Welcome Back';
+
+  @override
+  String get authLoginSubtitle =>
+      'Sign in to access your personal money tracker';
+
+  @override
+  String get authCreateAccountTitle => 'Create Account';
+
+  @override
+  String get authRegisterSubtitle =>
+      'Start tracking your income, spending, and cash wallets';
+
+  @override
+  String get authForgotTitle => 'Reset Password';
+
+  @override
+  String get authForgotSubtitle =>
+      'Enter your email and we will send you a password reset link';
+
+  @override
+  String get authFullNameLabel => 'Full Name';
+
+  @override
+  String get authFullNameHint => 'e.g. Hasan Sawaf';
+
+  @override
+  String get authEmailLabel => 'Email Address';
+
+  @override
+  String get authEmailHint => 'name@example.com';
+
+  @override
+  String get authPasswordLabel => 'Password';
+
+  @override
+  String get authPasswordHint => 'At least 6 characters';
+
+  @override
+  String get authConfirmPasswordLabel => 'Confirm Password';
+
+  @override
+  String get authConfirmPasswordHint => 'Re-enter your password';
+
+  @override
+  String get authSignInBtn => 'Sign In';
+
+  @override
+  String get authCreateAccountBtn => 'Create Account';
+
+  @override
+  String get authForgotPasswordLink => 'Forgot password?';
+
+  @override
+  String get authSendResetLinkBtn => 'Send Reset Link';
+
+  @override
+  String get authBackToSignIn => 'Back to Sign In';
+
+  @override
+  String get authNoAccountPrompt => 'Don’t have an account?';
+
+  @override
+  String get authHaveAccountPrompt => 'Already have an account?';
+
+  @override
+  String get authResetEmailSent =>
+      'Password reset link sent! Check your inbox.';
+
+  @override
+  String get authSignOutBtn => 'Sign Out';
+
+  @override
+  String get authSignOutConfirmTitle => 'Sign out of your account?';
+
+  @override
+  String get authSignOutConfirmMessage =>
+      'You will need to sign in again to access your transactions.';
+
+  @override
+  String get authSignedOutToast => 'Signed out successfully';
+
+  @override
+  String authSignedInWelcome(String name) {
+    return 'Welcome, $name!';
+  }
+
+  @override
+  String get authAccountTitle => 'Account & Preferences';
+
+  @override
+  String get authSyncActive => 'Cloud Sync Active';
+
+  @override
+  String get authLocalPrivateMode => 'Private Device Storage';
+
+  @override
+  String get authPersonalDataNote =>
+      'Your transactions are stored privately under your account.';
+
+  @override
+  String get authAppearanceLabel => 'Appearance';
+
+  @override
+  String get authLightMode => 'Light';
+
+  @override
+  String get authDarkMode => 'Dark';
+
+  @override
+  String get authLanguageLabel => 'Language';
+
+  @override
+  String get authLanguageEnglish => 'English';
+
+  @override
+  String get authLanguageArabic => 'العربية';
+
+  @override
+  String get authDisplayCurrencyLabel => 'Display Currency';
+
+  @override
+  String get authValidationNameRequired => 'Please enter your name';
+
+  @override
+  String get authValidationEmailInvalid => 'Please enter a valid email address';
+
+  @override
+  String get authValidationPasswordShort =>
+      'Password must be at least 6 characters';
+
+  @override
+  String get authValidationPasswordMismatch => 'Passwords do not match';
+
+  @override
+  String get authErrInvalidEmail => 'That email address doesn’t look valid.';
+
+  @override
+  String get authErrWrongCredentials =>
+      'Incorrect email or password. Please try again.';
+
+  @override
+  String get authErrEmailInUse => 'An account with this email already exists.';
+
+  @override
+  String get authErrWeakPassword =>
+      'Please choose a stronger password (at least 6 characters).';
+
+  @override
+  String get authErrUserDisabled => 'This account has been disabled.';
+
+  @override
+  String get authErrTooManyRequests =>
+      'Too many attempts. Please wait a moment and try again.';
+
+  @override
+  String get authErrNetwork =>
+      'No internet connection. Check your network and try again.';
+
+  @override
+  String get authErrServiceUnavailable =>
+      'Email sign-in is not enabled yet on your cloud project.';
+
+  @override
+  String get authErrGeneric => 'Something went wrong. Please try again.';
+
+  @override
+  String get exchangeRateSheetTitle => 'Exchange Rate & Currency';
+
+  @override
+  String get exchangeRateHelper =>
+      'Default daily rate applied to new entries and conversions.';
+
+  @override
+  String get saveRateBtn => 'Apply Rate';
+
+  @override
+  String get pickDateBtn => 'Pick Date';
+
+  @override
+  String get editRateTapHint => 'Edit rate';
+
+  @override
+  String get selectMonthTitle => 'Select Month';
+
+  @override
+  String activeFiltersCount(int count) {
+    return '$count active';
+  }
+
+  @override
+  String get applyFiltersBtn => 'Apply Filters';
+
+  @override
+  String get transactionDetailsTitle => 'Transaction Details';
+
+  @override
+  String get dateGroupToday => 'Today';
+
+  @override
+  String get dateGroupYesterday => 'Yesterday';
+
+  @override
+  String greetingHi(String name) {
+    return 'Hi, $name';
+  }
+
+  @override
+  String get navOverviewShort => 'Overview';
+
+  @override
+  String get navAddShort => 'Add';
+
+  @override
+  String get navHistoryShort => 'History';
+
+  @override
+  String get showPasswordTooltip => 'Show password';
+
+  @override
+  String get hidePasswordTooltip => 'Hide password';
+
+  @override
+  String get clearFieldTooltip => 'Clear';
+
+  @override
+  String entriesCountLabel(int count) {
+    return '$count entries';
+  }
+
+  @override
+  String get conversionBadgeLabel => 'Converted';
+
+  @override
+  String get remainingShortLabel => 'Left';
+
+  @override
+  String get noNotesLabel => 'No notes added';
+
+  @override
+  String get authOrDivider => 'or';
+
+  @override
+  String get authContinueWithGoogle => 'Continue with Google';
+
+  @override
+  String get authErrGoogleCanceled => 'Google sign-in was canceled.';
+
+  @override
+  String get authErrGoogleNotConfigured =>
+      'Google sign-in is not configured yet. Please enable it in your cloud project.';
+
+  @override
+  String get navProfileShort => 'Profile';
+
+  @override
+  String get navProfile => 'Profile';
+
+  @override
+  String get profileQuickRateTitle => 'Daily Exchange Rate';
+
+  @override
+  String get filtersPeriodLabel => 'Period';
+
+  @override
+  String get filtersCustomDates => 'Custom dates';
+
+  @override
+  String get filterQuickAll => 'All';
+
+  @override
+  String get filterQuickWeek => 'Week';
+
+  @override
+  String get filterQuickMonth => 'Month';
+
+  @override
+  String get sortNewestShort => 'Newest';
+
+  @override
+  String get sortOldestShort => 'Oldest';
+
+  @override
+  String get sortHighestShort => 'Highest';
+
+  @override
+  String get sortLowestShort => 'Lowest';
+
+  @override
+  String get searchSimplePlaceholder => 'Search transactions...';
 }

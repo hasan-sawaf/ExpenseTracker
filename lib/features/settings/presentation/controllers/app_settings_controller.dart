@@ -4,7 +4,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/features/settings/domain/entities/app_settings.dart';
 import 'package:expense_tracker/features/settings/domain/repositories/settings_repository.dart';
-import 'package:expense_tracker/features/transactions/data/datasources/dataconnect_transaction_datasource.dart';
+import 'package:expense_tracker/features/transactions/data/datasources/firestore_transaction_datasource.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,12 +14,12 @@ import 'package:material_ui/material_ui.dart';
 class AppSettingsController extends GetxController {
   AppSettingsController({
     required this.repository,
-    this.dataConnectDataSource,
+    this.firestoreDataSource,
     Connectivity? connectivity,
   }) : _connectivity = connectivity ?? Connectivity();
 
   final SettingsRepository repository;
-  final DataConnectTransactionDataSource? dataConnectDataSource;
+  final FirestoreTransactionDataSource? firestoreDataSource;
   final Connectivity _connectivity;
 
   late final Rx<AppSettings> settings;
@@ -43,18 +43,28 @@ class AppSettingsController extends GetxController {
     });
   }
 
+  Future<void> setThemeMode(ThemeMode mode) async {
+    if (themeMode == mode) return;
+    settings.value = settings.value.copyWith(themeMode: mode);
+    await repository.saveThemeMode(mode);
+  }
+
   Future<void> toggleTheme(Brightness platformBrightness) async {
     final currentlyDark = themeMode == ThemeMode.dark ||
         (themeMode == ThemeMode.system && platformBrightness == Brightness.dark);
     final nextMode = currentlyDark ? ThemeMode.light : ThemeMode.dark;
-    settings.value = settings.value.copyWith(themeMode: nextMode);
-    await repository.saveThemeMode(nextMode);
+    await setThemeMode(nextMode);
+  }
+
+  Future<void> setLocale(Locale nextLocale) async {
+    if (locale.languageCode == nextLocale.languageCode) return;
+    settings.value = settings.value.copyWith(locale: nextLocale);
+    await repository.saveLocale(nextLocale);
   }
 
   Future<void> toggleLanguage() async {
     final nextLocale = isArabic ? const Locale('en') : const Locale('ar');
-    settings.value = settings.value.copyWith(locale: nextLocale);
-    await repository.saveLocale(nextLocale);
+    await setLocale(nextLocale);
   }
 
   Future<void> setDisplayCurrency(DisplayCurrencyMode mode) async {
@@ -82,7 +92,7 @@ class AppSettingsController extends GetxController {
   }
 
   void _syncRemoteProfile() {
-    dataConnectDataSource?.syncUserProfile(
+    firestoreDataSource?.upsertUserProfile(
       defaultDailyRate: dailyRate,
       displayCurrency: displayCurrency.value,
     );

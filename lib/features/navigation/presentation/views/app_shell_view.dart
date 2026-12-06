@@ -4,18 +4,19 @@ import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/widgets/ambient_background.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
-import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
-import 'package:expense_tracker/features/auth/presentation/widgets/auth_account_sheet.dart';
+import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
-import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
+import 'package:expense_tracker/features/settings/presentation/widgets/exchange_rate_sheet.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Adaptive Liquid Glass shell driven by [GoRouter] [StatefulNavigationShell]
-/// and reactive GetX [AppSettingsController].
+/// Adaptive Liquid Glass shell driven by [GoRouter] [StatefulNavigationShell].
+///
+/// Mobile uses a single uncluttered header (Greeting/Title + Rate Chip) and a
+/// 4-tab floating glass bottom bar (Overview, Add, History, Profile).
 class AppShellView extends StatelessWidget {
   const AppShellView({required this.navigationShell, super.key});
 
@@ -34,13 +35,6 @@ class AppShellView extends StatelessWidget {
     final isDesktop =
         MediaQuery.sizeOf(context).width > AppConstants.desktopSidebarBreakpoint;
 
-    final mainColumn = Column(
-      children: [
-        const _GlobalTopBar(),
-        Expanded(child: navigationShell),
-      ],
-    );
-
     return AmbientBackground(
       child: isDesktop
           ? Scaffold(
@@ -52,7 +46,17 @@ class AppShellView extends StatelessWidget {
                     onSelect: _goBranch,
                     l10n: l10n,
                   ),
-                  Expanded(child: mainColumn),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        _CleanAppHeader(
+                          currentIndex: navigationShell.currentIndex,
+                          showBrand: false,
+                        ),
+                        Expanded(child: navigationShell),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             )
@@ -64,15 +68,18 @@ class AppShellView extends StatelessWidget {
                   children: [
                     Column(
                       children: [
-                        _MobileBrandHeader(l10n: l10n),
-                        Expanded(child: mainColumn),
+                        _CleanAppHeader(
+                          currentIndex: navigationShell.currentIndex,
+                          showBrand: true,
+                        ),
+                        Expanded(child: navigationShell),
                       ],
                     ),
                     if (MediaQuery.viewInsetsOf(context).bottom <= 100)
                       Positioned(
-                        left: 12,
-                        right: 12,
-                        bottom: 10,
+                        left: 14,
+                        right: 14,
+                        bottom: 12,
                         child: SafeArea(
                           top: false,
                           child: _FloatingGlassBottomBar(
@@ -90,6 +97,128 @@ class AppShellView extends StatelessWidget {
   }
 }
 
+/// Clean single-row header: Brand + Greeting/Section Title on Start,
+/// Exchange Rate Chip on End (Profile now lives cleanly in the bottom nav bar).
+class _CleanAppHeader extends StatelessWidget {
+  const _CleanAppHeader({
+    required this.currentIndex,
+    required this.showBrand,
+  });
+
+  final int currentIndex;
+  final bool showBrand;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.glass;
+    final l10n = AppLocalizations.of(context);
+    final auth = Get.find<AuthController>();
+    final settings = Get.find<AppSettingsController>();
+
+    return Obx(() {
+      final firstName = auth.firstName;
+      final dailyRate = settings.settings.value.dailyRate;
+
+      final headline = switch (currentIndex) {
+        0 => firstName.isNotEmpty
+            ? l10n.greetingHi(firstName)
+            : l10n.appTitle,
+        1 => l10n.addTransaction,
+        2 => l10n.historyHeading,
+        _ => l10n.navProfile,
+      };
+
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+        child: Row(
+          children: [
+            if (showBrand) ...[
+              const _BrandBadge(),
+              const SizedBox(width: 11),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    headline,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+                  if (currentIndex == 0 && showBrand)
+                    Text(
+                      l10n.appTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        color: tokens.textMuted,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+
+            // Clean Tappable Exchange Rate Pill
+            Tooltip(
+              message: l10n.todayRateLabel,
+              child: InkWell(
+                onTap: () => ExchangeRateSheet.show(context),
+                borderRadius: BorderRadius.circular(GlassThemeTokens.pillRadius),
+                child: Container(
+                  height: 38,
+                  padding: const EdgeInsets.symmetric(horizontal: 13),
+                  decoration: BoxDecoration(
+                    color: tokens.glassGradientStart,
+                    borderRadius:
+                        BorderRadius.circular(GlassThemeTokens.pillRadius),
+                    border: Border.all(color: tokens.glassBorder),
+                    boxShadow: [
+                      BoxShadow(
+                        color: tokens.shadowColor,
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        LucideIcons.arrowLeftRight,
+                        size: 13.5,
+                        color: tokens.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      LtrNumberText(
+                        '1\$ = ${AppFormatters.formatRate(dailyRate)}',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: tokens.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    });
+  }
+}
+
 class _DesktopSidebar extends StatelessWidget {
   const _DesktopSidebar({
     required this.currentIndex,
@@ -104,17 +233,17 @@ class _DesktopSidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.glass;
+    final auth = Get.find<AuthController>();
 
     return SizedBox(
-      width: 258,
+      width: 260,
       child: GlassCard(
         borderRadius: 0,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const _BrandBadge(),
                 const SizedBox(width: 12),
@@ -125,13 +254,12 @@ class _DesktopSidebar extends StatelessWidget {
                       Text(
                         l10n.appTitle,
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w800,
                               color: tokens.textPrimary,
                             ),
                       ),
-                      const SizedBox(height: 2),
                       Text(
-                        l10n.appSubtitle,
+                        l10n.navOverviewShort,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: tokens.textMuted,
                             ),
@@ -141,30 +269,103 @@ class _DesktopSidebar extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 28),
             _SidebarNavItem(
-              icon: LucideIcons.layoutDashboard,
+              icon: LucideIcons.house,
               label: l10n.navOverview,
               selected: currentIndex == 0,
               onTap: () => onSelect(0),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             _SidebarNavItem(
               icon: LucideIcons.circlePlus,
               label: l10n.navAdd,
               selected: currentIndex == 1,
               onTap: () => onSelect(1),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             _SidebarNavItem(
-              icon: LucideIcons.list,
+              icon: LucideIcons.receiptText,
               label: l10n.navTransactions,
               selected: currentIndex == 2,
               onTap: () => onSelect(2),
             ),
+            const SizedBox(height: 8),
+            _SidebarNavItem(
+              icon: LucideIcons.userRound,
+              label: l10n.navProfile,
+              selected: currentIndex == 3,
+              onTap: () => onSelect(3),
+            ),
             const Spacer(),
-            const Divider(height: 24),
-            const _ConnectionStatusPill(),
+            Obx(() {
+              return InkWell(
+                onTap: () => onSelect(3),
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: currentIndex == 3
+                        ? tokens.primarySoft
+                        : tokens.glassSoft,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: currentIndex == 3
+                          ? tokens.primary.withValues(alpha: 0.35)
+                          : tokens.glassBorderSubtle,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: tokens.primary,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          auth.initials,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              auth.displayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: tokens.textPrimary,
+                              ),
+                            ),
+                            Text(
+                              auth.email,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: tokens.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
           ],
         ),
       ),
@@ -196,7 +397,7 @@ class _SidebarNavItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
@@ -217,7 +418,7 @@ class _SidebarNavItem extends StatelessWidget {
                 child: Text(
                   label,
                   style: TextStyle(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     color: selected ? tokens.primary : tokens.textMuted,
                   ),
                 ),
@@ -225,36 +426,6 @@ class _SidebarNavItem extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _MobileBrandHeader extends StatelessWidget {
-  const _MobileBrandHeader({required this.l10n});
-
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.glass;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
-      child: Row(
-        children: [
-          const _BrandBadge(),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              l10n.appTitle,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: tokens.textPrimary,
-                  ),
-            ),
-          ),
-          const _ConnectionStatusPill(),
-        ],
       ),
     );
   }
@@ -279,32 +450,36 @@ class _FloatingGlassBottomBar extends StatelessWidget {
       final selected = currentIndex == idx;
       return Expanded(
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           onTap: () => onSelect(idx),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+            curve: Curves.easeOut,
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
             decoration: BoxDecoration(
               color: selected ? tokens.primarySoft : Colors.transparent,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(18),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
                   icon,
-                  size: 18,
+                  size: 20,
                   color: selected ? tokens.primary : tokens.textMuted,
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: selected ? tokens.primary : tokens.textMuted,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                      color: selected ? tokens.primary : tokens.textMuted,
+                    ),
                   ),
                 ),
               ],
@@ -315,268 +490,17 @@ class _FloatingGlassBottomBar extends StatelessWidget {
     }
 
     return GlassCard(
-      borderRadius: 22,
+      borderRadius: 24,
       enableBlur: true,
       blurSigma: 10,
       padding: const EdgeInsets.all(6),
       child: Row(
         children: [
-          buildItem(0, LucideIcons.layoutDashboard, l10n.navOverview),
-          buildItem(1, LucideIcons.circlePlus, l10n.navAdd),
-          buildItem(2, LucideIcons.list, l10n.navTransactions),
+          buildItem(0, LucideIcons.house, l10n.navOverviewShort),
+          buildItem(1, LucideIcons.circlePlus, l10n.navAddShort),
+          buildItem(2, LucideIcons.receiptText, l10n.navHistoryShort),
+          buildItem(3, LucideIcons.userRound, l10n.navProfileShort),
         ],
-      ),
-    );
-  }
-}
-
-class _GlobalTopBar extends StatelessWidget {
-  const _GlobalTopBar();
-
-  Future<void> _showRateEditDialog(
-    BuildContext context,
-    AppSettingsController ctrl,
-    AppLocalizations l10n,
-  ) async {
-    final textCtrl = TextEditingController(
-      text: ctrl.dailyRate.round().toString(),
-    );
-    final confirmed = await showDialog<double>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.todayRateLabel),
-        content: TextField(
-          controller: textCtrl,
-          keyboardType: const TextInputType.numberWithOptions(decimal: false),
-          autofocus: true,
-          decoration: InputDecoration(
-            prefixText: '${l10n.rateUnitPrefix} ',
-            suffixText: ' ${l10n.rateUnitSuffix}',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              final val = double.tryParse(textCtrl.text.trim());
-              if (val != null && val > 0) Navigator.of(ctx).pop(val);
-            },
-            child: Text(l10n.saveChanges),
-          ),
-        ],
-      ),
-    );
-    textCtrl.dispose();
-
-    if (confirmed != null) {
-      await ctrl.setDailyRate(confirmed);
-      if (context.mounted) {
-        showAppToast(context, l10n.toastRateUpdated);
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final tokens = context.glass;
-    final ctrl = Get.find<AppSettingsController>();
-
-    return Obx(() {
-      final s = ctrl.settings.value;
-      final isDark = Theme.of(context).brightness == Brightness.dark;
-
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
-        child: GlassCard(
-          borderRadius: 18,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              // Today's Exchange Rate Stepper Pill
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: tokens.glassSoft,
-                  borderRadius: BorderRadius.circular(GlassThemeTokens.pillRadius),
-                  border: Border.all(color: tokens.glassBorder),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      LucideIcons.arrowLeftRight,
-                      size: 15,
-                      color: tokens.primary,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      l10n.todayRateLabel,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: tokens.textMuted,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    _MiniStepperBtn(
-                      icon: LucideIcons.minus,
-                      tooltip: l10n.decreaseRateAria,
-                      onTap: () async {
-                        await ctrl.decrementDailyRate();
-                        if (context.mounted) {
-                          showAppToast(context, l10n.toastRateUpdated);
-                        }
-                      },
-                    ),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(8),
-                      onTap: () => _showRateEditDialog(context, ctrl, l10n),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        child: LtrNumberText(
-                          '1\$ = ${AppFormatters.formatRate(s.dailyRate)}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: tokens.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    _MiniStepperBtn(
-                      icon: LucideIcons.plus,
-                      tooltip: l10n.increaseRateAria,
-                      onTap: () async {
-                        await ctrl.incrementDailyRate();
-                        if (context.mounted) {
-                          showAppToast(context, l10n.toastRateUpdated);
-                        }
-                      },
-                    ),
-                  ],
-                ),
-              ),
-
-              // Display Currency Selector + Animated Theme + Animated Language
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  PopupMenuButton<DisplayCurrencyMode>(
-                    initialValue: s.displayCurrency,
-                    onSelected: ctrl.setDisplayCurrency,
-                    itemBuilder: (_) => [
-                      PopupMenuItem(
-                        value: DisplayCurrencyMode.both,
-                        child: Text(l10n.viewBoth),
-                      ),
-                      PopupMenuItem(
-                        value: DisplayCurrencyMode.usd,
-                        child: Text(l10n.viewUSD),
-                      ),
-                      PopupMenuItem(
-                        value: DisplayCurrencyMode.syp,
-                        child: Text(l10n.viewSYP),
-                      ),
-                    ],
-                    child: Container(
-                      height: 34,
-                      padding: const EdgeInsets.symmetric(horizontal: 11),
-                      decoration: BoxDecoration(
-                        color: tokens.glassSoft,
-                        borderRadius: BorderRadius.circular(
-                          GlassThemeTokens.pillRadius,
-                        ),
-                        border: Border.all(color: tokens.glassBorder),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            switch (s.displayCurrency) {
-                              DisplayCurrencyMode.both => l10n.viewBoth,
-                              DisplayCurrencyMode.usd => l10n.viewUSD,
-                              DisplayCurrencyMode.syp => l10n.viewSYP,
-                            },
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: tokens.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            LucideIcons.chevronDown,
-                            size: 14,
-                            color: tokens.textMuted,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  AnimatedThemeToggle(
-                    isDark: isDark,
-                    tooltip: l10n.toggleThemeAria,
-                    onToggle: () => ctrl.toggleTheme(
-                      MediaQuery.platformBrightnessOf(context),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  AnimatedLangToggle(
-                    isArabic: s.isArabic,
-                    tooltip: l10n.toggleLangAria,
-                    onToggle: ctrl.toggleLanguage,
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      );
-    });
-  }
-}
-
-class _MiniStepperBtn extends StatelessWidget {
-  const _MiniStepperBtn({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.glass;
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: Container(
-          width: 24,
-          height: 24,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: tokens.glassGradientStart,
-            border: Border.all(color: tokens.glassBorder),
-          ),
-          child: Icon(icon, size: 12, color: tokens.textPrimary),
-        ),
       ),
     );
   }
@@ -588,74 +512,25 @@ class _BrandBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 40,
-      height: 40,
+      width: 38,
+      height: 38,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(12),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x472563EB),
-            blurRadius: 12,
+            color: Color(0x402563EB),
+            blurRadius: 10,
             offset: Offset(0, 4),
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(12),
         child: Image.asset(
           'assets/icons/app_icon.png',
           fit: BoxFit.cover,
         ),
       ),
     );
-  }
-}
-
-class _ConnectionStatusPill extends StatelessWidget {
-  const _ConnectionStatusPill();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final tokens = context.glass;
-    final ctrl = Get.find<AppSettingsController>();
-
-    return Obx(() {
-      final isOnline = ctrl.isOnline.value;
-      final color = isOnline ? tokens.success : tokens.danger;
-      final bg = isOnline ? tokens.successBg : tokens.dangerBg;
-
-      return InkWell(
-        borderRadius: BorderRadius.circular(GlassThemeTokens.pillRadius),
-        onTap: () => AuthAccountSheet.show(context),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(GlassThemeTokens.pillRadius),
-            border: Border.all(color: color.withValues(alpha: 0.35)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                isOnline ? l10n.apiOnline : l10n.apiOffline,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: color,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    });
   }
 }

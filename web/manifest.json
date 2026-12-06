@@ -1,11 +1,11 @@
 {
-    "name": "expense_tracker",
-    "short_name": "expense_tracker",
+    "name": "ExpenseTracker",
+    "short_name": "ExpenseTracker",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#2563EB",
     "theme_color": "#2563EB",
-    "description": "Dual-currency (USD / SYP) Money Tracker built with Clean Architecture, MVVM, Bloc/Cubit, and Firebase.",
+    "description": "Dual-currency (USD / SYP) personal finance tracker.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

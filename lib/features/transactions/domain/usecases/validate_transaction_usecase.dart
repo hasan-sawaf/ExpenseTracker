@@ -11,11 +11,12 @@ class ValidateTransactionUseCase {
 
   /// Validates a transaction and returns a normalized copy with recomputed USD/SYP snapshots.
   TransactionEntity validateAndNormalize(TransactionEntity input) {
-    final trimmedTitle = input.title.trim();
+    final isExpense = input.type == TransactionType.expense;
+    final trimmedTitle = isExpense ? input.title.trim() : '';
     final trimmedNotes = input.notes.trim();
     final errors = <String, String>{};
 
-    if (trimmedTitle.isEmpty) {
+    if (isExpense && trimmedTitle.isEmpty) {
       errors['title'] = 'Title is required';
     }
     if (input.amount <= 0) {

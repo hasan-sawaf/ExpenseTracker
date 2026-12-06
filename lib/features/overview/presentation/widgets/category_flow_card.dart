@@ -8,6 +8,7 @@ import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/monthly_summary_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Category Breakdown Donut (`fl_chart` `PieChart`) + clickable drill-down progress rows.
@@ -204,6 +205,15 @@ class CategoryFlowCard extends StatelessWidget {
                                     fontWeight: FontWeight.w600,
                                     color: tokens.textMuted,
                                   ),
+                                ),
+                                const SizedBox(width: 4),
+                                Icon(
+                                  Directionality.of(context) ==
+                                          TextDirection.rtl
+                                      ? LucideIcons.chevronLeft
+                                      : LucideIcons.chevronRight,
+                                  size: 14,
+                                  color: tokens.hintColor,
                                 ),
                               ],
                             ),

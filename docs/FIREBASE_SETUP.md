@@ -1,11 +1,11 @@
-# Firebase Setup, Secrets (`.env` / Secure Storage) & Data Connect Guide
+# Cloud Backend Setup, Secrets (`.env` / Secure Storage) & Firestore Rules
 
 ---
 
 ## 1. Environment Variables & Encrypted Storage
 
 ### `.env` (Non-committed Config & API Keys)
-All Firebase API keys, App IDs, Sender IDs, storage buckets, and Data Connect / emulator settings are stored in **`.env`** (gitignored) and accessed via [`EnvConfig`](../lib/core/config/env_config.dart) (`flutter_dotenv`).
+All cloud API keys, App IDs, Sender IDs, storage buckets, and emulator settings live in **`.env`** (gitignored) and are accessed via [`EnvConfig`](../lib/core/config/env_config.dart) (`flutter_dotenv`).
 
 - Template: [`.env.example`](../.env.example) (tracked in Git)
 - Local file: `.env` (gitignored — copy `.env.example` to `.env` on a fresh clone)
@@ -13,52 +13,36 @@ All Firebase API keys, App IDs, Sender IDs, storage buckets, and Data Connect / 
 - Platform native config files (`android/app/google-services.json`, `ios/Runner/GoogleService-Info.plist`) are also gitignored.
 
 ### Encrypted Runtime Secrets (`flutter_secure_storage`)
-Sensitive runtime tokens and credentials (such as Firebase Auth ID tokens, UID/email session metadata, and any future private API secrets) are stored in hardware-backed encrypted storage via [`SecureStorageService`](../lib/core/security/secure_storage_service.dart):
+Sensitive runtime tokens and credentials (auth ID tokens, session UID/email metadata) are stored in hardware-backed encrypted storage via [`SecureStorageService`](../lib/core/security/secure_storage_service.dart):
 - **Android**: Android KeyStore (`RSA/ECB/OAEPWithSHA-256AndMGF1Padding` + `AES/GCM/NoPadding`)
 - **iOS**: Keychain (`KeychainAccessibility.first_unlock_this_device`)
-- Registered permanently via GetX DI in [`lib/core/di/app_bindings.dart`](../lib/core/di/app_bindings.dart) and synced automatically on Firebase Auth sign-in, token refresh, and sign-out.
+- Cleared automatically on Sign Out.
 
 ---
 
-## 2. Firebase Data Connect (PostgreSQL + GraphQL) Architecture
+## 2. Cloud Authentication & Firestore Data Model
 
-```text
-dataconnect/
-├── dataconnect.yaml           # Service & Cloud SQL config
-├── seed_data.gql              # Local emulator demo seed mutation
-├── schema/
-│   └── schema.gql             # User, Transaction, IncomeConversion tables + enums + indexes
-└── connector/
-    ├── connector.yaml         # dartSdk generator -> lib/dataconnect_generated
-    ├── queries.gql            # Auth-scoped queries + @refresh real-time directives
-    └── mutations.gql          # Auth-scoped mutations + @transaction/@check guards
-```
+- **Project**: `your-firebase-project-id`
+- **Authentication**: Email/Password sign-in (`FirebaseAuth`). Sessions persist securely across app restarts until the user explicitly signs out. Anonymous sign-in is disabled and blocked by `firestore.rules`.
+- **Cloud Firestore** (Free Spark plan compatible, offline disk persistence enabled):
+  - `users/{userId}` — Private user profile & preferences (`displayName`, `email`, `defaultDailyRate`, `displayCurrency`, `createdAt`, `updatedAt`).
+  - `users/{userId}/transactions/{txId}` — Private per-user dual-currency transactions and embedded `conversions` array.
+- **Hardened Security Rules**: [`firestore.rules`](../firestore.rules) enforces non-anonymous authentication, owner-only reads/writes (`request.auth.uid == userId`), strict field allowlists, immutable `createdAt`, and USD-income-only conversions.
 
 ---
 
-## 3. Running Locally & Deploying to Production
+## 3. One-Time Console Setup & Rules Deployment
 
-### Local Development (Free Emulator — No Blaze Plan Required)
-```powershell
-cd D:\Projects\Learning\ExpenseTracker
-npx -y firebase-tools@latest emulators:start --only auth,dataconnect
-```
-Then run Flutter in a second terminal (or set `USE_FIREBASE_EMULATOR=true` in `.env`):
-```powershell
-flutter run --dart-define=USE_FIREBASE_EMULATOR=true
-```
+1. **Enable Email/Password Authentication** in the Firebase Console for project `your-firebase-project-id`:
+   - Open **Authentication → Sign-in method → Email/Password → Enable → Save**.
+2. **Deploy `firestore.rules`** from your normal PowerShell:
+   ```powershell
+   cd D:\Projects\Learning\ExpenseTracker
+   npx -y firebase-tools@latest deploy --only firestore:rules
+   ```
+3. **Run on Android / iOS**:
+   ```powershell
+   flutter run --release
+   ```
 
-### Regenerating the Dart SDK After Editing `.gql` Files
-```powershell
-npx -y firebase-tools@latest dataconnect:sdk:generate
-```
-
-### Deploying to Cloud SQL (Production)
-1. Enable **Firebase Authentication** (Anonymous + Email/Password providers) in the Firebase Console.
-2. Ensure the project is on the **Blaze** plan (required by Cloud SQL for Data Connect).
-3. Deploy Data Connect from your normal PowerShell:
-```powershell
-cd D:\Projects\Learning\ExpenseTracker
-npx -y firebase-tools@latest dataconnect:sql:diff
-npx -y firebase-tools@latest deploy --only dataconnect
-```
+> Note: On desktop platforms without cloud config (or with `--dart-define=USE_LOCAL_MEMORY=true`), the app automatically uses per-user isolated local storage (`LocalUserTransactionDataSource`) so registration, login, persistent sessions, and multi-user testing work offline too.
