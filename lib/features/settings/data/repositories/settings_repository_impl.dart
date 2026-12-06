@@ -9,7 +9,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
   final LocalSettingsDataSource _localDataSource;
 
   @override
-  AppSettings loadSettings() => _localDataSource.load();
+  AppSettings loadSettings({String? uid}) => _localDataSource.load(uid: uid);
 
   @override
   Future<void> saveLocale(Locale locale) =>
@@ -20,10 +20,13 @@ class SettingsRepositoryImpl implements SettingsRepository {
       _localDataSource.saveThemeMode(mode);
 
   @override
-  Future<void> saveBalanceCurrency(CurrencyCode currency) =>
-      _localDataSource.saveBalanceCurrency(currency);
+  Future<void> saveBalanceCurrency(
+    CurrencyCode currency, {
+    String? uid,
+  }) =>
+      _localDataSource.saveBalanceCurrency(currency, uid: uid);
 
   @override
-  Future<void> saveDailyRate(double rate) =>
-      _localDataSource.saveDailyRate(rate);
+  Future<void> saveDailyRate(double rate, {String? uid}) =>
+      _localDataSource.saveDailyRate(rate, uid: uid);
 }

@@ -25,3 +25,9 @@ final class AuthException extends AppException {
   const AuthException(super.message, {this.code});
   final String? code;
 }
+
+final class SessionMismatchException extends AppException {
+  const SessionMismatchException([
+    super.message = 'Active account session changed. Operation aborted safely.',
+  ]);
+}

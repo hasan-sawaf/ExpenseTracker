@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Encrypted key-value storage backed by Android KeyStore (AES-GCM / RSA-OAEP)
@@ -21,6 +25,35 @@ class SecureStorageService {
   static const String keyAuthIdToken = 'secure_auth_id_token';
   static const String keyAuthEmail = 'secure_auth_email';
   static const String keyPrivateApiSecret = 'secure_private_api_secret';
+  static const String _hiveKeyPrefix = 'secure_hive_aes256_';
+
+  /// Returns the deterministic 32-byte AES-256 encryption key scoped exclusively
+  /// to [uidHash], generating and storing one securely on first access.
+  Future<Uint8List> getOrCreateHiveKey(String uidHash) async {
+    final storageKey = '$_hiveKeyPrefix$uidHash';
+    final existing = await _storage.read(key: storageKey);
+    if (existing != null && existing.isNotEmpty) {
+      try {
+        final decoded = base64Url.decode(existing);
+        if (decoded.length == 32) {
+          return Uint8List.fromList(decoded);
+        }
+      } catch (_) {
+        // Fall through and regenerate key if stored value is malformed.
+      }
+    }
+
+    final rng = Random.secure();
+    final bytes = Uint8List.fromList(
+      List<int>.generate(32, (_) => rng.nextInt(256)),
+    );
+    await _storage.write(key: storageKey, value: base64UrlEncode(bytes));
+    return bytes;
+  }
+
+  /// Permanently removes the AES-256 Hive key for [uidHash] when wiping cache.
+  Future<void> deleteHiveKey(String uidHash) =>
+      _storage.delete(key: '$_hiveKeyPrefix$uidHash');
 
   Future<void> writeSecret(String key, String value) async {
     await _storage.write(key: key, value: value);

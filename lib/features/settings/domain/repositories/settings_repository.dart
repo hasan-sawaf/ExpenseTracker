@@ -3,9 +3,12 @@ import 'package:expense_tracker/features/transactions/domain/entities/transactio
 import 'package:material_ui/material_ui.dart';
 
 abstract interface class SettingsRepository {
-  AppSettings loadSettings();
+  /// Loads device-scoped settings (`locale`, `themeMode`) combined with
+  /// account-scoped defaults (or active user's Hive preferences if open).
+  AppSettings loadSettings({String? uid});
+
   Future<void> saveLocale(Locale locale);
   Future<void> saveThemeMode(ThemeMode mode);
-  Future<void> saveBalanceCurrency(CurrencyCode currency);
-  Future<void> saveDailyRate(double rate);
+  Future<void> saveBalanceCurrency(CurrencyCode currency, {String? uid});
+  Future<void> saveDailyRate(double rate, {String? uid});
 }

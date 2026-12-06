@@ -7,6 +7,7 @@ import 'package:expense_tracker/firebase_options.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 const bool _forceLocalMemory = bool.fromEnvironment('USE_LOCAL_MEMORY');
@@ -16,6 +17,9 @@ Future<void> main() async {
 
   // 1. Load environment configuration (API keys, project IDs, emulator settings) from `.env`
   await EnvConfig.load();
+
+  // 2. Initialize Hive CE local storage (per-account AES-256 encrypted boxes)
+  await Hive.initFlutter('expense_tracker_hive');
 
   final secureStorage = SecureStorageService();
   var useCloudBackend = false;
@@ -31,9 +35,10 @@ Future<void> main() async {
         options: DefaultFirebaseOptions.currentPlatform,
       );
 
-      // Enable offline disk persistence so signed-in users enjoy instant local reads & offline writes.
+      // Disable Firestore's device-global persistence cache so strict per-account
+      // encrypted Hive boxes + our outbox sync engine are the single offline source of truth.
       FirebaseFirestore.instance.settings = const Settings(
-        persistenceEnabled: true,
+        persistenceEnabled: false,
       );
 
       if (EnvConfig.useFirebaseEmulator) {

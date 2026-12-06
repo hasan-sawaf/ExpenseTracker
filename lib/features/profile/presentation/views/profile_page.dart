@@ -1,4 +1,5 @@
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
+import 'package:expense_tracker/core/sync/offline_sync_engine.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
@@ -19,10 +20,15 @@ class ProfilePage extends StatelessWidget {
 
   Future<void> _confirmSignOut(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
+    final pendingCount = Get.find<OfflineSyncEngine>().pendingCount.value;
+    final message = pendingCount > 0
+        ? '${l10n.authSignOutConfirmMessage}\n\n${l10n.authSignOutPendingNote(pendingCount)}'
+        : l10n.authSignOutConfirmMessage;
+
     final confirmed = await GlassConfirmDialog.show(
       context,
       title: l10n.authSignOutConfirmTitle,
-      message: l10n.authSignOutConfirmMessage,
+      message: message,
       confirmLabel: l10n.authSignOutBtn,
       icon: LucideIcons.logOut,
       isDestructive: true,
@@ -39,6 +45,7 @@ class ProfilePage extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final auth = Get.find<AuthController>();
     final settingsCtrl = Get.find<AppSettingsController>();
+    final syncEngine = Get.find<OfflineSyncEngine>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isRtl = Directionality.of(context) == TextDirection.rtl;
 
@@ -50,12 +57,35 @@ class ProfilePage extends StatelessWidget {
           final settings = settingsCtrl.settings.value;
           final isOnline = settingsCtrl.isOnline.value;
           final isCloud = user?.isCloudAccount ?? false;
-          final statusColor = isCloud
-              ? (isOnline ? tokens.income : tokens.danger)
-              : tokens.primary;
-          final statusText = isCloud
-              ? (isOnline ? l10n.authSyncActive : l10n.apiOffline)
-              : l10n.authLocalPrivateMode;
+          final syncStatus = syncEngine.status.value;
+          final pending = syncEngine.pendingCount.value;
+
+          final Color statusColor;
+          final String statusText;
+          if (!isCloud || !syncEngine.isCloudSyncEnabled) {
+            statusColor = tokens.primary;
+            statusText = l10n.authLocalPrivateMode;
+          } else if (!isOnline || syncStatus == SyncStatus.offline) {
+            statusColor = tokens.danger;
+            statusText = pending > 0
+                ? l10n.syncStatusOfflinePending(pending)
+                : l10n.syncStatusOffline;
+          } else if (syncStatus == SyncStatus.syncing) {
+            statusColor = tokens.primary;
+            statusText = l10n.syncStatusSyncing;
+          } else if (pending > 0 || syncStatus == SyncStatus.error) {
+            statusColor = tokens.primary;
+            statusText = l10n.syncStatusPending(pending);
+          } else {
+            statusColor = tokens.income;
+            statusText = l10n.syncStatusSynced;
+          }
+
+          final showSyncNow = isCloud &&
+              syncEngine.isCloudSyncEnabled &&
+              isOnline &&
+              syncStatus != SyncStatus.syncing &&
+              (pending > 0 || syncStatus == SyncStatus.error);
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 112),
@@ -123,39 +153,99 @@ class ProfilePage extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: statusColor.withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(
-                                    GlassThemeTokens.pillRadius,
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          statusColor.withValues(alpha: 0.14),
+                                      borderRadius: BorderRadius.circular(
+                                        GlassThemeTokens.pillRadius,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (syncStatus == SyncStatus.syncing)
+                                          SizedBox(
+                                            width: 10,
+                                            height: 10,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 1.8,
+                                              color: statusColor,
+                                            ),
+                                          )
+                                        else
+                                          Container(
+                                            width: 7,
+                                            height: 7,
+                                            decoration: BoxDecoration(
+                                              color: statusColor,
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          statusText,
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: statusColor,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(
-                                      width: 7,
-                                      height: 7,
-                                      decoration: BoxDecoration(
-                                        color: statusColor,
-                                        shape: BoxShape.circle,
+                                  if (showSyncNow)
+                                    InkWell(
+                                      onTap: () => syncEngine.syncNow(),
+                                      borderRadius: BorderRadius.circular(
+                                        GlassThemeTokens.pillRadius,
+                                      ),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: tokens.primarySoft,
+                                          borderRadius: BorderRadius.circular(
+                                            GlassThemeTokens.pillRadius,
+                                          ),
+                                          border: Border.all(
+                                            color: tokens.primary
+                                                .withValues(alpha: 0.3),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              LucideIcons.refreshCw,
+                                              size: 11,
+                                              color: tokens.primary,
+                                            ),
+                                            const SizedBox(width: 5),
+                                            Text(
+                                              l10n.syncNowBtn,
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: tokens.primary,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      statusText,
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: statusColor,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                                ],
                               ),
                             ],
                           ),

@@ -76,6 +76,25 @@ class TransactionFormController extends GetxController {
     errorMessage.value = null;
   }
 
+  /// Wipes any in-progress draft or editing state on sign-out / account switch
+  /// so one user's typed values never appear for another user.
+  void resetForAccountChange() {
+    editingId.value = null;
+    type.value = TransactionType.expense;
+    title.value = '';
+    amount.value = 0;
+    currency.value = CurrencyCode.usd;
+    category.value = TransactionCategory.salary;
+    date.value = DateTime.now().toUtc();
+    notes.value = '';
+    initialConvertEnabled.value = false;
+    initialConvertUsd.value = 0;
+    initialConvertRate.value = 0;
+    isSubmitting.value = false;
+    errorMessage.value = null;
+    formResetNonce.value++;
+  }
+
   void loadForEdit(TransactionEntity tx) {
     editingId.value = tx.id;
     type.value = tx.type;

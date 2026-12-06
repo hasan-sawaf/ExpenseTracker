@@ -1,279 +1,1164 @@
 {
   "@@locale": "ar",
   "appTitle": "متتبع المال والمصاريف",
+  "@appTitle": {
+    "description": "App Title: ExpenseTracker"
+  },
   "appSubtitle": "تتبّع الدخل، المصاريف الحقيقية، وتحويل الدولار إلى الليرة السورية",
+  "@appSubtitle": {
+    "description": "App Subtitle: Income, real spending, and USD ⇄ SYP exchange tracking"
+  },
   "navOverview": "الملخص والرسوم",
+  "@navOverview": {
+    "description": "Nav Overview: Overview & Charts"
+  },
   "navAdd": "إضافة عملية",
+  "@navAdd": {
+    "description": "Nav Add: Add Entry"
+  },
   "navTransactions": "السجل والفلاتر",
-
+  "@navTransactions": {
+    "description": "Nav Transactions: Transactions"
+  },
   "todayRateLabel": "سعر الصرف اليومي",
+  "@todayRateLabel": {
+    "description": "Today Rate Label: Today’s Rate"
+  },
   "rateUnitPrefix": "1 دولار =",
+  "@rateUnitPrefix": {
+    "description": "Rate Unit Prefix: 1 $ ="
+  },
   "rateUnitSuffix": "ل.س",
+  "@rateUnitSuffix": {
+    "description": "Rate Unit Suffix: SYP"
+  },
   "displayModeLabel": "العرض",
+  "@displayModeLabel": {
+    "description": "Display Mode Label: View"
+  },
   "viewBoth": "دولار + ليرة",
+  "@viewBoth": {
+    "description": "View Both: USD + SYP"
+  },
   "viewUSD": "دولار ($)",
+  "@viewUSD": {
+    "description": "View USD: USD ($)"
+  },
   "viewSYP": "ليرة (ل.س)",
+  "@viewSYP": {
+    "description": "View SYP: SYP (ل.س)"
+  },
   "toggleThemeAria": "تبديل الوضع الليلي أو النهاري",
+  "@toggleThemeAria": {
+    "description": "Toggle Theme Aria: Toggle dark or light theme"
+  },
   "toggleLangAria": "التبديل بين العربية والإنجليزية",
+  "@toggleLangAria": {
+    "description": "Toggle Lang Aria: Switch language between English and Arabic"
+  },
   "increaseRateAria": "زيادة سعر الصرف بمقدار 500",
+  "@increaseRateAria": {
+    "description": "Increase Rate Aria: Increase exchange rate by 500"
+  },
   "decreaseRateAria": "إنقاص سعر الصرف بمقدار 500",
+  "@decreaseRateAria": {
+    "description": "Decrease Rate Aria: Decrease exchange rate by 500"
+  },
   "usdBtn": "دولار ($)",
+  "@usdBtn": {
+    "description": "Usd Btn: USD ($)"
+  },
   "sypBtn": "ليرة (ل.س)",
+  "@sypBtn": {
+    "description": "Syp Btn: SYP"
+  },
   "apiChecking": "جارٍ التحقق...",
+  "@apiChecking": {
+    "description": "Api Checking: Checking..."
+  },
   "apiOnline": "متصل",
+  "@apiOnline": {
+    "description": "Api Online: Connected"
+  },
   "apiOffline": "غير متصل",
-
+  "@apiOffline": {
+    "description": "Api Offline: Offline"
+  },
   "monthlyOverview": "الملخص الشهري",
+  "@monthlyOverview": {
+    "description": "Monthly Overview: Monthly Overview"
+  },
   "prevMonth": "الشهر السابق",
+  "@prevMonth": {
+    "description": "Prev Month: Previous month"
+  },
   "nextMonth": "الشهر التالي",
+  "@nextMonth": {
+    "description": "Next Month: Next month"
+  },
   "currentMonthBtn": "هذا الشهر",
+  "@currentMonthBtn": {
+    "description": "Current Month Btn: This Month"
+  },
   "quickAddExpense": "مصروف",
+  "@quickAddExpense": {
+    "description": "Quick Add Expense: Expense"
+  },
   "quickAddIncome": "دخل",
+  "@quickAddIncome": {
+    "description": "Quick Add Income: Income"
+  },
   "totalIncome": "إجمالي الدخل",
+  "@totalIncome": {
+    "description": "Total Income: Total Income"
+  },
   "totalSpent": "إجمالي المصاريف",
+  "@totalSpent": {
+    "description": "Total Spent: Total Spent"
+  },
   "netBalance": "الصافي المتبقي",
+  "@netBalance": {
+    "description": "Net Balance: Net Balance"
+  },
   "walletsLabel": "الرصيد الفعلي باليد",
+  "@walletsLabel": {
+    "description": "Wallets Label: Cash Wallets"
+  },
   "usdWalletLabel": "كاش دولار:",
+  "@usdWalletLabel": {
+    "description": "Usd Wallet Label: USD Cash:"
+  },
   "sypWalletLabel": "كاش ليرة:",
+  "@sypWalletLabel": {
+    "description": "Syp Wallet Label: SYP Cash:"
+  },
   "incomeVsSpentHint": "تم صرف {pct}% من الدخل",
+  "@incomeVsSpentHint": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    },
+    "description": "Income Vs Spent Hint: Spent {pct}% of income"
+  },
   "noIncomeRecorded": "لا يوجد دخل مسجّل هذا الشهر",
-
+  "@noIncomeRecorded": {
+    "description": "No Income Recorded: No income recorded this month"
+  },
   "cashFlowTitle": "تدفق الأموال",
+  "@cashFlowTitle": {
+    "description": "Cash Flow Title: Cash Flow"
+  },
   "flowDaily": "يومي (هذا الشهر)",
+  "@flowDaily": {
+    "description": "Flow Daily: Daily (This Month)"
+  },
   "flowMonthly": "آخر 6 أشهر",
+  "@flowMonthly": {
+    "description": "Flow Monthly: 6-Month Trend"
+  },
   "flowIncomeLegend": "الدخل",
+  "@flowIncomeLegend": {
+    "description": "Flow Income Legend: Income"
+  },
   "flowSpentLegend": "المصاريف",
+  "@flowSpentLegend": {
+    "description": "Flow Spent Legend: Spent"
+  },
   "flowNetLabel": "الصافي",
+  "@flowNetLabel": {
+    "description": "Flow Net Label: Net"
+  },
   "noChartData": "لا توجد عمليات في هذه الفترة بعد.",
-
+  "@noChartData": {
+    "description": "No Chart Data: No transactions in this period yet."
+  },
   "categoryFlowTitle": "توزيع الفئات",
+  "@categoryFlowTitle": {
+    "description": "Category Flow Title: Category Flow"
+  },
   "breakdownExpenses": "المصاريف",
+  "@breakdownExpenses": {
+    "description": "Breakdown Expenses: Expenses"
+  },
   "breakdownIncome": "الدخل",
+  "@breakdownIncome": {
+    "description": "Breakdown Income: Income"
+  },
   "noBreakdownData": "لا توجد بيانات مسجلة لهذا الشهر.",
-
+  "@noBreakdownData": {
+    "description": "No Breakdown Data: No matching records for this month."
+  },
   "usdConversionsTitle": "تصريف الدخل من الدولار إلى الليرة",
+  "@usdConversionsTitle": {
+    "description": "Usd Conversions Title: USD Income Exchanges (USD → SYP)"
+  },
   "noUsdIncomes": "لا يوجد دخل بالدولار مسجّل هذا الشهر.",
+  "@noUsdIncomes": {
+    "description": "No Usd Incomes: No USD income entries for this month."
+  },
   "convertedSummary": "تم تصريف {converted} من {total} ← {syp}",
+  "@convertedSummary": {
+    "placeholders": {
+      "converted": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "syp": {
+        "type": "String"
+      }
+    },
+    "description": "Converted Summary: Exchanged {converted} / {total} → {syp}"
+  },
   "remainingUsdLabel": "المتبقي بالدولار: {remaining}",
+  "@remainingUsdLabel": {
+    "placeholders": {
+      "remaining": {
+        "type": "String"
+      }
+    },
+    "description": "Remaining Usd Label: Remaining in USD: {remaining}"
+  },
   "convertActionBtn": "تصريف $ ← ل.س",
+  "@convertActionBtn": {
+    "description": "Convert Action Btn: Exchange $ → SYP"
+  },
   "convertModalTitle": "تصريف دخل الدولار إلى الليرة السورية",
+  "@convertModalTitle": {
+    "description": "Convert Modal Title: Exchange USD Income to SYP"
+  },
   "convertAvailableLabel": "المتبقي بالدولار:",
+  "@convertAvailableLabel": {
+    "description": "Convert Available Label: Available in USD:"
+  },
   "convertUsdAmountLabel": "المبلغ المصرّف ($)",
+  "@convertUsdAmountLabel": {
+    "description": "Convert Usd Amount Label: Exchanged USD ($)"
+  },
   "convertRateLabel": "سعر التصريف (1$ = ل.س)",
+  "@convertRateLabel": {
+    "description": "Convert Rate Label: Exchange Rate (1$ = SYP)"
+  },
   "convertDateLabel": "تاريخ التصريف",
+  "@convertDateLabel": {
+    "description": "Convert Date Label: Exchange Date"
+  },
   "convertNotesLabel": "ملاحظة (اختياري)",
+  "@convertNotesLabel": {
+    "description": "Convert Notes Label: Note (optional)"
+  },
   "convertNotesPlaceholder": "مثال: صراف، تحويل جزء من الراتب",
+  "@convertNotesPlaceholder": {
+    "description": "Convert Notes Placeholder: e.g. Exchange office"
+  },
   "convertReceivePreview": "المبلغ المستلم: {syp}",
+  "@convertReceivePreview": {
+    "placeholders": {
+      "syp": {
+        "type": "String"
+      }
+    },
+    "description": "Convert Receive Preview: You receive: {syp}"
+  },
   "convertSubmitBtn": "تسجيل التصريف",
+  "@convertSubmitBtn": {
+    "description": "Convert Submit Btn: Record Exchange"
+  },
   "convertHistoryLabel": "عمليات التصريف المسجلة",
+  "@convertHistoryLabel": {
+    "description": "Convert History Label: Recorded Exchanges"
+  },
   "convertAllBtn": "تصريف كامل المتبقي",
+  "@convertAllBtn": {
+    "description": "Convert All Btn: All Remaining"
+  },
   "removeConversionAria": "حذف عملية التصريف",
+  "@removeConversionAria": {
+    "description": "Remove Conversion Aria: Remove exchange"
+  },
   "toastConverted": "تم تسجيل تصريف الدولار بنجاح",
+  "@toastConverted": {
+    "description": "Toast Converted: USD → SYP exchange recorded"
+  },
   "toastConversionDeleted": "تم حذف عملية التصريف",
-
+  "@toastConversionDeleted": {
+    "description": "Toast Conversion Deleted: Exchange removed"
+  },
   "addTransaction": "إضافة عملية جديدة",
+  "@addTransaction": {
+    "description": "Add Transaction: Add Transaction"
+  },
   "addPageSubtitle": "سجّل مصروفاً يومياً أو دخلاً جديداً بالدولار أو الليرة السورية",
+  "@addPageSubtitle": {
+    "description": "Add Page Subtitle: Record a daily expense or new income in USD or SYP"
+  },
   "recentAdditionsTitle": "آخر العمليات المضافة",
+  "@recentAdditionsTitle": {
+    "description": "Recent Additions Title: Recent Entries"
+  },
   "viewAllTransactionsBtn": "عرض الكل",
+  "@viewAllTransactionsBtn": {
+    "description": "View All Transactions Btn: View all"
+  },
   "todayBtn": "اليوم",
+  "@todayBtn": {
+    "description": "Today Btn: Today"
+  },
   "yesterdayBtn": "أمس",
+  "@yesterdayBtn": {
+    "description": "Yesterday Btn: Yesterday"
+  },
   "typeExpense": "مصروف",
+  "@typeExpense": {
+    "description": "Type Expense: Expense"
+  },
   "typeIncome": "دخل",
+  "@typeIncome": {
+    "description": "Type Income: Income"
+  },
   "titleLabel": "العنوان",
+  "@titleLabel": {
+    "description": "Title Label: Title"
+  },
   "titlePlaceholderExpense": "مثال: غداء، مواصلات، فاتورة نت",
+  "@titlePlaceholderExpense": {
+    "description": "Title Placeholder Expense: e.g. Groceries, Taxi, Internet"
+  },
   "titlePlaceholderIncome": "مثال: راتب شهري، عمل حر",
+  "@titlePlaceholderIncome": {
+    "description": "Title Placeholder Income: e.g. Monthly Salary, Freelance Project"
+  },
   "amountLabel": "المبلغ",
+  "@amountLabel": {
+    "description": "Amount Label: Amount"
+  },
   "currencyLabel": "العملة",
+  "@currencyLabel": {
+    "description": "Currency Label: Currency"
+  },
   "exchangeRateLabel": "سعر الصرف الحالي (1 دولار = ل.س)",
+  "@exchangeRateLabel": {
+    "description": "Exchange Rate Label: Current Rate (1$ = SYP)"
+  },
   "equivalentPrefix": "يعادل:",
+  "@equivalentPrefix": {
+    "description": "Equivalent Prefix: Equivalent:"
+  },
   "categoryLabel": "الفئة",
+  "@categoryLabel": {
+    "description": "Category Label: Category"
+  },
   "dateLabel": "التاريخ",
+  "@dateLabel": {
+    "description": "Date Label: Date"
+  },
   "notesLabel": "ملاحظات",
+  "@notesLabel": {
+    "description": "Notes Label: Notes"
+  },
   "optionalTag": "(اختياري)",
+  "@optionalTag": {
+    "description": "Optional Tag: (optional)"
+  },
   "notesPlaceholder": "أضف أي تفاصيل إضافية...",
+  "@notesPlaceholder": {
+    "description": "Notes Placeholder: Add any details..."
+  },
   "saveExpenseBtn": "إضافة مصروف",
+  "@saveExpenseBtn": {
+    "description": "Save Expense Btn: Add Expense"
+  },
   "saveIncomeBtn": "إضافة دخل",
-
+  "@saveIncomeBtn": {
+    "description": "Save Income Btn: Add Income"
+  },
   "initialConvertToggle": "هل صرّفت جزءاً من هذا الدخل إلى الليرة السورية؟",
+  "@initialConvertToggle": {
+    "description": "Initial Convert Toggle: Did you exchange part of this USD income to SYP?"
+  },
   "initialConvertAmountLabel": "المبلغ المصرّف ($)",
+  "@initialConvertAmountLabel": {
+    "description": "Initial Convert Amount Label: Exchanged USD ($)"
+  },
   "initialConvertRateLabel": "سعر التصريف (1$ = ل.س)",
+  "@initialConvertRateLabel": {
+    "description": "Initial Convert Rate Label: Exchange Rate (1$ = SYP)"
+  },
   "initialConvertSummary": "بيدك الآن: {rem} + {syp} (تم تصريف {usd})",
+  "@initialConvertSummary": {
+    "placeholders": {
+      "usd": {
+        "type": "String"
+      },
+      "syp": {
+        "type": "String"
+      },
+      "rem": {
+        "type": "String"
+      }
+    },
+    "description": "Initial Convert Summary: In hand: {rem} USD + {syp} (exchanged {usd})"
+  },
   "useAppRateChip": "سعر التطبيق ({rate})",
-
+  "@useAppRateChip": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    },
+    "description": "Use App Rate Chip: Use app rate ({rate})"
+  },
   "historyHeading": "سجل العمليات",
+  "@historyHeading": {
+    "description": "History Heading: Transactions"
+  },
   "searchPlaceholder": "ابحث بالعنوان أو الملاحظات...",
+  "@searchPlaceholder": {
+    "description": "Search Placeholder: Search title or notes..."
+  },
   "searchAria": "البحث في العمليات",
+  "@searchAria": {
+    "description": "Search Aria: Search transactions"
+  },
   "filtersBtn": "تصفية",
+  "@filtersBtn": {
+    "description": "Filters Btn: Filters"
+  },
   "filterAll": "الكل",
+  "@filterAll": {
+    "description": "Filter All: All"
+  },
   "filterExpenses": "المصاريف",
+  "@filterExpenses": {
+    "description": "Filter Expenses: Expenses"
+  },
   "filterIncome": "الدخل",
+  "@filterIncome": {
+    "description": "Filter Income: Income"
+  },
   "presetAll": "كل الأوقات",
+  "@presetAll": {
+    "description": "Preset All: All Time"
+  },
   "presetToday": "اليوم",
+  "@presetToday": {
+    "description": "Preset Today: Today"
+  },
   "presetWeek": "هذا الأسبوع",
+  "@presetWeek": {
+    "description": "Preset Week: This Week"
+  },
   "presetMonth": "هذا الشهر",
+  "@presetMonth": {
+    "description": "Preset Month: This Month"
+  },
   "allCategories": "كل الفئات",
+  "@allCategories": {
+    "description": "All Categories: All Categories"
+  },
   "multiCategoriesCount": "{count} فئات",
+  "@multiCategoriesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Multi Categories Count: {count} categories"
+  },
   "allCurrencies": "كل العملات",
+  "@allCurrencies": {
+    "description": "All Currencies: All Currencies"
+  },
   "fromDate": "من تاريخ",
+  "@fromDate": {
+    "description": "From Date: From"
+  },
   "toDate": "إلى تاريخ",
+  "@toDate": {
+    "description": "To Date: To"
+  },
   "minUsd": "أقل مبلغ $",
+  "@minUsd": {
+    "description": "Min Usd: Min $"
+  },
   "maxUsd": "أعلى مبلغ $",
+  "@maxUsd": {
+    "description": "Max Usd: Max $"
+  },
   "sortLabel": "الترتيب",
+  "@sortLabel": {
+    "description": "Sort Label: Sort"
+  },
   "sortNewest": "الأحدث أولاً",
+  "@sortNewest": {
+    "description": "Sort Newest: Newest First"
+  },
   "sortOldest": "الأقدم أولاً",
+  "@sortOldest": {
+    "description": "Sort Oldest: Oldest First"
+  },
   "sortHighest": "الأعلى مبلغاً ($)",
+  "@sortHighest": {
+    "description": "Sort Highest: Highest Amount ($)"
+  },
   "sortLowest": "الأقل مبلغاً ($)",
+  "@sortLowest": {
+    "description": "Sort Lowest: Lowest Amount ($)"
+  },
   "resetFilters": "إعادة ضبط",
+  "@resetFilters": {
+    "description": "Reset Filters: Reset"
+  },
   "filteredIncome": "الدخل:",
+  "@filteredIncome": {
+    "description": "Filtered Income: Income:"
+  },
   "filteredSpent": "المصروف:",
+  "@filteredSpent": {
+    "description": "Filtered Spent: Spent:"
+  },
   "filteredNet": "الصافي:",
+  "@filteredNet": {
+    "description": "Filtered Net: Net:"
+  },
   "loadingText": "جارٍ تحميل العمليات...",
+  "@loadingText": {
+    "description": "Loading Text: Loading transactions..."
+  },
   "emptyExpenses": "لا توجد عمليات مطابقة للفلاتر الحالية.",
-
+  "@emptyExpenses": {
+    "description": "Empty Expenses: No transactions match your filters. Try adjusting filters or add one."
+  },
   "editTransaction": "تعديل العملية",
+  "@editTransaction": {
+    "description": "Edit Transaction: Edit Transaction"
+  },
   "closeModal": "إغلاق",
+  "@closeModal": {
+    "description": "Close Modal: Close"
+  },
   "cancel": "إلغاء",
+  "@cancel": {
+    "description": "Cancel: Cancel"
+  },
   "saveChanges": "حفظ التعديلات",
+  "@saveChanges": {
+    "description": "Save Changes: Save Changes"
+  },
   "editBtn": "تعديل",
+  "@editBtn": {
+    "description": "Edit Btn: Edit"
+  },
   "deleteBtn": "حذف",
+  "@deleteBtn": {
+    "description": "Delete Btn: Delete"
+  },
   "confirmDelete": "هل أنت متأكد من حذف هذه العملية؟",
+  "@confirmDelete": {
+    "description": "Confirm Delete: Are you sure you want to delete this transaction?"
+  },
   "confirmDeleteConversion": "هل تريد حذف سجل التصريف هذا؟",
+  "@confirmDeleteConversion": {
+    "description": "Confirm Delete Conversion: Remove this conversion record?"
+  },
   "rateTag": "1 دولار = {rate} ل.س",
-
+  "@rateTag": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    },
+    "description": "Rate Tag: 1$ = {rate} SYP"
+  },
   "toastAdded": "تمت إضافة العملية بنجاح",
+  "@toastAdded": {
+    "description": "Toast Added: Transaction added successfully"
+  },
   "toastUpdated": "تم تحديث العملية بنجاح",
+  "@toastUpdated": {
+    "description": "Toast Updated: Transaction updated successfully"
+  },
   "toastDeleted": "تم حذف العملية",
+  "@toastDeleted": {
+    "description": "Toast Deleted: Transaction deleted"
+  },
   "toastRateUpdated": "تم تحديث سعر الصرف",
+  "@toastRateUpdated": {
+    "description": "Toast Rate Updated: Exchange rate updated"
+  },
   "validationClientAmount": "يرجى إدخال مبلغ أكبر من 0",
+  "@validationClientAmount": {
+    "description": "Validation Client Amount: Please enter an amount greater than 0"
+  },
   "validationClientTitle": "يرجى إدخال العنوان",
+  "@validationClientTitle": {
+    "description": "Validation Client Title: Please enter a title"
+  },
   "validationClientRate": "سعر الصرف يجب أن يكون أكبر من 0",
-
+  "@validationClientRate": {
+    "description": "Validation Client Rate: Exchange rate must be greater than 0"
+  },
   "catFood": "طعام وشراب",
+  "@catFood": {
+    "description": "Cat Food: Food"
+  },
   "catTransport": "مواصلات",
+  "@catTransport": {
+    "description": "Cat Transport: Transport"
+  },
   "catUtilities": "فواتير وخدمات",
+  "@catUtilities": {
+    "description": "Cat Utilities: Utilities"
+  },
   "catEntertainment": "ترفيه",
+  "@catEntertainment": {
+    "description": "Cat Entertainment: Entertainment"
+  },
   "catShopping": "تسوق",
+  "@catShopping": {
+    "description": "Cat Shopping: Shopping"
+  },
   "catHealth": "صحة",
+  "@catHealth": {
+    "description": "Cat Health: Health"
+  },
   "catEducation": "تعليم",
+  "@catEducation": {
+    "description": "Cat Education: Education"
+  },
   "catSalary": "راتب",
+  "@catSalary": {
+    "description": "Cat Salary: Salary"
+  },
   "catFreelance": "عمل حر",
+  "@catFreelance": {
+    "description": "Cat Freelance: Freelance"
+  },
   "catBusiness": "أرباح عمل",
+  "@catBusiness": {
+    "description": "Cat Business: Business"
+  },
   "catGift": "هدية",
+  "@catGift": {
+    "description": "Cat Gift: Gift"
+  },
   "catInvestment": "استثمار",
+  "@catInvestment": {
+    "description": "Cat Investment: Investment"
+  },
   "catOther": "أخرى",
+  "@catOther": {
+    "description": "Cat Other: Other"
+  },
   "sypSymbol": "ل.س",
-
+  "@sypSymbol": {
+    "description": "Syp Symbol: SYP"
+  },
   "onboardingSkip": "تخطي",
+  "@onboardingSkip": {
+    "description": "Onboarding Skip: Skip"
+  },
   "onboardingNext": "التالي",
+  "@onboardingNext": {
+    "description": "Onboarding Next: Next"
+  },
   "onboardingGetStarted": "ابدأ الآن",
+  "@onboardingGetStarted": {
+    "description": "Onboarding Get Started: Get Started"
+  },
   "onboardingSlide1Title": "تتبّع أموالك اليومية",
+  "@onboardingSlide1Title": {
+    "description": "Onboarding Slide1 Title: Track Your Daily Money"
+  },
   "onboardingSlide1Desc": "سجّل مصاريفك ودخلك في ثوانٍ مع ملخص شهري واضح ورصيد الكاش الفعلي بيدك.",
+  "@onboardingSlide1Desc": {
+    "description": "Onboarding Slide1 Desc: Log expenses and income in seconds with clear monthly summaries and..."
+  },
   "onboardingSlide2Title": "الدولار والليرة ببساطة",
+  "@onboardingSlide2Title": {
+    "description": "Onboarding Slide2 Title: USD ⇄ SYP Made Simple"
+  },
   "onboardingSlide2Desc": "احفظ كل عملية بعملتها الأصلية بالدولار أو الليرة واعرض رصيدك الإجمالي فوراً حسب سعر الصرف الحالي.",
+  "@onboardingSlide2Desc": {
+    "description": "Onboarding Slide2 Desc: Store each entry in USD or SYP and switch your combined balance any..."
+  },
   "onboardingSlide3Title": "حسابك السحابي الخاص",
+  "@onboardingSlide3Title": {
+    "description": "Onboarding Slide3 Title: Your Private Cloud Account"
+  },
   "onboardingSlide3Desc": "أنشئ حسابك الشخصي لتبقى مسجّلاً بأمان وتحفظ سجلّك المالي بشكل خاص بك وحدك.",
-
+  "@onboardingSlide3Desc": {
+    "description": "Onboarding Slide3 Desc: Create your personal account to stay signed in securely and keep yo..."
+  },
   "authWelcomeBack": "مرحباً بعودتك",
+  "@authWelcomeBack": {
+    "description": "Auth Welcome Back: Welcome Back"
+  },
   "authLoginSubtitle": "سجّل دخولك للوصول إلى متتبع المال الخاص بك",
+  "@authLoginSubtitle": {
+    "description": "Auth Login Subtitle: Sign in to access your personal money tracker"
+  },
   "authCreateAccountTitle": "إنشاء حساب جديد",
+  "@authCreateAccountTitle": {
+    "description": "Auth Create Account Title: Create Account"
+  },
   "authRegisterSubtitle": "ابدأ بتتبع دخلك ومصاريفك ومحافظ الكاش الخاصة بك",
+  "@authRegisterSubtitle": {
+    "description": "Auth Register Subtitle: Start tracking your income, spending, and cash wallets"
+  },
   "authForgotTitle": "استعادة كلمة المرور",
+  "@authForgotTitle": {
+    "description": "Auth Forgot Title: Reset Password"
+  },
   "authForgotSubtitle": "أدخل بريدك الإلكتروني وسنرسل لك رابط إعادة التعيين",
+  "@authForgotSubtitle": {
+    "description": "Auth Forgot Subtitle: Enter your email and we will send you a password reset link"
+  },
   "authFullNameLabel": "الاسم الكامل",
+  "@authFullNameLabel": {
+    "description": "Auth Full Name Label: Full Name"
+  },
   "authFullNameHint": "مثال: حسن صواف",
+  "@authFullNameHint": {
+    "description": "Auth Full Name Hint: e.g. Hasan Sawaf"
+  },
   "authEmailLabel": "البريد الإلكتروني",
+  "@authEmailLabel": {
+    "description": "Auth Email Label: Email Address"
+  },
   "authEmailHint": "name@example.com",
+  "@authEmailHint": {
+    "description": "Auth Email Hint: name@example.com"
+  },
   "authPasswordLabel": "كلمة المرور",
+  "@authPasswordLabel": {
+    "description": "Auth Password Label: Password"
+  },
   "authPasswordHint": "6 أحرف على الأقل",
+  "@authPasswordHint": {
+    "description": "Auth Password Hint: At least 6 characters"
+  },
   "authConfirmPasswordLabel": "تأكيد كلمة المرور",
+  "@authConfirmPasswordLabel": {
+    "description": "Auth Confirm Password Label: Confirm Password"
+  },
   "authConfirmPasswordHint": "أعد إدخال كلمة المرور",
+  "@authConfirmPasswordHint": {
+    "description": "Auth Confirm Password Hint: Re-enter your password"
+  },
   "authSignInBtn": "تسجيل الدخول",
+  "@authSignInBtn": {
+    "description": "Auth Sign In Btn: Sign In"
+  },
   "authCreateAccountBtn": "إنشاء الحساب",
+  "@authCreateAccountBtn": {
+    "description": "Auth Create Account Btn: Create Account"
+  },
   "authForgotPasswordLink": "نسيت كلمة المرور؟",
+  "@authForgotPasswordLink": {
+    "description": "Auth Forgot Password Link: Forgot password?"
+  },
   "authSendResetLinkBtn": "إرسال رابط الاستعادة",
+  "@authSendResetLinkBtn": {
+    "description": "Auth Send Reset Link Btn: Send Reset Link"
+  },
   "authBackToSignIn": "العودة لتسجيل الدخول",
+  "@authBackToSignIn": {
+    "description": "Auth Back To Sign In: Back to Sign In"
+  },
   "authNoAccountPrompt": "ليس لديك حساب؟",
+  "@authNoAccountPrompt": {
+    "description": "Auth No Account Prompt: Don’t have an account?"
+  },
   "authHaveAccountPrompt": "لديك حساب بالفعل؟",
+  "@authHaveAccountPrompt": {
+    "description": "Auth Have Account Prompt: Already have an account?"
+  },
   "authResetEmailSent": "تم إرسال رابط استعادة كلمة المرور! تحقّق من بريدك.",
+  "@authResetEmailSent": {
+    "description": "Auth Reset Email Sent: Password reset link sent! Check your inbox."
+  },
   "authSignOutBtn": "تسجيل الخروج",
+  "@authSignOutBtn": {
+    "description": "Auth Sign Out Btn: Sign Out"
+  },
   "authSignOutConfirmTitle": "تسجيل الخروج من حسابك؟",
+  "@authSignOutConfirmTitle": {
+    "description": "Auth Sign Out Confirm Title: Sign out of your account?"
+  },
   "authSignOutConfirmMessage": "ستحتاج لتسجيل الدخول مجدداً للوصول إلى عملياتك.",
+  "@authSignOutConfirmMessage": {
+    "description": "Auth Sign Out Confirm Message: You will need to sign in again to access your transactions."
+  },
   "authSignedOutToast": "تم تسجيل الخروج بنجاح",
+  "@authSignedOutToast": {
+    "description": "Auth Signed Out Toast: Signed out successfully"
+  },
   "authSignedInWelcome": "أهلاً بك، {name}!",
+  "@authSignedInWelcome": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Auth Signed In Welcome: Welcome, {name}!"
+  },
   "authAccountTitle": "الحساب والإعدادات",
+  "@authAccountTitle": {
+    "description": "Auth Account Title: Account & Preferences"
+  },
   "authSyncActive": "المزامنة السحابية مفعّلة",
+  "@authSyncActive": {
+    "description": "Auth Sync Active: Cloud Sync Active"
+  },
   "authLocalPrivateMode": "تخزين محلي خاص",
+  "@authLocalPrivateMode": {
+    "description": "Auth Local Private Mode: Private Device Storage"
+  },
   "authPersonalDataNote": "عملياتك محفوظة بشكل خاص ومرتبطة بحسابك وحده.",
+  "@authPersonalDataNote": {
+    "description": "Auth Personal Data Note: Your transactions are stored privately under your account."
+  },
   "authAppearanceLabel": "المظهر",
+  "@authAppearanceLabel": {
+    "description": "Auth Appearance Label: Appearance"
+  },
   "authLightMode": "نهاري",
+  "@authLightMode": {
+    "description": "Auth Light Mode: Light"
+  },
   "authDarkMode": "ليلي",
+  "@authDarkMode": {
+    "description": "Auth Dark Mode: Dark"
+  },
   "authLanguageLabel": "اللغة",
+  "@authLanguageLabel": {
+    "description": "Auth Language Label: Language"
+  },
   "authLanguageEnglish": "English",
+  "@authLanguageEnglish": {
+    "description": "Auth Language English: English"
+  },
   "authLanguageArabic": "العربية",
+  "@authLanguageArabic": {
+    "description": "Auth Language Arabic: العربية"
+  },
   "authDisplayCurrencyLabel": "عملة العرض",
+  "@authDisplayCurrencyLabel": {
+    "description": "Auth Display Currency Label: Display Currency"
+  },
   "authValidationNameRequired": "يرجى إدخال اسمك",
+  "@authValidationNameRequired": {
+    "description": "Auth Validation Name Required: Please enter your name"
+  },
   "authValidationEmailInvalid": "يرجى إدخال بريد إلكتروني صحيح",
+  "@authValidationEmailInvalid": {
+    "description": "Auth Validation Email Invalid: Please enter a valid email address"
+  },
   "authValidationPasswordShort": "كلمة المرور يجب أن تكون 6 أحرف على الأقل",
+  "@authValidationPasswordShort": {
+    "description": "Auth Validation Password Short: Password must be at least 6 characters"
+  },
   "authValidationPasswordMismatch": "كلمتا المرور غير متطابقتين",
-
+  "@authValidationPasswordMismatch": {
+    "description": "Auth Validation Password Mismatch: Passwords do not match"
+  },
   "authErrInvalidEmail": "عنوان البريد الإلكتروني غير صالح.",
+  "@authErrInvalidEmail": {
+    "description": "Auth Err Invalid Email: That email address doesn’t look valid."
+  },
   "authErrWrongCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+  "@authErrWrongCredentials": {
+    "description": "Auth Err Wrong Credentials: Incorrect email or password. Please try again."
+  },
   "authErrEmailInUse": "يوجد حساب مسجّل بهذا البريد الإلكتروني بالفعل.",
+  "@authErrEmailInUse": {
+    "description": "Auth Err Email In Use: An account with this email already exists."
+  },
   "authErrWeakPassword": "يرجى اختيار كلمة مرور أقوى (6 أحرف على الأقل).",
+  "@authErrWeakPassword": {
+    "description": "Auth Err Weak Password: Please choose a stronger password (at least 6 characters)."
+  },
   "authErrUserDisabled": "تم تعطيل هذا الحساب.",
+  "@authErrUserDisabled": {
+    "description": "Auth Err User Disabled: This account has been disabled."
+  },
   "authErrTooManyRequests": "محاولات كثيرة جداً. يرجى الانتظار قليلاً والمحاولة مجدداً.",
+  "@authErrTooManyRequests": {
+    "description": "Auth Err Too Many Requests: Too many attempts. Please wait a moment and try again."
+  },
   "authErrNetwork": "لا يوجد اتصال بالإنترنت. تحقّق من الشبكة وحاول مجدداً.",
+  "@authErrNetwork": {
+    "description": "Auth Err Network: No internet connection. Check your network and try again."
+  },
   "authErrServiceUnavailable": "تسجيل الدخول بالبريد الإلكتروني غير مفعّل بعد على المشروع السحابي.",
+  "@authErrServiceUnavailable": {
+    "description": "Auth Err Service Unavailable: Email sign-in is not enabled yet on your cloud project."
+  },
   "authErrGeneric": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
-
+  "@authErrGeneric": {
+    "description": "Auth Err Generic: Something went wrong. Please try again."
+  },
   "exchangeRateSheetTitle": "سعر الصرف وعملة العرض",
+  "@exchangeRateSheetTitle": {
+    "description": "Exchange Rate Sheet Title: Exchange Rate & Currency"
+  },
   "exchangeRateHelper": "سعر الصرف الحالي المستخدم لحساب وعرض المعادل بين الدولار والليرة.",
+  "@exchangeRateHelper": {
+    "description": "Exchange Rate Helper: Current rate used for live USD ⇄ SYP display and conversions."
+  },
   "saveRateBtn": "تطبيق السعر",
+  "@saveRateBtn": {
+    "description": "Save Rate Btn: Apply Rate"
+  },
   "pickDateBtn": "اختر تاريخاً",
+  "@pickDateBtn": {
+    "description": "Pick Date Btn: Pick Date"
+  },
   "editRateTapHint": "تعديل السعر",
+  "@editRateTapHint": {
+    "description": "Edit Rate Tap Hint: Edit rate"
+  },
   "selectMonthTitle": "اختر الشهر",
+  "@selectMonthTitle": {
+    "description": "Select Month Title: Select Month"
+  },
   "activeFiltersCount": "{count} نشط",
+  "@activeFiltersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Active Filters Count: {count} active"
+  },
   "applyFiltersBtn": "تطبيق الفلاتر",
+  "@applyFiltersBtn": {
+    "description": "Apply Filters Btn: Apply Filters"
+  },
   "transactionDetailsTitle": "تفاصيل العملية",
+  "@transactionDetailsTitle": {
+    "description": "Transaction Details Title: Transaction Details"
+  },
   "dateGroupToday": "اليوم",
+  "@dateGroupToday": {
+    "description": "Date Group Today: Today"
+  },
   "dateGroupYesterday": "أمس",
+  "@dateGroupYesterday": {
+    "description": "Date Group Yesterday: Yesterday"
+  },
   "greetingHi": "مرحباً، {name}",
+  "@greetingHi": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Greeting Hi: Hi, {name}"
+  },
   "navOverviewShort": "الملخص",
+  "@navOverviewShort": {
+    "description": "Nav Overview Short: Overview"
+  },
   "navAddShort": "إضافة",
+  "@navAddShort": {
+    "description": "Nav Add Short: Add"
+  },
   "navHistoryShort": "السجل",
+  "@navHistoryShort": {
+    "description": "Nav History Short: History"
+  },
   "showPasswordTooltip": "إظهار كلمة المرور",
+  "@showPasswordTooltip": {
+    "description": "Show Password Tooltip: Show password"
+  },
   "hidePasswordTooltip": "إخفاء كلمة المرور",
+  "@hidePasswordTooltip": {
+    "description": "Hide Password Tooltip: Hide password"
+  },
   "clearFieldTooltip": "مسح",
+  "@clearFieldTooltip": {
+    "description": "Clear Field Tooltip: Clear"
+  },
   "entriesCountLabel": "{count} عملية",
+  "@entriesCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Entries Count Label: {count} entries"
+  },
   "noNotesLabel": "لا توجد ملاحظات",
-
+  "@noNotesLabel": {
+    "description": "No Notes Label: No notes added"
+  },
   "authOrDivider": "أو",
+  "@authOrDivider": {
+    "description": "Auth Or Divider: or"
+  },
   "authContinueWithGoogle": "المتابعة بحساب جوجل",
+  "@authContinueWithGoogle": {
+    "description": "Auth Continue With Google: Continue with Google"
+  },
   "authErrGoogleCanceled": "تم إلغاء تسجيل الدخول بجوجل.",
+  "@authErrGoogleCanceled": {
+    "description": "Auth Err Google Canceled: Google sign-in was canceled."
+  },
   "authErrGoogleNotConfigured": "تسجيل الدخول بجوجل غير مهيّأ بعد في المشروع السحابي.",
+  "@authErrGoogleNotConfigured": {
+    "description": "Auth Err Google Not Configured: Google sign-in is not configured yet. Please enable it in your clou..."
+  },
   "navProfileShort": "حسابي",
+  "@navProfileShort": {
+    "description": "Nav Profile Short: Profile"
+  },
   "navProfile": "الملف الشخصي",
+  "@navProfile": {
+    "description": "Nav Profile: Profile"
+  },
   "profileQuickRateTitle": "سعر الصرف اليومي",
+  "@profileQuickRateTitle": {
+    "description": "Profile Quick Rate Title: Daily Exchange Rate"
+  },
   "filtersPeriodLabel": "الفترة",
+  "@filtersPeriodLabel": {
+    "description": "Filters Period Label: Period"
+  },
   "filtersCustomDates": "تواريخ مخصصة",
+  "@filtersCustomDates": {
+    "description": "Filters Custom Dates: Custom dates"
+  },
   "filterQuickAll": "الكل",
+  "@filterQuickAll": {
+    "description": "Filter Quick All: All"
+  },
   "filterQuickWeek": "الأسبوع",
+  "@filterQuickWeek": {
+    "description": "Filter Quick Week: Week"
+  },
   "filterQuickMonth": "الشهر",
+  "@filterQuickMonth": {
+    "description": "Filter Quick Month: Month"
+  },
   "sortNewestShort": "الأحدث",
+  "@sortNewestShort": {
+    "description": "Sort Newest Short: Newest"
+  },
   "sortOldestShort": "الأقدم",
+  "@sortOldestShort": {
+    "description": "Sort Oldest Short: Oldest"
+  },
   "sortHighestShort": "الأعلى",
+  "@sortHighestShort": {
+    "description": "Sort Highest Short: Highest"
+  },
   "sortLowestShort": "الأقل",
+  "@sortLowestShort": {
+    "description": "Sort Lowest Short: Lowest"
+  },
   "searchSimplePlaceholder": "ابحث في العمليات...",
-
+  "@searchSimplePlaceholder": {
+    "description": "Search Simple Placeholder: Search transactions..."
+  },
   "currentUsdBalanceLabel": "الرصيد بالدولار",
+  "@currentUsdBalanceLabel": {
+    "description": "Current Usd Balance Label: Current USD"
+  },
   "currentSypBalanceLabel": "الرصيد بالليرة",
+  "@currentSypBalanceLabel": {
+    "description": "Current Syp Balance Label: Current SYP"
+  },
   "convertedAtRateHint": "الإجمالي بسعر 1$ = {rate} ل.س",
+  "@convertedAtRateHint": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    },
+    "description": "Converted At Rate Hint: Combined at 1$ = {rate} SYP"
+  },
   "tapChartHint": "اضغط على أي عمود أو قسم للتفاصيل",
+  "@tapChartHint": {
+    "description": "Tap Chart Hint: Tap any bar or slice for details"
+  },
   "dayShortLabel": "يوم {day}",
+  "@dayShortLabel": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    },
+    "description": "Day Short Label: Day {day}"
+  },
   "topSpendingTitle": "أكثر المصاريف",
+  "@topSpendingTitle": {
+    "description": "Top Spending Title: Top Spending"
+  },
   "incomeSourcesTitle": "مصادر الدخل",
+  "@incomeSourcesTitle": {
+    "description": "Income Sources Title: Income Sources"
+  },
   "deleteTransactionTitle": "حذف هذه العملية؟",
+  "@deleteTransactionTitle": {
+    "description": "Delete Transaction Title: Delete this entry?"
+  },
   "deleteTransactionMessage": "سيتم حذف العملية نهائياً من السجل وتحديث أرصدتك فوراً.",
+  "@deleteTransactionMessage": {
+    "description": "Delete Transaction Message: This transaction will be permanently removed from your history and ..."
+  },
   "deleteConversionTitle": "حذف عملية التصريف؟",
-  "deleteConversionMessage": "سيُعاد المبلغ المصرّف إلى رصيد الدولار بيدك."
+  "@deleteConversionTitle": {
+    "description": "Delete Conversion Title: Remove this exchange?"
+  },
+  "deleteConversionMessage": "سيُعاد المبلغ المصرّف إلى رصيد الدولار بيدك.",
+  "@deleteConversionMessage": {
+    "description": "Delete Conversion Message: The exchanged amount will be returned to your USD balance in hand."
+  },
+  "syncStatusSynced": "المزامنة السحابية مفعّلة",
+  "@syncStatusSynced": {
+    "description": "Sync Status Synced: Cloud Sync Active"
+  },
+  "syncStatusSyncing": "جارٍ مزامنة التغييرات...",
+  "@syncStatusSyncing": {
+    "description": "Sync Status Syncing: Syncing changes..."
+  },
+  "syncStatusPending": "{count} بانتظار الرفع",
+  "@syncStatusPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Sync Status Pending: {count} pending upload"
+  },
+  "syncStatusOffline": "غير متصل · تُحفظ التغييرات محلياً",
+  "@syncStatusOffline": {
+    "description": "Sync Status Offline: Offline · Changes saved locally"
+  },
+  "syncStatusOfflinePending": "غير متصل · {count} محفوظ محلياً",
+  "@syncStatusOfflinePending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Sync Status Offline Pending: Offline · {count} saved locally"
+  },
+  "syncNowBtn": "مزامنة الآن",
+  "@syncNowBtn": {
+    "description": "Sync Now Btn: Sync Now"
+  },
+  "authSignOutPendingNote": "لديك {count} تغييرات غير مرفوعة محفوظة بشكل خاص لهذا الحساب على هذا الجهاز، وسيتم رفعها تلقائياً عند تسجيل الدخول مجدداً بالإنترنت.",
+  "@authSignOutPendingNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Auth Sign Out Pending Note: You have {count} offline changes saved privately for this account o..."
+  }
 }

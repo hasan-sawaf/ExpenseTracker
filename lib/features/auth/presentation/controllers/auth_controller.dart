@@ -1,25 +1,29 @@
 import 'dart:async';
 
 import 'package:expense_tracker/core/constants/app_constants.dart';
+import 'package:expense_tracker/core/session/account_session_coordinator.dart';
 import 'package:expense_tracker/features/auth/data/firebase_auth_service.dart';
 import 'package:expense_tracker/features/auth/domain/entities/app_user.dart';
 import 'package:expense_tracker/features/auth/presentation/utils/auth_error_mapper.dart';
 import 'package:expense_tracker/features/transactions/data/datasources/firestore_transaction_datasource.dart';
-import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// GetX ViewModel managing real user authentication, persistent sessions,
-/// onboarding completion state, and GoRouter auth redirect notifications.
+/// strict per-account storage/controller lifecycle coordination, onboarding
+/// completion state, and GoRouter auth redirect notifications.
 class AuthController extends GetxController {
   AuthController({
     required this.authService,
     required this.prefs,
+    required this.sessionCoordinator,
     this.firestoreDataSource,
   });
 
   final FirebaseAuthService authService;
   final SharedPreferences prefs;
+  final AccountSessionCoordinator sessionCoordinator;
   final FirestoreTransactionDataSource? firestoreDataSource;
 
   final Rxn<AppUser> user = Rxn<AppUser>();
@@ -54,13 +58,34 @@ class AuthController extends GetxController {
     }
 
     _authSub = authService.authStateChanges().listen((nextUser) {
-      final changed = user.value != nextUser;
-      user.value = nextUser;
-      authService.syncSecureSession(nextUser);
-      if (changed) {
+      unawaited(_handleAuthStreamEvent(nextUser));
+    });
+  }
+
+  Future<void> _handleAuthStreamEvent(AppUser? nextUser) async {
+    final prevUser = user.value;
+    if (nextUser == null) {
+      if (prevUser != null || sessionCoordinator.activeUid != null) {
+        await sessionCoordinator.teardownSession();
+      }
+      user.value = null;
+      await authService.syncSecureSession(null);
+      if (prevUser != null) {
         _notifyRouter();
       }
-    });
+      return;
+    }
+
+    if (sessionCoordinator.activeUid != nextUser.uid) {
+      await sessionCoordinator.activateSession(nextUser);
+    }
+
+    final changed = prevUser != nextUser;
+    user.value = nextUser;
+    unawaited(authService.syncSecureSession(nextUser));
+    if (changed) {
+      _notifyRouter();
+    }
   }
 
   void clearError() => errorCode.value = null;
@@ -83,10 +108,13 @@ class AuthController extends GetxController {
         email: email,
         password: password,
       );
+      await sessionCoordinator.activateSession(signedInUser);
       user.value = signedInUser;
-      await firestoreDataSource?.upsertUserProfile(
-        displayName: signedInUser.displayName,
-        email: signedInUser.email,
+      unawaited(
+        firestoreDataSource?.upsertUserProfile(
+          displayName: signedInUser.displayName,
+          email: signedInUser.email,
+        ),
       );
       _notifyRouter();
       return true;
@@ -108,11 +136,14 @@ class AuthController extends GetxController {
     errorCode.value = null;
     try {
       final signedInUser = await authService.signInWithGoogle();
+      await sessionCoordinator.activateSession(signedInUser);
       user.value = signedInUser;
-      await firestoreDataSource?.upsertUserProfile(
-        displayName: signedInUser.displayName,
-        email: signedInUser.email,
-        defaultDailyRate: defaultDailyRate,
+      unawaited(
+        firestoreDataSource?.upsertUserProfile(
+          displayName: signedInUser.displayName,
+          email: signedInUser.email,
+          defaultDailyRate: defaultDailyRate,
+        ),
       );
       _notifyRouter();
       return true;
@@ -143,12 +174,15 @@ class AuthController extends GetxController {
         email: email,
         password: password,
       );
+      await sessionCoordinator.activateSession(createdUser);
       user.value = createdUser;
-      await firestoreDataSource?.upsertUserProfile(
-        displayName: createdUser.displayName,
-        email: createdUser.email,
-        defaultDailyRate: defaultDailyRate,
-        isInitialCreate: true,
+      unawaited(
+        firestoreDataSource?.upsertUserProfile(
+          displayName: createdUser.displayName,
+          email: createdUser.email,
+          defaultDailyRate: defaultDailyRate,
+          isInitialCreate: true,
+        ),
       );
       _notifyRouter();
       return true;
@@ -184,6 +218,9 @@ class AuthController extends GetxController {
     isBusy.value = true;
     errorCode.value = null;
     try {
+      // Tear down sync listeners, all controller state, and active Hive boxes
+      // BEFORE signing out so zero data can ever leak into the next session.
+      await sessionCoordinator.teardownSession();
       await authService.signOut();
       user.value = null;
       _notifyRouter();

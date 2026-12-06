@@ -98,1559 +98,1601 @@ abstract class AppLocalizations {
     Locale('en'),
   ];
 
-  /// No description provided for @appTitle.
+  /// App Title: ExpenseTracker
   ///
   /// In en, this message translates to:
   /// **'ExpenseTracker'**
   String get appTitle;
 
-  /// No description provided for @appSubtitle.
+  /// App Subtitle: Income, real spending, and USD ⇄ SYP exchange tracking
   ///
   /// In en, this message translates to:
   /// **'Income, real spending, and USD ⇄ SYP exchange tracking'**
   String get appSubtitle;
 
-  /// No description provided for @navOverview.
+  /// Nav Overview: Overview & Charts
   ///
   /// In en, this message translates to:
   /// **'Overview & Charts'**
   String get navOverview;
 
-  /// No description provided for @navAdd.
+  /// Nav Add: Add Entry
   ///
   /// In en, this message translates to:
   /// **'Add Entry'**
   String get navAdd;
 
-  /// No description provided for @navTransactions.
+  /// Nav Transactions: Transactions
   ///
   /// In en, this message translates to:
   /// **'Transactions'**
   String get navTransactions;
 
-  /// No description provided for @todayRateLabel.
+  /// Today Rate Label: Today’s Rate
   ///
   /// In en, this message translates to:
   /// **'Today’s Rate'**
   String get todayRateLabel;
 
-  /// No description provided for @rateUnitPrefix.
+  /// Rate Unit Prefix: 1 $ =
   ///
   /// In en, this message translates to:
   /// **'1 \$ ='**
   String get rateUnitPrefix;
 
-  /// No description provided for @rateUnitSuffix.
+  /// Rate Unit Suffix: SYP
   ///
   /// In en, this message translates to:
   /// **'SYP'**
   String get rateUnitSuffix;
 
-  /// No description provided for @displayModeLabel.
+  /// Display Mode Label: View
   ///
   /// In en, this message translates to:
   /// **'View'**
   String get displayModeLabel;
 
-  /// No description provided for @viewBoth.
+  /// View Both: USD + SYP
   ///
   /// In en, this message translates to:
   /// **'USD + SYP'**
   String get viewBoth;
 
-  /// No description provided for @viewUSD.
+  /// View USD: USD ($)
   ///
   /// In en, this message translates to:
   /// **'USD (\$)'**
   String get viewUSD;
 
-  /// No description provided for @viewSYP.
+  /// View SYP: SYP (ل.س)
   ///
   /// In en, this message translates to:
   /// **'SYP (ل.س)'**
   String get viewSYP;
 
-  /// No description provided for @toggleThemeAria.
+  /// Toggle Theme Aria: Toggle dark or light theme
   ///
   /// In en, this message translates to:
   /// **'Toggle dark or light theme'**
   String get toggleThemeAria;
 
-  /// No description provided for @toggleLangAria.
+  /// Toggle Lang Aria: Switch language between English and Arabic
   ///
   /// In en, this message translates to:
   /// **'Switch language between English and Arabic'**
   String get toggleLangAria;
 
-  /// No description provided for @increaseRateAria.
+  /// Increase Rate Aria: Increase exchange rate by 500
   ///
   /// In en, this message translates to:
   /// **'Increase exchange rate by 500'**
   String get increaseRateAria;
 
-  /// No description provided for @decreaseRateAria.
+  /// Decrease Rate Aria: Decrease exchange rate by 500
   ///
   /// In en, this message translates to:
   /// **'Decrease exchange rate by 500'**
   String get decreaseRateAria;
 
-  /// No description provided for @usdBtn.
+  /// Usd Btn: USD ($)
   ///
   /// In en, this message translates to:
   /// **'USD (\$)'**
   String get usdBtn;
 
-  /// No description provided for @sypBtn.
+  /// Syp Btn: SYP
   ///
   /// In en, this message translates to:
   /// **'SYP'**
   String get sypBtn;
 
-  /// No description provided for @apiChecking.
+  /// Api Checking: Checking...
   ///
   /// In en, this message translates to:
   /// **'Checking...'**
   String get apiChecking;
 
-  /// No description provided for @apiOnline.
+  /// Api Online: Connected
   ///
   /// In en, this message translates to:
   /// **'Connected'**
   String get apiOnline;
 
-  /// No description provided for @apiOffline.
+  /// Api Offline: Offline
   ///
   /// In en, this message translates to:
   /// **'Offline'**
   String get apiOffline;
 
-  /// No description provided for @monthlyOverview.
+  /// Monthly Overview: Monthly Overview
   ///
   /// In en, this message translates to:
   /// **'Monthly Overview'**
   String get monthlyOverview;
 
-  /// No description provided for @prevMonth.
+  /// Prev Month: Previous month
   ///
   /// In en, this message translates to:
   /// **'Previous month'**
   String get prevMonth;
 
-  /// No description provided for @nextMonth.
+  /// Next Month: Next month
   ///
   /// In en, this message translates to:
   /// **'Next month'**
   String get nextMonth;
 
-  /// No description provided for @currentMonthBtn.
+  /// Current Month Btn: This Month
   ///
   /// In en, this message translates to:
   /// **'This Month'**
   String get currentMonthBtn;
 
-  /// No description provided for @quickAddExpense.
+  /// Quick Add Expense: Expense
   ///
   /// In en, this message translates to:
   /// **'Expense'**
   String get quickAddExpense;
 
-  /// No description provided for @quickAddIncome.
+  /// Quick Add Income: Income
   ///
   /// In en, this message translates to:
   /// **'Income'**
   String get quickAddIncome;
 
-  /// No description provided for @totalIncome.
+  /// Total Income: Total Income
   ///
   /// In en, this message translates to:
   /// **'Total Income'**
   String get totalIncome;
 
-  /// No description provided for @totalSpent.
+  /// Total Spent: Total Spent
   ///
   /// In en, this message translates to:
   /// **'Total Spent'**
   String get totalSpent;
 
-  /// No description provided for @netBalance.
+  /// Net Balance: Net Balance
   ///
   /// In en, this message translates to:
   /// **'Net Balance'**
   String get netBalance;
 
-  /// No description provided for @walletsLabel.
+  /// Wallets Label: Cash Wallets
   ///
   /// In en, this message translates to:
   /// **'Cash Wallets'**
   String get walletsLabel;
 
-  /// No description provided for @usdWalletLabel.
+  /// Usd Wallet Label: USD Cash:
   ///
   /// In en, this message translates to:
   /// **'USD Cash:'**
   String get usdWalletLabel;
 
-  /// No description provided for @sypWalletLabel.
+  /// Syp Wallet Label: SYP Cash:
   ///
   /// In en, this message translates to:
   /// **'SYP Cash:'**
   String get sypWalletLabel;
 
-  /// No description provided for @incomeVsSpentHint.
+  /// Income Vs Spent Hint: Spent {pct}% of income
   ///
   /// In en, this message translates to:
   /// **'Spent {pct}% of income'**
   String incomeVsSpentHint(String pct);
 
-  /// No description provided for @noIncomeRecorded.
+  /// No Income Recorded: No income recorded this month
   ///
   /// In en, this message translates to:
   /// **'No income recorded this month'**
   String get noIncomeRecorded;
 
-  /// No description provided for @cashFlowTitle.
+  /// Cash Flow Title: Cash Flow
   ///
   /// In en, this message translates to:
   /// **'Cash Flow'**
   String get cashFlowTitle;
 
-  /// No description provided for @flowDaily.
+  /// Flow Daily: Daily (This Month)
   ///
   /// In en, this message translates to:
   /// **'Daily (This Month)'**
   String get flowDaily;
 
-  /// No description provided for @flowMonthly.
+  /// Flow Monthly: 6-Month Trend
   ///
   /// In en, this message translates to:
   /// **'6-Month Trend'**
   String get flowMonthly;
 
-  /// No description provided for @flowIncomeLegend.
+  /// Flow Income Legend: Income
   ///
   /// In en, this message translates to:
   /// **'Income'**
   String get flowIncomeLegend;
 
-  /// No description provided for @flowSpentLegend.
+  /// Flow Spent Legend: Spent
   ///
   /// In en, this message translates to:
   /// **'Spent'**
   String get flowSpentLegend;
 
-  /// No description provided for @flowNetLabel.
+  /// Flow Net Label: Net
   ///
   /// In en, this message translates to:
   /// **'Net'**
   String get flowNetLabel;
 
-  /// No description provided for @noChartData.
+  /// No Chart Data: No transactions in this period yet.
   ///
   /// In en, this message translates to:
   /// **'No transactions in this period yet.'**
   String get noChartData;
 
-  /// No description provided for @categoryFlowTitle.
+  /// Category Flow Title: Category Flow
   ///
   /// In en, this message translates to:
   /// **'Category Flow'**
   String get categoryFlowTitle;
 
-  /// No description provided for @breakdownExpenses.
+  /// Breakdown Expenses: Expenses
   ///
   /// In en, this message translates to:
   /// **'Expenses'**
   String get breakdownExpenses;
 
-  /// No description provided for @breakdownIncome.
+  /// Breakdown Income: Income
   ///
   /// In en, this message translates to:
   /// **'Income'**
   String get breakdownIncome;
 
-  /// No description provided for @noBreakdownData.
+  /// No Breakdown Data: No matching records for this month.
   ///
   /// In en, this message translates to:
   /// **'No matching records for this month.'**
   String get noBreakdownData;
 
-  /// No description provided for @usdConversionsTitle.
+  /// Usd Conversions Title: USD Income Exchanges (USD → SYP)
   ///
   /// In en, this message translates to:
   /// **'USD Income Exchanges (USD → SYP)'**
   String get usdConversionsTitle;
 
-  /// No description provided for @noUsdIncomes.
+  /// No Usd Incomes: No USD income entries for this month.
   ///
   /// In en, this message translates to:
   /// **'No USD income entries for this month.'**
   String get noUsdIncomes;
 
-  /// No description provided for @convertedSummary.
+  /// Converted Summary: Exchanged {converted} / {total} → {syp}
   ///
   /// In en, this message translates to:
   /// **'Exchanged {converted} / {total} → {syp}'**
   String convertedSummary(String converted, String total, String syp);
 
-  /// No description provided for @remainingUsdLabel.
+  /// Remaining Usd Label: Remaining in USD: {remaining}
   ///
   /// In en, this message translates to:
   /// **'Remaining in USD: {remaining}'**
   String remainingUsdLabel(String remaining);
 
-  /// No description provided for @convertActionBtn.
+  /// Convert Action Btn: Exchange $ → SYP
   ///
   /// In en, this message translates to:
   /// **'Exchange \$ → SYP'**
   String get convertActionBtn;
 
-  /// No description provided for @convertModalTitle.
+  /// Convert Modal Title: Exchange USD Income to SYP
   ///
   /// In en, this message translates to:
   /// **'Exchange USD Income to SYP'**
   String get convertModalTitle;
 
-  /// No description provided for @convertAvailableLabel.
+  /// Convert Available Label: Available in USD:
   ///
   /// In en, this message translates to:
   /// **'Available in USD:'**
   String get convertAvailableLabel;
 
-  /// No description provided for @convertUsdAmountLabel.
+  /// Convert Usd Amount Label: Exchanged USD ($)
   ///
   /// In en, this message translates to:
   /// **'Exchanged USD (\$)'**
   String get convertUsdAmountLabel;
 
-  /// No description provided for @convertRateLabel.
+  /// Convert Rate Label: Exchange Rate (1$ = SYP)
   ///
   /// In en, this message translates to:
   /// **'Exchange Rate (1\$ = SYP)'**
   String get convertRateLabel;
 
-  /// No description provided for @convertDateLabel.
+  /// Convert Date Label: Exchange Date
   ///
   /// In en, this message translates to:
   /// **'Exchange Date'**
   String get convertDateLabel;
 
-  /// No description provided for @convertNotesLabel.
+  /// Convert Notes Label: Note (optional)
   ///
   /// In en, this message translates to:
   /// **'Note (optional)'**
   String get convertNotesLabel;
 
-  /// No description provided for @convertNotesPlaceholder.
+  /// Convert Notes Placeholder: e.g. Exchange office
   ///
   /// In en, this message translates to:
   /// **'e.g. Exchange office'**
   String get convertNotesPlaceholder;
 
-  /// No description provided for @convertReceivePreview.
+  /// Convert Receive Preview: You receive: {syp}
   ///
   /// In en, this message translates to:
   /// **'You receive: {syp}'**
   String convertReceivePreview(String syp);
 
-  /// No description provided for @convertSubmitBtn.
+  /// Convert Submit Btn: Record Exchange
   ///
   /// In en, this message translates to:
   /// **'Record Exchange'**
   String get convertSubmitBtn;
 
-  /// No description provided for @convertHistoryLabel.
+  /// Convert History Label: Recorded Exchanges
   ///
   /// In en, this message translates to:
   /// **'Recorded Exchanges'**
   String get convertHistoryLabel;
 
-  /// No description provided for @convertAllBtn.
+  /// Convert All Btn: All Remaining
   ///
   /// In en, this message translates to:
   /// **'All Remaining'**
   String get convertAllBtn;
 
-  /// No description provided for @removeConversionAria.
+  /// Remove Conversion Aria: Remove exchange
   ///
   /// In en, this message translates to:
   /// **'Remove exchange'**
   String get removeConversionAria;
 
-  /// No description provided for @toastConverted.
+  /// Toast Converted: USD → SYP exchange recorded
   ///
   /// In en, this message translates to:
   /// **'USD → SYP exchange recorded'**
   String get toastConverted;
 
-  /// No description provided for @toastConversionDeleted.
+  /// Toast Conversion Deleted: Exchange removed
   ///
   /// In en, this message translates to:
   /// **'Exchange removed'**
   String get toastConversionDeleted;
 
-  /// No description provided for @addTransaction.
+  /// Add Transaction: Add Transaction
   ///
   /// In en, this message translates to:
   /// **'Add Transaction'**
   String get addTransaction;
 
-  /// No description provided for @addPageSubtitle.
+  /// Add Page Subtitle: Record a daily expense or new income in USD or SYP
   ///
   /// In en, this message translates to:
   /// **'Record a daily expense or new income in USD or SYP'**
   String get addPageSubtitle;
 
-  /// No description provided for @recentAdditionsTitle.
+  /// Recent Additions Title: Recent Entries
   ///
   /// In en, this message translates to:
   /// **'Recent Entries'**
   String get recentAdditionsTitle;
 
-  /// No description provided for @viewAllTransactionsBtn.
+  /// View All Transactions Btn: View all
   ///
   /// In en, this message translates to:
   /// **'View all'**
   String get viewAllTransactionsBtn;
 
-  /// No description provided for @todayBtn.
+  /// Today Btn: Today
   ///
   /// In en, this message translates to:
   /// **'Today'**
   String get todayBtn;
 
-  /// No description provided for @yesterdayBtn.
+  /// Yesterday Btn: Yesterday
   ///
   /// In en, this message translates to:
   /// **'Yesterday'**
   String get yesterdayBtn;
 
-  /// No description provided for @typeExpense.
+  /// Type Expense: Expense
   ///
   /// In en, this message translates to:
   /// **'Expense'**
   String get typeExpense;
 
-  /// No description provided for @typeIncome.
+  /// Type Income: Income
   ///
   /// In en, this message translates to:
   /// **'Income'**
   String get typeIncome;
 
-  /// No description provided for @titleLabel.
+  /// Title Label: Title
   ///
   /// In en, this message translates to:
   /// **'Title'**
   String get titleLabel;
 
-  /// No description provided for @titlePlaceholderExpense.
+  /// Title Placeholder Expense: e.g. Groceries, Taxi, Internet
   ///
   /// In en, this message translates to:
   /// **'e.g. Groceries, Taxi, Internet'**
   String get titlePlaceholderExpense;
 
-  /// No description provided for @titlePlaceholderIncome.
+  /// Title Placeholder Income: e.g. Monthly Salary, Freelance Project
   ///
   /// In en, this message translates to:
   /// **'e.g. Monthly Salary, Freelance Project'**
   String get titlePlaceholderIncome;
 
-  /// No description provided for @amountLabel.
+  /// Amount Label: Amount
   ///
   /// In en, this message translates to:
   /// **'Amount'**
   String get amountLabel;
 
-  /// No description provided for @currencyLabel.
+  /// Currency Label: Currency
   ///
   /// In en, this message translates to:
   /// **'Currency'**
   String get currencyLabel;
 
-  /// No description provided for @exchangeRateLabel.
+  /// Exchange Rate Label: Current Rate (1$ = SYP)
   ///
   /// In en, this message translates to:
   /// **'Current Rate (1\$ = SYP)'**
   String get exchangeRateLabel;
 
-  /// No description provided for @equivalentPrefix.
+  /// Equivalent Prefix: Equivalent:
   ///
   /// In en, this message translates to:
   /// **'Equivalent:'**
   String get equivalentPrefix;
 
-  /// No description provided for @categoryLabel.
+  /// Category Label: Category
   ///
   /// In en, this message translates to:
   /// **'Category'**
   String get categoryLabel;
 
-  /// No description provided for @dateLabel.
+  /// Date Label: Date
   ///
   /// In en, this message translates to:
   /// **'Date'**
   String get dateLabel;
 
-  /// No description provided for @notesLabel.
+  /// Notes Label: Notes
   ///
   /// In en, this message translates to:
   /// **'Notes'**
   String get notesLabel;
 
-  /// No description provided for @optionalTag.
+  /// Optional Tag: (optional)
   ///
   /// In en, this message translates to:
   /// **'(optional)'**
   String get optionalTag;
 
-  /// No description provided for @notesPlaceholder.
+  /// Notes Placeholder: Add any details...
   ///
   /// In en, this message translates to:
   /// **'Add any details...'**
   String get notesPlaceholder;
 
-  /// No description provided for @saveExpenseBtn.
+  /// Save Expense Btn: Add Expense
   ///
   /// In en, this message translates to:
   /// **'Add Expense'**
   String get saveExpenseBtn;
 
-  /// No description provided for @saveIncomeBtn.
+  /// Save Income Btn: Add Income
   ///
   /// In en, this message translates to:
   /// **'Add Income'**
   String get saveIncomeBtn;
 
-  /// No description provided for @initialConvertToggle.
+  /// Initial Convert Toggle: Did you exchange part of this USD income to SYP?
   ///
   /// In en, this message translates to:
   /// **'Did you exchange part of this USD income to SYP?'**
   String get initialConvertToggle;
 
-  /// No description provided for @initialConvertAmountLabel.
+  /// Initial Convert Amount Label: Exchanged USD ($)
   ///
   /// In en, this message translates to:
   /// **'Exchanged USD (\$)'**
   String get initialConvertAmountLabel;
 
-  /// No description provided for @initialConvertRateLabel.
+  /// Initial Convert Rate Label: Exchange Rate (1$ = SYP)
   ///
   /// In en, this message translates to:
   /// **'Exchange Rate (1\$ = SYP)'**
   String get initialConvertRateLabel;
 
-  /// No description provided for @initialConvertSummary.
+  /// Initial Convert Summary: In hand: {rem} USD + {syp} (exchanged {usd})
   ///
   /// In en, this message translates to:
   /// **'In hand: {rem} USD + {syp} (exchanged {usd})'**
   String initialConvertSummary(String usd, String syp, String rem);
 
-  /// No description provided for @useAppRateChip.
+  /// Use App Rate Chip: Use app rate ({rate})
   ///
   /// In en, this message translates to:
   /// **'Use app rate ({rate})'**
   String useAppRateChip(String rate);
 
-  /// No description provided for @historyHeading.
+  /// History Heading: Transactions
   ///
   /// In en, this message translates to:
   /// **'Transactions'**
   String get historyHeading;
 
-  /// No description provided for @searchPlaceholder.
+  /// Search Placeholder: Search title or notes...
   ///
   /// In en, this message translates to:
   /// **'Search title or notes...'**
   String get searchPlaceholder;
 
-  /// No description provided for @searchAria.
+  /// Search Aria: Search transactions
   ///
   /// In en, this message translates to:
   /// **'Search transactions'**
   String get searchAria;
 
-  /// No description provided for @filtersBtn.
+  /// Filters Btn: Filters
   ///
   /// In en, this message translates to:
   /// **'Filters'**
   String get filtersBtn;
 
-  /// No description provided for @filterAll.
+  /// Filter All: All
   ///
   /// In en, this message translates to:
   /// **'All'**
   String get filterAll;
 
-  /// No description provided for @filterExpenses.
+  /// Filter Expenses: Expenses
   ///
   /// In en, this message translates to:
   /// **'Expenses'**
   String get filterExpenses;
 
-  /// No description provided for @filterIncome.
+  /// Filter Income: Income
   ///
   /// In en, this message translates to:
   /// **'Income'**
   String get filterIncome;
 
-  /// No description provided for @presetAll.
+  /// Preset All: All Time
   ///
   /// In en, this message translates to:
   /// **'All Time'**
   String get presetAll;
 
-  /// No description provided for @presetToday.
+  /// Preset Today: Today
   ///
   /// In en, this message translates to:
   /// **'Today'**
   String get presetToday;
 
-  /// No description provided for @presetWeek.
+  /// Preset Week: This Week
   ///
   /// In en, this message translates to:
   /// **'This Week'**
   String get presetWeek;
 
-  /// No description provided for @presetMonth.
+  /// Preset Month: This Month
   ///
   /// In en, this message translates to:
   /// **'This Month'**
   String get presetMonth;
 
-  /// No description provided for @allCategories.
+  /// All Categories: All Categories
   ///
   /// In en, this message translates to:
   /// **'All Categories'**
   String get allCategories;
 
-  /// No description provided for @multiCategoriesCount.
+  /// Multi Categories Count: {count} categories
   ///
   /// In en, this message translates to:
   /// **'{count} categories'**
   String multiCategoriesCount(int count);
 
-  /// No description provided for @allCurrencies.
+  /// All Currencies: All Currencies
   ///
   /// In en, this message translates to:
   /// **'All Currencies'**
   String get allCurrencies;
 
-  /// No description provided for @fromDate.
+  /// From Date: From
   ///
   /// In en, this message translates to:
   /// **'From'**
   String get fromDate;
 
-  /// No description provided for @toDate.
+  /// To Date: To
   ///
   /// In en, this message translates to:
   /// **'To'**
   String get toDate;
 
-  /// No description provided for @minUsd.
+  /// Min Usd: Min $
   ///
   /// In en, this message translates to:
   /// **'Min \$'**
   String get minUsd;
 
-  /// No description provided for @maxUsd.
+  /// Max Usd: Max $
   ///
   /// In en, this message translates to:
   /// **'Max \$'**
   String get maxUsd;
 
-  /// No description provided for @sortLabel.
+  /// Sort Label: Sort
   ///
   /// In en, this message translates to:
   /// **'Sort'**
   String get sortLabel;
 
-  /// No description provided for @sortNewest.
+  /// Sort Newest: Newest First
   ///
   /// In en, this message translates to:
   /// **'Newest First'**
   String get sortNewest;
 
-  /// No description provided for @sortOldest.
+  /// Sort Oldest: Oldest First
   ///
   /// In en, this message translates to:
   /// **'Oldest First'**
   String get sortOldest;
 
-  /// No description provided for @sortHighest.
+  /// Sort Highest: Highest Amount ($)
   ///
   /// In en, this message translates to:
   /// **'Highest Amount (\$)'**
   String get sortHighest;
 
-  /// No description provided for @sortLowest.
+  /// Sort Lowest: Lowest Amount ($)
   ///
   /// In en, this message translates to:
   /// **'Lowest Amount (\$)'**
   String get sortLowest;
 
-  /// No description provided for @resetFilters.
+  /// Reset Filters: Reset
   ///
   /// In en, this message translates to:
   /// **'Reset'**
   String get resetFilters;
 
-  /// No description provided for @filteredIncome.
+  /// Filtered Income: Income:
   ///
   /// In en, this message translates to:
   /// **'Income:'**
   String get filteredIncome;
 
-  /// No description provided for @filteredSpent.
+  /// Filtered Spent: Spent:
   ///
   /// In en, this message translates to:
   /// **'Spent:'**
   String get filteredSpent;
 
-  /// No description provided for @filteredNet.
+  /// Filtered Net: Net:
   ///
   /// In en, this message translates to:
   /// **'Net:'**
   String get filteredNet;
 
-  /// No description provided for @loadingText.
+  /// Loading Text: Loading transactions...
   ///
   /// In en, this message translates to:
   /// **'Loading transactions...'**
   String get loadingText;
 
-  /// No description provided for @emptyExpenses.
+  /// Empty Expenses: No transactions match your filters. Try adjusting filters or add one.
   ///
   /// In en, this message translates to:
   /// **'No transactions match your filters. Try adjusting filters or add one.'**
   String get emptyExpenses;
 
-  /// No description provided for @editTransaction.
+  /// Edit Transaction: Edit Transaction
   ///
   /// In en, this message translates to:
   /// **'Edit Transaction'**
   String get editTransaction;
 
-  /// No description provided for @closeModal.
+  /// Close Modal: Close
   ///
   /// In en, this message translates to:
   /// **'Close'**
   String get closeModal;
 
-  /// No description provided for @cancel.
+  /// Cancel: Cancel
   ///
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancel;
 
-  /// No description provided for @saveChanges.
+  /// Save Changes: Save Changes
   ///
   /// In en, this message translates to:
   /// **'Save Changes'**
   String get saveChanges;
 
-  /// No description provided for @editBtn.
+  /// Edit Btn: Edit
   ///
   /// In en, this message translates to:
   /// **'Edit'**
   String get editBtn;
 
-  /// No description provided for @deleteBtn.
+  /// Delete Btn: Delete
   ///
   /// In en, this message translates to:
   /// **'Delete'**
   String get deleteBtn;
 
-  /// No description provided for @confirmDelete.
+  /// Confirm Delete: Are you sure you want to delete this transaction?
   ///
   /// In en, this message translates to:
   /// **'Are you sure you want to delete this transaction?'**
   String get confirmDelete;
 
-  /// No description provided for @confirmDeleteConversion.
+  /// Confirm Delete Conversion: Remove this conversion record?
   ///
   /// In en, this message translates to:
   /// **'Remove this conversion record?'**
   String get confirmDeleteConversion;
 
-  /// No description provided for @rateTag.
+  /// Rate Tag: 1$ = {rate} SYP
   ///
   /// In en, this message translates to:
   /// **'1\$ = {rate} SYP'**
   String rateTag(String rate);
 
-  /// No description provided for @toastAdded.
+  /// Toast Added: Transaction added successfully
   ///
   /// In en, this message translates to:
   /// **'Transaction added successfully'**
   String get toastAdded;
 
-  /// No description provided for @toastUpdated.
+  /// Toast Updated: Transaction updated successfully
   ///
   /// In en, this message translates to:
   /// **'Transaction updated successfully'**
   String get toastUpdated;
 
-  /// No description provided for @toastDeleted.
+  /// Toast Deleted: Transaction deleted
   ///
   /// In en, this message translates to:
   /// **'Transaction deleted'**
   String get toastDeleted;
 
-  /// No description provided for @toastRateUpdated.
+  /// Toast Rate Updated: Exchange rate updated
   ///
   /// In en, this message translates to:
   /// **'Exchange rate updated'**
   String get toastRateUpdated;
 
-  /// No description provided for @validationClientAmount.
+  /// Validation Client Amount: Please enter an amount greater than 0
   ///
   /// In en, this message translates to:
   /// **'Please enter an amount greater than 0'**
   String get validationClientAmount;
 
-  /// No description provided for @validationClientTitle.
+  /// Validation Client Title: Please enter a title
   ///
   /// In en, this message translates to:
   /// **'Please enter a title'**
   String get validationClientTitle;
 
-  /// No description provided for @validationClientRate.
+  /// Validation Client Rate: Exchange rate must be greater than 0
   ///
   /// In en, this message translates to:
   /// **'Exchange rate must be greater than 0'**
   String get validationClientRate;
 
-  /// No description provided for @catFood.
+  /// Cat Food: Food
   ///
   /// In en, this message translates to:
   /// **'Food'**
   String get catFood;
 
-  /// No description provided for @catTransport.
+  /// Cat Transport: Transport
   ///
   /// In en, this message translates to:
   /// **'Transport'**
   String get catTransport;
 
-  /// No description provided for @catUtilities.
+  /// Cat Utilities: Utilities
   ///
   /// In en, this message translates to:
   /// **'Utilities'**
   String get catUtilities;
 
-  /// No description provided for @catEntertainment.
+  /// Cat Entertainment: Entertainment
   ///
   /// In en, this message translates to:
   /// **'Entertainment'**
   String get catEntertainment;
 
-  /// No description provided for @catShopping.
+  /// Cat Shopping: Shopping
   ///
   /// In en, this message translates to:
   /// **'Shopping'**
   String get catShopping;
 
-  /// No description provided for @catHealth.
+  /// Cat Health: Health
   ///
   /// In en, this message translates to:
   /// **'Health'**
   String get catHealth;
 
-  /// No description provided for @catEducation.
+  /// Cat Education: Education
   ///
   /// In en, this message translates to:
   /// **'Education'**
   String get catEducation;
 
-  /// No description provided for @catSalary.
+  /// Cat Salary: Salary
   ///
   /// In en, this message translates to:
   /// **'Salary'**
   String get catSalary;
 
-  /// No description provided for @catFreelance.
+  /// Cat Freelance: Freelance
   ///
   /// In en, this message translates to:
   /// **'Freelance'**
   String get catFreelance;
 
-  /// No description provided for @catBusiness.
+  /// Cat Business: Business
   ///
   /// In en, this message translates to:
   /// **'Business'**
   String get catBusiness;
 
-  /// No description provided for @catGift.
+  /// Cat Gift: Gift
   ///
   /// In en, this message translates to:
   /// **'Gift'**
   String get catGift;
 
-  /// No description provided for @catInvestment.
+  /// Cat Investment: Investment
   ///
   /// In en, this message translates to:
   /// **'Investment'**
   String get catInvestment;
 
-  /// No description provided for @catOther.
+  /// Cat Other: Other
   ///
   /// In en, this message translates to:
   /// **'Other'**
   String get catOther;
 
-  /// No description provided for @sypSymbol.
+  /// Syp Symbol: SYP
   ///
   /// In en, this message translates to:
   /// **'SYP'**
   String get sypSymbol;
 
-  /// No description provided for @onboardingSkip.
+  /// Onboarding Skip: Skip
   ///
   /// In en, this message translates to:
   /// **'Skip'**
   String get onboardingSkip;
 
-  /// No description provided for @onboardingNext.
+  /// Onboarding Next: Next
   ///
   /// In en, this message translates to:
   /// **'Next'**
   String get onboardingNext;
 
-  /// No description provided for @onboardingGetStarted.
+  /// Onboarding Get Started: Get Started
   ///
   /// In en, this message translates to:
   /// **'Get Started'**
   String get onboardingGetStarted;
 
-  /// No description provided for @onboardingSlide1Title.
+  /// Onboarding Slide1 Title: Track Your Daily Money
   ///
   /// In en, this message translates to:
   /// **'Track Your Daily Money'**
   String get onboardingSlide1Title;
 
-  /// No description provided for @onboardingSlide1Desc.
+  /// Onboarding Slide1 Desc: Log expenses and income in seconds with clear monthly summaries and...
   ///
   /// In en, this message translates to:
   /// **'Log expenses and income in seconds with clear monthly summaries and live cash balances.'**
   String get onboardingSlide1Desc;
 
-  /// No description provided for @onboardingSlide2Title.
+  /// Onboarding Slide2 Title: USD ⇄ SYP Made Simple
   ///
   /// In en, this message translates to:
   /// **'USD ⇄ SYP Made Simple'**
   String get onboardingSlide2Title;
 
-  /// No description provided for @onboardingSlide2Desc.
+  /// Onboarding Slide2 Desc: Store each entry in USD or SYP and switch your combined balance any...
   ///
   /// In en, this message translates to:
   /// **'Store each entry in USD or SYP and switch your combined balance anytime using today’s live exchange rate.'**
   String get onboardingSlide2Desc;
 
-  /// No description provided for @onboardingSlide3Title.
+  /// Onboarding Slide3 Title: Your Private Cloud Account
   ///
   /// In en, this message translates to:
   /// **'Your Private Cloud Account'**
   String get onboardingSlide3Title;
 
-  /// No description provided for @onboardingSlide3Desc.
+  /// Onboarding Slide3 Desc: Create your personal account to stay signed in securely and keep yo...
   ///
   /// In en, this message translates to:
   /// **'Create your personal account to stay signed in securely and keep your financial history private.'**
   String get onboardingSlide3Desc;
 
-  /// No description provided for @authWelcomeBack.
+  /// Auth Welcome Back: Welcome Back
   ///
   /// In en, this message translates to:
   /// **'Welcome Back'**
   String get authWelcomeBack;
 
-  /// No description provided for @authLoginSubtitle.
+  /// Auth Login Subtitle: Sign in to access your personal money tracker
   ///
   /// In en, this message translates to:
   /// **'Sign in to access your personal money tracker'**
   String get authLoginSubtitle;
 
-  /// No description provided for @authCreateAccountTitle.
+  /// Auth Create Account Title: Create Account
   ///
   /// In en, this message translates to:
   /// **'Create Account'**
   String get authCreateAccountTitle;
 
-  /// No description provided for @authRegisterSubtitle.
+  /// Auth Register Subtitle: Start tracking your income, spending, and cash wallets
   ///
   /// In en, this message translates to:
   /// **'Start tracking your income, spending, and cash wallets'**
   String get authRegisterSubtitle;
 
-  /// No description provided for @authForgotTitle.
+  /// Auth Forgot Title: Reset Password
   ///
   /// In en, this message translates to:
   /// **'Reset Password'**
   String get authForgotTitle;
 
-  /// No description provided for @authForgotSubtitle.
+  /// Auth Forgot Subtitle: Enter your email and we will send you a password reset link
   ///
   /// In en, this message translates to:
   /// **'Enter your email and we will send you a password reset link'**
   String get authForgotSubtitle;
 
-  /// No description provided for @authFullNameLabel.
+  /// Auth Full Name Label: Full Name
   ///
   /// In en, this message translates to:
   /// **'Full Name'**
   String get authFullNameLabel;
 
-  /// No description provided for @authFullNameHint.
+  /// Auth Full Name Hint: e.g. Hasan Sawaf
   ///
   /// In en, this message translates to:
   /// **'e.g. Hasan Sawaf'**
   String get authFullNameHint;
 
-  /// No description provided for @authEmailLabel.
+  /// Auth Email Label: Email Address
   ///
   /// In en, this message translates to:
   /// **'Email Address'**
   String get authEmailLabel;
 
-  /// No description provided for @authEmailHint.
+  /// Auth Email Hint: name@example.com
   ///
   /// In en, this message translates to:
   /// **'name@example.com'**
   String get authEmailHint;
 
-  /// No description provided for @authPasswordLabel.
+  /// Auth Password Label: Password
   ///
   /// In en, this message translates to:
   /// **'Password'**
   String get authPasswordLabel;
 
-  /// No description provided for @authPasswordHint.
+  /// Auth Password Hint: At least 6 characters
   ///
   /// In en, this message translates to:
   /// **'At least 6 characters'**
   String get authPasswordHint;
 
-  /// No description provided for @authConfirmPasswordLabel.
+  /// Auth Confirm Password Label: Confirm Password
   ///
   /// In en, this message translates to:
   /// **'Confirm Password'**
   String get authConfirmPasswordLabel;
 
-  /// No description provided for @authConfirmPasswordHint.
+  /// Auth Confirm Password Hint: Re-enter your password
   ///
   /// In en, this message translates to:
   /// **'Re-enter your password'**
   String get authConfirmPasswordHint;
 
-  /// No description provided for @authSignInBtn.
+  /// Auth Sign In Btn: Sign In
   ///
   /// In en, this message translates to:
   /// **'Sign In'**
   String get authSignInBtn;
 
-  /// No description provided for @authCreateAccountBtn.
+  /// Auth Create Account Btn: Create Account
   ///
   /// In en, this message translates to:
   /// **'Create Account'**
   String get authCreateAccountBtn;
 
-  /// No description provided for @authForgotPasswordLink.
+  /// Auth Forgot Password Link: Forgot password?
   ///
   /// In en, this message translates to:
   /// **'Forgot password?'**
   String get authForgotPasswordLink;
 
-  /// No description provided for @authSendResetLinkBtn.
+  /// Auth Send Reset Link Btn: Send Reset Link
   ///
   /// In en, this message translates to:
   /// **'Send Reset Link'**
   String get authSendResetLinkBtn;
 
-  /// No description provided for @authBackToSignIn.
+  /// Auth Back To Sign In: Back to Sign In
   ///
   /// In en, this message translates to:
   /// **'Back to Sign In'**
   String get authBackToSignIn;
 
-  /// No description provided for @authNoAccountPrompt.
+  /// Auth No Account Prompt: Don’t have an account?
   ///
   /// In en, this message translates to:
   /// **'Don’t have an account?'**
   String get authNoAccountPrompt;
 
-  /// No description provided for @authHaveAccountPrompt.
+  /// Auth Have Account Prompt: Already have an account?
   ///
   /// In en, this message translates to:
   /// **'Already have an account?'**
   String get authHaveAccountPrompt;
 
-  /// No description provided for @authResetEmailSent.
+  /// Auth Reset Email Sent: Password reset link sent! Check your inbox.
   ///
   /// In en, this message translates to:
   /// **'Password reset link sent! Check your inbox.'**
   String get authResetEmailSent;
 
-  /// No description provided for @authSignOutBtn.
+  /// Auth Sign Out Btn: Sign Out
   ///
   /// In en, this message translates to:
   /// **'Sign Out'**
   String get authSignOutBtn;
 
-  /// No description provided for @authSignOutConfirmTitle.
+  /// Auth Sign Out Confirm Title: Sign out of your account?
   ///
   /// In en, this message translates to:
   /// **'Sign out of your account?'**
   String get authSignOutConfirmTitle;
 
-  /// No description provided for @authSignOutConfirmMessage.
+  /// Auth Sign Out Confirm Message: You will need to sign in again to access your transactions.
   ///
   /// In en, this message translates to:
   /// **'You will need to sign in again to access your transactions.'**
   String get authSignOutConfirmMessage;
 
-  /// No description provided for @authSignedOutToast.
+  /// Auth Signed Out Toast: Signed out successfully
   ///
   /// In en, this message translates to:
   /// **'Signed out successfully'**
   String get authSignedOutToast;
 
-  /// No description provided for @authSignedInWelcome.
+  /// Auth Signed In Welcome: Welcome, {name}!
   ///
   /// In en, this message translates to:
   /// **'Welcome, {name}!'**
   String authSignedInWelcome(String name);
 
-  /// No description provided for @authAccountTitle.
+  /// Auth Account Title: Account & Preferences
   ///
   /// In en, this message translates to:
   /// **'Account & Preferences'**
   String get authAccountTitle;
 
-  /// No description provided for @authSyncActive.
+  /// Auth Sync Active: Cloud Sync Active
   ///
   /// In en, this message translates to:
   /// **'Cloud Sync Active'**
   String get authSyncActive;
 
-  /// No description provided for @authLocalPrivateMode.
+  /// Auth Local Private Mode: Private Device Storage
   ///
   /// In en, this message translates to:
   /// **'Private Device Storage'**
   String get authLocalPrivateMode;
 
-  /// No description provided for @authPersonalDataNote.
+  /// Auth Personal Data Note: Your transactions are stored privately under your account.
   ///
   /// In en, this message translates to:
   /// **'Your transactions are stored privately under your account.'**
   String get authPersonalDataNote;
 
-  /// No description provided for @authAppearanceLabel.
+  /// Auth Appearance Label: Appearance
   ///
   /// In en, this message translates to:
   /// **'Appearance'**
   String get authAppearanceLabel;
 
-  /// No description provided for @authLightMode.
+  /// Auth Light Mode: Light
   ///
   /// In en, this message translates to:
   /// **'Light'**
   String get authLightMode;
 
-  /// No description provided for @authDarkMode.
+  /// Auth Dark Mode: Dark
   ///
   /// In en, this message translates to:
   /// **'Dark'**
   String get authDarkMode;
 
-  /// No description provided for @authLanguageLabel.
+  /// Auth Language Label: Language
   ///
   /// In en, this message translates to:
   /// **'Language'**
   String get authLanguageLabel;
 
-  /// No description provided for @authLanguageEnglish.
+  /// Auth Language English: English
   ///
   /// In en, this message translates to:
   /// **'English'**
   String get authLanguageEnglish;
 
-  /// No description provided for @authLanguageArabic.
+  /// Auth Language Arabic: العربية
   ///
   /// In en, this message translates to:
   /// **'العربية'**
   String get authLanguageArabic;
 
-  /// No description provided for @authDisplayCurrencyLabel.
+  /// Auth Display Currency Label: Display Currency
   ///
   /// In en, this message translates to:
   /// **'Display Currency'**
   String get authDisplayCurrencyLabel;
 
-  /// No description provided for @authValidationNameRequired.
+  /// Auth Validation Name Required: Please enter your name
   ///
   /// In en, this message translates to:
   /// **'Please enter your name'**
   String get authValidationNameRequired;
 
-  /// No description provided for @authValidationEmailInvalid.
+  /// Auth Validation Email Invalid: Please enter a valid email address
   ///
   /// In en, this message translates to:
   /// **'Please enter a valid email address'**
   String get authValidationEmailInvalid;
 
-  /// No description provided for @authValidationPasswordShort.
+  /// Auth Validation Password Short: Password must be at least 6 characters
   ///
   /// In en, this message translates to:
   /// **'Password must be at least 6 characters'**
   String get authValidationPasswordShort;
 
-  /// No description provided for @authValidationPasswordMismatch.
+  /// Auth Validation Password Mismatch: Passwords do not match
   ///
   /// In en, this message translates to:
   /// **'Passwords do not match'**
   String get authValidationPasswordMismatch;
 
-  /// No description provided for @authErrInvalidEmail.
+  /// Auth Err Invalid Email: That email address doesn’t look valid.
   ///
   /// In en, this message translates to:
   /// **'That email address doesn’t look valid.'**
   String get authErrInvalidEmail;
 
-  /// No description provided for @authErrWrongCredentials.
+  /// Auth Err Wrong Credentials: Incorrect email or password. Please try again.
   ///
   /// In en, this message translates to:
   /// **'Incorrect email or password. Please try again.'**
   String get authErrWrongCredentials;
 
-  /// No description provided for @authErrEmailInUse.
+  /// Auth Err Email In Use: An account with this email already exists.
   ///
   /// In en, this message translates to:
   /// **'An account with this email already exists.'**
   String get authErrEmailInUse;
 
-  /// No description provided for @authErrWeakPassword.
+  /// Auth Err Weak Password: Please choose a stronger password (at least 6 characters).
   ///
   /// In en, this message translates to:
   /// **'Please choose a stronger password (at least 6 characters).'**
   String get authErrWeakPassword;
 
-  /// No description provided for @authErrUserDisabled.
+  /// Auth Err User Disabled: This account has been disabled.
   ///
   /// In en, this message translates to:
   /// **'This account has been disabled.'**
   String get authErrUserDisabled;
 
-  /// No description provided for @authErrTooManyRequests.
+  /// Auth Err Too Many Requests: Too many attempts. Please wait a moment and try again.
   ///
   /// In en, this message translates to:
   /// **'Too many attempts. Please wait a moment and try again.'**
   String get authErrTooManyRequests;
 
-  /// No description provided for @authErrNetwork.
+  /// Auth Err Network: No internet connection. Check your network and try again.
   ///
   /// In en, this message translates to:
   /// **'No internet connection. Check your network and try again.'**
   String get authErrNetwork;
 
-  /// No description provided for @authErrServiceUnavailable.
+  /// Auth Err Service Unavailable: Email sign-in is not enabled yet on your cloud project.
   ///
   /// In en, this message translates to:
   /// **'Email sign-in is not enabled yet on your cloud project.'**
   String get authErrServiceUnavailable;
 
-  /// No description provided for @authErrGeneric.
+  /// Auth Err Generic: Something went wrong. Please try again.
   ///
   /// In en, this message translates to:
   /// **'Something went wrong. Please try again.'**
   String get authErrGeneric;
 
-  /// No description provided for @exchangeRateSheetTitle.
+  /// Exchange Rate Sheet Title: Exchange Rate & Currency
   ///
   /// In en, this message translates to:
   /// **'Exchange Rate & Currency'**
   String get exchangeRateSheetTitle;
 
-  /// No description provided for @exchangeRateHelper.
+  /// Exchange Rate Helper: Current rate used for live USD ⇄ SYP display and conversions.
   ///
   /// In en, this message translates to:
   /// **'Current rate used for live USD ⇄ SYP display and conversions.'**
   String get exchangeRateHelper;
 
-  /// No description provided for @saveRateBtn.
+  /// Save Rate Btn: Apply Rate
   ///
   /// In en, this message translates to:
   /// **'Apply Rate'**
   String get saveRateBtn;
 
-  /// No description provided for @pickDateBtn.
+  /// Pick Date Btn: Pick Date
   ///
   /// In en, this message translates to:
   /// **'Pick Date'**
   String get pickDateBtn;
 
-  /// No description provided for @editRateTapHint.
+  /// Edit Rate Tap Hint: Edit rate
   ///
   /// In en, this message translates to:
   /// **'Edit rate'**
   String get editRateTapHint;
 
-  /// No description provided for @selectMonthTitle.
+  /// Select Month Title: Select Month
   ///
   /// In en, this message translates to:
   /// **'Select Month'**
   String get selectMonthTitle;
 
-  /// No description provided for @activeFiltersCount.
+  /// Active Filters Count: {count} active
   ///
   /// In en, this message translates to:
   /// **'{count} active'**
   String activeFiltersCount(int count);
 
-  /// No description provided for @applyFiltersBtn.
+  /// Apply Filters Btn: Apply Filters
   ///
   /// In en, this message translates to:
   /// **'Apply Filters'**
   String get applyFiltersBtn;
 
-  /// No description provided for @transactionDetailsTitle.
+  /// Transaction Details Title: Transaction Details
   ///
   /// In en, this message translates to:
   /// **'Transaction Details'**
   String get transactionDetailsTitle;
 
-  /// No description provided for @dateGroupToday.
+  /// Date Group Today: Today
   ///
   /// In en, this message translates to:
   /// **'Today'**
   String get dateGroupToday;
 
-  /// No description provided for @dateGroupYesterday.
+  /// Date Group Yesterday: Yesterday
   ///
   /// In en, this message translates to:
   /// **'Yesterday'**
   String get dateGroupYesterday;
 
-  /// No description provided for @greetingHi.
+  /// Greeting Hi: Hi, {name}
   ///
   /// In en, this message translates to:
   /// **'Hi, {name}'**
   String greetingHi(String name);
 
-  /// No description provided for @navOverviewShort.
+  /// Nav Overview Short: Overview
   ///
   /// In en, this message translates to:
   /// **'Overview'**
   String get navOverviewShort;
 
-  /// No description provided for @navAddShort.
+  /// Nav Add Short: Add
   ///
   /// In en, this message translates to:
   /// **'Add'**
   String get navAddShort;
 
-  /// No description provided for @navHistoryShort.
+  /// Nav History Short: History
   ///
   /// In en, this message translates to:
   /// **'History'**
   String get navHistoryShort;
 
-  /// No description provided for @showPasswordTooltip.
+  /// Show Password Tooltip: Show password
   ///
   /// In en, this message translates to:
   /// **'Show password'**
   String get showPasswordTooltip;
 
-  /// No description provided for @hidePasswordTooltip.
+  /// Hide Password Tooltip: Hide password
   ///
   /// In en, this message translates to:
   /// **'Hide password'**
   String get hidePasswordTooltip;
 
-  /// No description provided for @clearFieldTooltip.
+  /// Clear Field Tooltip: Clear
   ///
   /// In en, this message translates to:
   /// **'Clear'**
   String get clearFieldTooltip;
 
-  /// No description provided for @entriesCountLabel.
+  /// Entries Count Label: {count} entries
   ///
   /// In en, this message translates to:
   /// **'{count} entries'**
   String entriesCountLabel(int count);
 
-  /// No description provided for @noNotesLabel.
+  /// No Notes Label: No notes added
   ///
   /// In en, this message translates to:
   /// **'No notes added'**
   String get noNotesLabel;
 
-  /// No description provided for @authOrDivider.
+  /// Auth Or Divider: or
   ///
   /// In en, this message translates to:
   /// **'or'**
   String get authOrDivider;
 
-  /// No description provided for @authContinueWithGoogle.
+  /// Auth Continue With Google: Continue with Google
   ///
   /// In en, this message translates to:
   /// **'Continue with Google'**
   String get authContinueWithGoogle;
 
-  /// No description provided for @authErrGoogleCanceled.
+  /// Auth Err Google Canceled: Google sign-in was canceled.
   ///
   /// In en, this message translates to:
   /// **'Google sign-in was canceled.'**
   String get authErrGoogleCanceled;
 
-  /// No description provided for @authErrGoogleNotConfigured.
+  /// Auth Err Google Not Configured: Google sign-in is not configured yet. Please enable it in your clou...
   ///
   /// In en, this message translates to:
   /// **'Google sign-in is not configured yet. Please enable it in your cloud project.'**
   String get authErrGoogleNotConfigured;
 
-  /// No description provided for @navProfileShort.
+  /// Nav Profile Short: Profile
   ///
   /// In en, this message translates to:
   /// **'Profile'**
   String get navProfileShort;
 
-  /// No description provided for @navProfile.
+  /// Nav Profile: Profile
   ///
   /// In en, this message translates to:
   /// **'Profile'**
   String get navProfile;
 
-  /// No description provided for @profileQuickRateTitle.
+  /// Profile Quick Rate Title: Daily Exchange Rate
   ///
   /// In en, this message translates to:
   /// **'Daily Exchange Rate'**
   String get profileQuickRateTitle;
 
-  /// No description provided for @filtersPeriodLabel.
+  /// Filters Period Label: Period
   ///
   /// In en, this message translates to:
   /// **'Period'**
   String get filtersPeriodLabel;
 
-  /// No description provided for @filtersCustomDates.
+  /// Filters Custom Dates: Custom dates
   ///
   /// In en, this message translates to:
   /// **'Custom dates'**
   String get filtersCustomDates;
 
-  /// No description provided for @filterQuickAll.
+  /// Filter Quick All: All
   ///
   /// In en, this message translates to:
   /// **'All'**
   String get filterQuickAll;
 
-  /// No description provided for @filterQuickWeek.
+  /// Filter Quick Week: Week
   ///
   /// In en, this message translates to:
   /// **'Week'**
   String get filterQuickWeek;
 
-  /// No description provided for @filterQuickMonth.
+  /// Filter Quick Month: Month
   ///
   /// In en, this message translates to:
   /// **'Month'**
   String get filterQuickMonth;
 
-  /// No description provided for @sortNewestShort.
+  /// Sort Newest Short: Newest
   ///
   /// In en, this message translates to:
   /// **'Newest'**
   String get sortNewestShort;
 
-  /// No description provided for @sortOldestShort.
+  /// Sort Oldest Short: Oldest
   ///
   /// In en, this message translates to:
   /// **'Oldest'**
   String get sortOldestShort;
 
-  /// No description provided for @sortHighestShort.
+  /// Sort Highest Short: Highest
   ///
   /// In en, this message translates to:
   /// **'Highest'**
   String get sortHighestShort;
 
-  /// No description provided for @sortLowestShort.
+  /// Sort Lowest Short: Lowest
   ///
   /// In en, this message translates to:
   /// **'Lowest'**
   String get sortLowestShort;
 
-  /// No description provided for @searchSimplePlaceholder.
+  /// Search Simple Placeholder: Search transactions...
   ///
   /// In en, this message translates to:
   /// **'Search transactions...'**
   String get searchSimplePlaceholder;
 
-  /// No description provided for @currentUsdBalanceLabel.
+  /// Current Usd Balance Label: Current USD
   ///
   /// In en, this message translates to:
   /// **'Current USD'**
   String get currentUsdBalanceLabel;
 
-  /// No description provided for @currentSypBalanceLabel.
+  /// Current Syp Balance Label: Current SYP
   ///
   /// In en, this message translates to:
   /// **'Current SYP'**
   String get currentSypBalanceLabel;
 
-  /// No description provided for @convertedAtRateHint.
+  /// Converted At Rate Hint: Combined at 1$ = {rate} SYP
   ///
   /// In en, this message translates to:
   /// **'Combined at 1\$ = {rate} SYP'**
   String convertedAtRateHint(String rate);
 
-  /// No description provided for @tapChartHint.
+  /// Tap Chart Hint: Tap any bar or slice for details
   ///
   /// In en, this message translates to:
   /// **'Tap any bar or slice for details'**
   String get tapChartHint;
 
-  /// No description provided for @dayShortLabel.
+  /// Day Short Label: Day {day}
   ///
   /// In en, this message translates to:
   /// **'Day {day}'**
   String dayShortLabel(int day);
 
-  /// No description provided for @topSpendingTitle.
+  /// Top Spending Title: Top Spending
   ///
   /// In en, this message translates to:
   /// **'Top Spending'**
   String get topSpendingTitle;
 
-  /// No description provided for @incomeSourcesTitle.
+  /// Income Sources Title: Income Sources
   ///
   /// In en, this message translates to:
   /// **'Income Sources'**
   String get incomeSourcesTitle;
 
-  /// No description provided for @deleteTransactionTitle.
+  /// Delete Transaction Title: Delete this entry?
   ///
   /// In en, this message translates to:
   /// **'Delete this entry?'**
   String get deleteTransactionTitle;
 
-  /// No description provided for @deleteTransactionMessage.
+  /// Delete Transaction Message: This transaction will be permanently removed from your history and ...
   ///
   /// In en, this message translates to:
   /// **'This transaction will be permanently removed from your history and balances.'**
   String get deleteTransactionMessage;
 
-  /// No description provided for @deleteConversionTitle.
+  /// Delete Conversion Title: Remove this exchange?
   ///
   /// In en, this message translates to:
   /// **'Remove this exchange?'**
   String get deleteConversionTitle;
 
-  /// No description provided for @deleteConversionMessage.
+  /// Delete Conversion Message: The exchanged amount will be returned to your USD balance in hand.
   ///
   /// In en, this message translates to:
   /// **'The exchanged amount will be returned to your USD balance in hand.'**
   String get deleteConversionMessage;
+
+  /// Sync Status Synced: Cloud Sync Active
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud Sync Active'**
+  String get syncStatusSynced;
+
+  /// Sync Status Syncing: Syncing changes...
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing changes...'**
+  String get syncStatusSyncing;
+
+  /// Sync Status Pending: {count} pending upload
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pending upload'**
+  String syncStatusPending(int count);
+
+  /// Sync Status Offline: Offline · Changes saved locally
+  ///
+  /// In en, this message translates to:
+  /// **'Offline · Changes saved locally'**
+  String get syncStatusOffline;
+
+  /// Sync Status Offline Pending: Offline · {count} saved locally
+  ///
+  /// In en, this message translates to:
+  /// **'Offline · {count} saved locally'**
+  String syncStatusOfflinePending(int count);
+
+  /// Sync Now Btn: Sync Now
+  ///
+  /// In en, this message translates to:
+  /// **'Sync Now'**
+  String get syncNowBtn;
+
+  /// Auth Sign Out Pending Note: You have {count} offline changes saved privately for this account o...
+  ///
+  /// In en, this message translates to:
+  /// **'You have {count} offline changes saved privately for this account on this device. They will upload automatically the next time you sign in online.'**
+  String authSignOutPendingNote(int count);
 }
 
 class _AppLocalizationsDelegate

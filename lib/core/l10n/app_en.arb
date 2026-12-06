@@ -1,353 +1,1164 @@
 {
   "@@locale": "en",
   "appTitle": "ExpenseTracker",
+  "@appTitle": {
+    "description": "App Title: ExpenseTracker"
+  },
   "appSubtitle": "Income, real spending, and USD ⇄ SYP exchange tracking",
+  "@appSubtitle": {
+    "description": "App Subtitle: Income, real spending, and USD ⇄ SYP exchange tracking"
+  },
   "navOverview": "Overview & Charts",
+  "@navOverview": {
+    "description": "Nav Overview: Overview & Charts"
+  },
   "navAdd": "Add Entry",
+  "@navAdd": {
+    "description": "Nav Add: Add Entry"
+  },
   "navTransactions": "Transactions",
-
+  "@navTransactions": {
+    "description": "Nav Transactions: Transactions"
+  },
   "todayRateLabel": "Today’s Rate",
+  "@todayRateLabel": {
+    "description": "Today Rate Label: Today’s Rate"
+  },
   "rateUnitPrefix": "1 $ =",
+  "@rateUnitPrefix": {
+    "description": "Rate Unit Prefix: 1 $ ="
+  },
   "rateUnitSuffix": "SYP",
+  "@rateUnitSuffix": {
+    "description": "Rate Unit Suffix: SYP"
+  },
   "displayModeLabel": "View",
+  "@displayModeLabel": {
+    "description": "Display Mode Label: View"
+  },
   "viewBoth": "USD + SYP",
+  "@viewBoth": {
+    "description": "View Both: USD + SYP"
+  },
   "viewUSD": "USD ($)",
+  "@viewUSD": {
+    "description": "View USD: USD ($)"
+  },
   "viewSYP": "SYP (ل.س)",
+  "@viewSYP": {
+    "description": "View SYP: SYP (ل.س)"
+  },
   "toggleThemeAria": "Toggle dark or light theme",
+  "@toggleThemeAria": {
+    "description": "Toggle Theme Aria: Toggle dark or light theme"
+  },
   "toggleLangAria": "Switch language between English and Arabic",
+  "@toggleLangAria": {
+    "description": "Toggle Lang Aria: Switch language between English and Arabic"
+  },
   "increaseRateAria": "Increase exchange rate by 500",
+  "@increaseRateAria": {
+    "description": "Increase Rate Aria: Increase exchange rate by 500"
+  },
   "decreaseRateAria": "Decrease exchange rate by 500",
+  "@decreaseRateAria": {
+    "description": "Decrease Rate Aria: Decrease exchange rate by 500"
+  },
   "usdBtn": "USD ($)",
+  "@usdBtn": {
+    "description": "Usd Btn: USD ($)"
+  },
   "sypBtn": "SYP",
+  "@sypBtn": {
+    "description": "Syp Btn: SYP"
+  },
   "apiChecking": "Checking...",
+  "@apiChecking": {
+    "description": "Api Checking: Checking..."
+  },
   "apiOnline": "Connected",
+  "@apiOnline": {
+    "description": "Api Online: Connected"
+  },
   "apiOffline": "Offline",
-
+  "@apiOffline": {
+    "description": "Api Offline: Offline"
+  },
   "monthlyOverview": "Monthly Overview",
+  "@monthlyOverview": {
+    "description": "Monthly Overview: Monthly Overview"
+  },
   "prevMonth": "Previous month",
+  "@prevMonth": {
+    "description": "Prev Month: Previous month"
+  },
   "nextMonth": "Next month",
+  "@nextMonth": {
+    "description": "Next Month: Next month"
+  },
   "currentMonthBtn": "This Month",
+  "@currentMonthBtn": {
+    "description": "Current Month Btn: This Month"
+  },
   "quickAddExpense": "Expense",
+  "@quickAddExpense": {
+    "description": "Quick Add Expense: Expense"
+  },
   "quickAddIncome": "Income",
+  "@quickAddIncome": {
+    "description": "Quick Add Income: Income"
+  },
   "totalIncome": "Total Income",
+  "@totalIncome": {
+    "description": "Total Income: Total Income"
+  },
   "totalSpent": "Total Spent",
+  "@totalSpent": {
+    "description": "Total Spent: Total Spent"
+  },
   "netBalance": "Net Balance",
+  "@netBalance": {
+    "description": "Net Balance: Net Balance"
+  },
   "walletsLabel": "Cash Wallets",
+  "@walletsLabel": {
+    "description": "Wallets Label: Cash Wallets"
+  },
   "usdWalletLabel": "USD Cash:",
+  "@usdWalletLabel": {
+    "description": "Usd Wallet Label: USD Cash:"
+  },
   "sypWalletLabel": "SYP Cash:",
+  "@sypWalletLabel": {
+    "description": "Syp Wallet Label: SYP Cash:"
+  },
   "incomeVsSpentHint": "Spent {pct}% of income",
   "@incomeVsSpentHint": {
     "placeholders": {
-      "pct": { "type": "String" }
-    }
+      "pct": {
+        "type": "String"
+      }
+    },
+    "description": "Income Vs Spent Hint: Spent {pct}% of income"
   },
   "noIncomeRecorded": "No income recorded this month",
-
+  "@noIncomeRecorded": {
+    "description": "No Income Recorded: No income recorded this month"
+  },
   "cashFlowTitle": "Cash Flow",
+  "@cashFlowTitle": {
+    "description": "Cash Flow Title: Cash Flow"
+  },
   "flowDaily": "Daily (This Month)",
+  "@flowDaily": {
+    "description": "Flow Daily: Daily (This Month)"
+  },
   "flowMonthly": "6-Month Trend",
+  "@flowMonthly": {
+    "description": "Flow Monthly: 6-Month Trend"
+  },
   "flowIncomeLegend": "Income",
+  "@flowIncomeLegend": {
+    "description": "Flow Income Legend: Income"
+  },
   "flowSpentLegend": "Spent",
+  "@flowSpentLegend": {
+    "description": "Flow Spent Legend: Spent"
+  },
   "flowNetLabel": "Net",
+  "@flowNetLabel": {
+    "description": "Flow Net Label: Net"
+  },
   "noChartData": "No transactions in this period yet.",
-
+  "@noChartData": {
+    "description": "No Chart Data: No transactions in this period yet."
+  },
   "categoryFlowTitle": "Category Flow",
+  "@categoryFlowTitle": {
+    "description": "Category Flow Title: Category Flow"
+  },
   "breakdownExpenses": "Expenses",
+  "@breakdownExpenses": {
+    "description": "Breakdown Expenses: Expenses"
+  },
   "breakdownIncome": "Income",
+  "@breakdownIncome": {
+    "description": "Breakdown Income: Income"
+  },
   "noBreakdownData": "No matching records for this month.",
-
+  "@noBreakdownData": {
+    "description": "No Breakdown Data: No matching records for this month."
+  },
   "usdConversionsTitle": "USD Income Exchanges (USD → SYP)",
+  "@usdConversionsTitle": {
+    "description": "Usd Conversions Title: USD Income Exchanges (USD → SYP)"
+  },
   "noUsdIncomes": "No USD income entries for this month.",
+  "@noUsdIncomes": {
+    "description": "No Usd Incomes: No USD income entries for this month."
+  },
   "convertedSummary": "Exchanged {converted} / {total} → {syp}",
   "@convertedSummary": {
     "placeholders": {
-      "converted": { "type": "String" },
-      "total": { "type": "String" },
-      "syp": { "type": "String" }
-    }
+      "converted": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "syp": {
+        "type": "String"
+      }
+    },
+    "description": "Converted Summary: Exchanged {converted} / {total} → {syp}"
   },
   "remainingUsdLabel": "Remaining in USD: {remaining}",
   "@remainingUsdLabel": {
     "placeholders": {
-      "remaining": { "type": "String" }
-    }
+      "remaining": {
+        "type": "String"
+      }
+    },
+    "description": "Remaining Usd Label: Remaining in USD: {remaining}"
   },
   "convertActionBtn": "Exchange $ → SYP",
+  "@convertActionBtn": {
+    "description": "Convert Action Btn: Exchange $ → SYP"
+  },
   "convertModalTitle": "Exchange USD Income to SYP",
+  "@convertModalTitle": {
+    "description": "Convert Modal Title: Exchange USD Income to SYP"
+  },
   "convertAvailableLabel": "Available in USD:",
+  "@convertAvailableLabel": {
+    "description": "Convert Available Label: Available in USD:"
+  },
   "convertUsdAmountLabel": "Exchanged USD ($)",
+  "@convertUsdAmountLabel": {
+    "description": "Convert Usd Amount Label: Exchanged USD ($)"
+  },
   "convertRateLabel": "Exchange Rate (1$ = SYP)",
+  "@convertRateLabel": {
+    "description": "Convert Rate Label: Exchange Rate (1$ = SYP)"
+  },
   "convertDateLabel": "Exchange Date",
+  "@convertDateLabel": {
+    "description": "Convert Date Label: Exchange Date"
+  },
   "convertNotesLabel": "Note (optional)",
+  "@convertNotesLabel": {
+    "description": "Convert Notes Label: Note (optional)"
+  },
   "convertNotesPlaceholder": "e.g. Exchange office",
+  "@convertNotesPlaceholder": {
+    "description": "Convert Notes Placeholder: e.g. Exchange office"
+  },
   "convertReceivePreview": "You receive: {syp}",
   "@convertReceivePreview": {
     "placeholders": {
-      "syp": { "type": "String" }
-    }
+      "syp": {
+        "type": "String"
+      }
+    },
+    "description": "Convert Receive Preview: You receive: {syp}"
   },
   "convertSubmitBtn": "Record Exchange",
+  "@convertSubmitBtn": {
+    "description": "Convert Submit Btn: Record Exchange"
+  },
   "convertHistoryLabel": "Recorded Exchanges",
+  "@convertHistoryLabel": {
+    "description": "Convert History Label: Recorded Exchanges"
+  },
   "convertAllBtn": "All Remaining",
+  "@convertAllBtn": {
+    "description": "Convert All Btn: All Remaining"
+  },
   "removeConversionAria": "Remove exchange",
+  "@removeConversionAria": {
+    "description": "Remove Conversion Aria: Remove exchange"
+  },
   "toastConverted": "USD → SYP exchange recorded",
+  "@toastConverted": {
+    "description": "Toast Converted: USD → SYP exchange recorded"
+  },
   "toastConversionDeleted": "Exchange removed",
-
+  "@toastConversionDeleted": {
+    "description": "Toast Conversion Deleted: Exchange removed"
+  },
   "addTransaction": "Add Transaction",
+  "@addTransaction": {
+    "description": "Add Transaction: Add Transaction"
+  },
   "addPageSubtitle": "Record a daily expense or new income in USD or SYP",
+  "@addPageSubtitle": {
+    "description": "Add Page Subtitle: Record a daily expense or new income in USD or SYP"
+  },
   "recentAdditionsTitle": "Recent Entries",
+  "@recentAdditionsTitle": {
+    "description": "Recent Additions Title: Recent Entries"
+  },
   "viewAllTransactionsBtn": "View all",
+  "@viewAllTransactionsBtn": {
+    "description": "View All Transactions Btn: View all"
+  },
   "todayBtn": "Today",
+  "@todayBtn": {
+    "description": "Today Btn: Today"
+  },
   "yesterdayBtn": "Yesterday",
+  "@yesterdayBtn": {
+    "description": "Yesterday Btn: Yesterday"
+  },
   "typeExpense": "Expense",
+  "@typeExpense": {
+    "description": "Type Expense: Expense"
+  },
   "typeIncome": "Income",
+  "@typeIncome": {
+    "description": "Type Income: Income"
+  },
   "titleLabel": "Title",
+  "@titleLabel": {
+    "description": "Title Label: Title"
+  },
   "titlePlaceholderExpense": "e.g. Groceries, Taxi, Internet",
+  "@titlePlaceholderExpense": {
+    "description": "Title Placeholder Expense: e.g. Groceries, Taxi, Internet"
+  },
   "titlePlaceholderIncome": "e.g. Monthly Salary, Freelance Project",
+  "@titlePlaceholderIncome": {
+    "description": "Title Placeholder Income: e.g. Monthly Salary, Freelance Project"
+  },
   "amountLabel": "Amount",
+  "@amountLabel": {
+    "description": "Amount Label: Amount"
+  },
   "currencyLabel": "Currency",
+  "@currencyLabel": {
+    "description": "Currency Label: Currency"
+  },
   "exchangeRateLabel": "Current Rate (1$ = SYP)",
+  "@exchangeRateLabel": {
+    "description": "Exchange Rate Label: Current Rate (1$ = SYP)"
+  },
   "equivalentPrefix": "Equivalent:",
+  "@equivalentPrefix": {
+    "description": "Equivalent Prefix: Equivalent:"
+  },
   "categoryLabel": "Category",
+  "@categoryLabel": {
+    "description": "Category Label: Category"
+  },
   "dateLabel": "Date",
+  "@dateLabel": {
+    "description": "Date Label: Date"
+  },
   "notesLabel": "Notes",
+  "@notesLabel": {
+    "description": "Notes Label: Notes"
+  },
   "optionalTag": "(optional)",
+  "@optionalTag": {
+    "description": "Optional Tag: (optional)"
+  },
   "notesPlaceholder": "Add any details...",
+  "@notesPlaceholder": {
+    "description": "Notes Placeholder: Add any details..."
+  },
   "saveExpenseBtn": "Add Expense",
+  "@saveExpenseBtn": {
+    "description": "Save Expense Btn: Add Expense"
+  },
   "saveIncomeBtn": "Add Income",
-
+  "@saveIncomeBtn": {
+    "description": "Save Income Btn: Add Income"
+  },
   "initialConvertToggle": "Did you exchange part of this USD income to SYP?",
+  "@initialConvertToggle": {
+    "description": "Initial Convert Toggle: Did you exchange part of this USD income to SYP?"
+  },
   "initialConvertAmountLabel": "Exchanged USD ($)",
+  "@initialConvertAmountLabel": {
+    "description": "Initial Convert Amount Label: Exchanged USD ($)"
+  },
   "initialConvertRateLabel": "Exchange Rate (1$ = SYP)",
+  "@initialConvertRateLabel": {
+    "description": "Initial Convert Rate Label: Exchange Rate (1$ = SYP)"
+  },
   "initialConvertSummary": "In hand: {rem} USD + {syp} (exchanged {usd})",
   "@initialConvertSummary": {
     "placeholders": {
-      "usd": { "type": "String" },
-      "syp": { "type": "String" },
-      "rem": { "type": "String" }
-    }
+      "usd": {
+        "type": "String"
+      },
+      "syp": {
+        "type": "String"
+      },
+      "rem": {
+        "type": "String"
+      }
+    },
+    "description": "Initial Convert Summary: In hand: {rem} USD + {syp} (exchanged {usd})"
   },
   "useAppRateChip": "Use app rate ({rate})",
   "@useAppRateChip": {
     "placeholders": {
-      "rate": { "type": "String" }
-    }
+      "rate": {
+        "type": "String"
+      }
+    },
+    "description": "Use App Rate Chip: Use app rate ({rate})"
   },
-
   "historyHeading": "Transactions",
+  "@historyHeading": {
+    "description": "History Heading: Transactions"
+  },
   "searchPlaceholder": "Search title or notes...",
+  "@searchPlaceholder": {
+    "description": "Search Placeholder: Search title or notes..."
+  },
   "searchAria": "Search transactions",
+  "@searchAria": {
+    "description": "Search Aria: Search transactions"
+  },
   "filtersBtn": "Filters",
+  "@filtersBtn": {
+    "description": "Filters Btn: Filters"
+  },
   "filterAll": "All",
+  "@filterAll": {
+    "description": "Filter All: All"
+  },
   "filterExpenses": "Expenses",
+  "@filterExpenses": {
+    "description": "Filter Expenses: Expenses"
+  },
   "filterIncome": "Income",
+  "@filterIncome": {
+    "description": "Filter Income: Income"
+  },
   "presetAll": "All Time",
+  "@presetAll": {
+    "description": "Preset All: All Time"
+  },
   "presetToday": "Today",
+  "@presetToday": {
+    "description": "Preset Today: Today"
+  },
   "presetWeek": "This Week",
+  "@presetWeek": {
+    "description": "Preset Week: This Week"
+  },
   "presetMonth": "This Month",
+  "@presetMonth": {
+    "description": "Preset Month: This Month"
+  },
   "allCategories": "All Categories",
+  "@allCategories": {
+    "description": "All Categories: All Categories"
+  },
   "multiCategoriesCount": "{count} categories",
   "@multiCategoriesCount": {
     "placeholders": {
-      "count": { "type": "int" }
-    }
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Multi Categories Count: {count} categories"
   },
   "allCurrencies": "All Currencies",
+  "@allCurrencies": {
+    "description": "All Currencies: All Currencies"
+  },
   "fromDate": "From",
+  "@fromDate": {
+    "description": "From Date: From"
+  },
   "toDate": "To",
+  "@toDate": {
+    "description": "To Date: To"
+  },
   "minUsd": "Min $",
+  "@minUsd": {
+    "description": "Min Usd: Min $"
+  },
   "maxUsd": "Max $",
+  "@maxUsd": {
+    "description": "Max Usd: Max $"
+  },
   "sortLabel": "Sort",
+  "@sortLabel": {
+    "description": "Sort Label: Sort"
+  },
   "sortNewest": "Newest First",
+  "@sortNewest": {
+    "description": "Sort Newest: Newest First"
+  },
   "sortOldest": "Oldest First",
+  "@sortOldest": {
+    "description": "Sort Oldest: Oldest First"
+  },
   "sortHighest": "Highest Amount ($)",
+  "@sortHighest": {
+    "description": "Sort Highest: Highest Amount ($)"
+  },
   "sortLowest": "Lowest Amount ($)",
+  "@sortLowest": {
+    "description": "Sort Lowest: Lowest Amount ($)"
+  },
   "resetFilters": "Reset",
+  "@resetFilters": {
+    "description": "Reset Filters: Reset"
+  },
   "filteredIncome": "Income:",
+  "@filteredIncome": {
+    "description": "Filtered Income: Income:"
+  },
   "filteredSpent": "Spent:",
+  "@filteredSpent": {
+    "description": "Filtered Spent: Spent:"
+  },
   "filteredNet": "Net:",
+  "@filteredNet": {
+    "description": "Filtered Net: Net:"
+  },
   "loadingText": "Loading transactions...",
+  "@loadingText": {
+    "description": "Loading Text: Loading transactions..."
+  },
   "emptyExpenses": "No transactions match your filters. Try adjusting filters or add one.",
-
+  "@emptyExpenses": {
+    "description": "Empty Expenses: No transactions match your filters. Try adjusting filters or add one."
+  },
   "editTransaction": "Edit Transaction",
+  "@editTransaction": {
+    "description": "Edit Transaction: Edit Transaction"
+  },
   "closeModal": "Close",
+  "@closeModal": {
+    "description": "Close Modal: Close"
+  },
   "cancel": "Cancel",
+  "@cancel": {
+    "description": "Cancel: Cancel"
+  },
   "saveChanges": "Save Changes",
+  "@saveChanges": {
+    "description": "Save Changes: Save Changes"
+  },
   "editBtn": "Edit",
+  "@editBtn": {
+    "description": "Edit Btn: Edit"
+  },
   "deleteBtn": "Delete",
+  "@deleteBtn": {
+    "description": "Delete Btn: Delete"
+  },
   "confirmDelete": "Are you sure you want to delete this transaction?",
+  "@confirmDelete": {
+    "description": "Confirm Delete: Are you sure you want to delete this transaction?"
+  },
   "confirmDeleteConversion": "Remove this conversion record?",
+  "@confirmDeleteConversion": {
+    "description": "Confirm Delete Conversion: Remove this conversion record?"
+  },
   "rateTag": "1$ = {rate} SYP",
   "@rateTag": {
     "placeholders": {
-      "rate": { "type": "String" }
-    }
+      "rate": {
+        "type": "String"
+      }
+    },
+    "description": "Rate Tag: 1$ = {rate} SYP"
   },
-
   "toastAdded": "Transaction added successfully",
+  "@toastAdded": {
+    "description": "Toast Added: Transaction added successfully"
+  },
   "toastUpdated": "Transaction updated successfully",
+  "@toastUpdated": {
+    "description": "Toast Updated: Transaction updated successfully"
+  },
   "toastDeleted": "Transaction deleted",
+  "@toastDeleted": {
+    "description": "Toast Deleted: Transaction deleted"
+  },
   "toastRateUpdated": "Exchange rate updated",
+  "@toastRateUpdated": {
+    "description": "Toast Rate Updated: Exchange rate updated"
+  },
   "validationClientAmount": "Please enter an amount greater than 0",
+  "@validationClientAmount": {
+    "description": "Validation Client Amount: Please enter an amount greater than 0"
+  },
   "validationClientTitle": "Please enter a title",
+  "@validationClientTitle": {
+    "description": "Validation Client Title: Please enter a title"
+  },
   "validationClientRate": "Exchange rate must be greater than 0",
-
+  "@validationClientRate": {
+    "description": "Validation Client Rate: Exchange rate must be greater than 0"
+  },
   "catFood": "Food",
+  "@catFood": {
+    "description": "Cat Food: Food"
+  },
   "catTransport": "Transport",
+  "@catTransport": {
+    "description": "Cat Transport: Transport"
+  },
   "catUtilities": "Utilities",
+  "@catUtilities": {
+    "description": "Cat Utilities: Utilities"
+  },
   "catEntertainment": "Entertainment",
+  "@catEntertainment": {
+    "description": "Cat Entertainment: Entertainment"
+  },
   "catShopping": "Shopping",
+  "@catShopping": {
+    "description": "Cat Shopping: Shopping"
+  },
   "catHealth": "Health",
+  "@catHealth": {
+    "description": "Cat Health: Health"
+  },
   "catEducation": "Education",
+  "@catEducation": {
+    "description": "Cat Education: Education"
+  },
   "catSalary": "Salary",
+  "@catSalary": {
+    "description": "Cat Salary: Salary"
+  },
   "catFreelance": "Freelance",
+  "@catFreelance": {
+    "description": "Cat Freelance: Freelance"
+  },
   "catBusiness": "Business",
+  "@catBusiness": {
+    "description": "Cat Business: Business"
+  },
   "catGift": "Gift",
+  "@catGift": {
+    "description": "Cat Gift: Gift"
+  },
   "catInvestment": "Investment",
+  "@catInvestment": {
+    "description": "Cat Investment: Investment"
+  },
   "catOther": "Other",
+  "@catOther": {
+    "description": "Cat Other: Other"
+  },
   "sypSymbol": "SYP",
-
+  "@sypSymbol": {
+    "description": "Syp Symbol: SYP"
+  },
   "onboardingSkip": "Skip",
+  "@onboardingSkip": {
+    "description": "Onboarding Skip: Skip"
+  },
   "onboardingNext": "Next",
+  "@onboardingNext": {
+    "description": "Onboarding Next: Next"
+  },
   "onboardingGetStarted": "Get Started",
+  "@onboardingGetStarted": {
+    "description": "Onboarding Get Started: Get Started"
+  },
   "onboardingSlide1Title": "Track Your Daily Money",
+  "@onboardingSlide1Title": {
+    "description": "Onboarding Slide1 Title: Track Your Daily Money"
+  },
   "onboardingSlide1Desc": "Log expenses and income in seconds with clear monthly summaries and live cash balances.",
+  "@onboardingSlide1Desc": {
+    "description": "Onboarding Slide1 Desc: Log expenses and income in seconds with clear monthly summaries and..."
+  },
   "onboardingSlide2Title": "USD ⇄ SYP Made Simple",
+  "@onboardingSlide2Title": {
+    "description": "Onboarding Slide2 Title: USD ⇄ SYP Made Simple"
+  },
   "onboardingSlide2Desc": "Store each entry in USD or SYP and switch your combined balance anytime using today’s live exchange rate.",
+  "@onboardingSlide2Desc": {
+    "description": "Onboarding Slide2 Desc: Store each entry in USD or SYP and switch your combined balance any..."
+  },
   "onboardingSlide3Title": "Your Private Cloud Account",
+  "@onboardingSlide3Title": {
+    "description": "Onboarding Slide3 Title: Your Private Cloud Account"
+  },
   "onboardingSlide3Desc": "Create your personal account to stay signed in securely and keep your financial history private.",
-
+  "@onboardingSlide3Desc": {
+    "description": "Onboarding Slide3 Desc: Create your personal account to stay signed in securely and keep yo..."
+  },
   "authWelcomeBack": "Welcome Back",
+  "@authWelcomeBack": {
+    "description": "Auth Welcome Back: Welcome Back"
+  },
   "authLoginSubtitle": "Sign in to access your personal money tracker",
+  "@authLoginSubtitle": {
+    "description": "Auth Login Subtitle: Sign in to access your personal money tracker"
+  },
   "authCreateAccountTitle": "Create Account",
+  "@authCreateAccountTitle": {
+    "description": "Auth Create Account Title: Create Account"
+  },
   "authRegisterSubtitle": "Start tracking your income, spending, and cash wallets",
+  "@authRegisterSubtitle": {
+    "description": "Auth Register Subtitle: Start tracking your income, spending, and cash wallets"
+  },
   "authForgotTitle": "Reset Password",
+  "@authForgotTitle": {
+    "description": "Auth Forgot Title: Reset Password"
+  },
   "authForgotSubtitle": "Enter your email and we will send you a password reset link",
+  "@authForgotSubtitle": {
+    "description": "Auth Forgot Subtitle: Enter your email and we will send you a password reset link"
+  },
   "authFullNameLabel": "Full Name",
+  "@authFullNameLabel": {
+    "description": "Auth Full Name Label: Full Name"
+  },
   "authFullNameHint": "e.g. Hasan Sawaf",
+  "@authFullNameHint": {
+    "description": "Auth Full Name Hint: e.g. Hasan Sawaf"
+  },
   "authEmailLabel": "Email Address",
+  "@authEmailLabel": {
+    "description": "Auth Email Label: Email Address"
+  },
   "authEmailHint": "name@example.com",
+  "@authEmailHint": {
+    "description": "Auth Email Hint: name@example.com"
+  },
   "authPasswordLabel": "Password",
+  "@authPasswordLabel": {
+    "description": "Auth Password Label: Password"
+  },
   "authPasswordHint": "At least 6 characters",
+  "@authPasswordHint": {
+    "description": "Auth Password Hint: At least 6 characters"
+  },
   "authConfirmPasswordLabel": "Confirm Password",
+  "@authConfirmPasswordLabel": {
+    "description": "Auth Confirm Password Label: Confirm Password"
+  },
   "authConfirmPasswordHint": "Re-enter your password",
+  "@authConfirmPasswordHint": {
+    "description": "Auth Confirm Password Hint: Re-enter your password"
+  },
   "authSignInBtn": "Sign In",
+  "@authSignInBtn": {
+    "description": "Auth Sign In Btn: Sign In"
+  },
   "authCreateAccountBtn": "Create Account",
+  "@authCreateAccountBtn": {
+    "description": "Auth Create Account Btn: Create Account"
+  },
   "authForgotPasswordLink": "Forgot password?",
+  "@authForgotPasswordLink": {
+    "description": "Auth Forgot Password Link: Forgot password?"
+  },
   "authSendResetLinkBtn": "Send Reset Link",
+  "@authSendResetLinkBtn": {
+    "description": "Auth Send Reset Link Btn: Send Reset Link"
+  },
   "authBackToSignIn": "Back to Sign In",
+  "@authBackToSignIn": {
+    "description": "Auth Back To Sign In: Back to Sign In"
+  },
   "authNoAccountPrompt": "Don’t have an account?",
+  "@authNoAccountPrompt": {
+    "description": "Auth No Account Prompt: Don’t have an account?"
+  },
   "authHaveAccountPrompt": "Already have an account?",
+  "@authHaveAccountPrompt": {
+    "description": "Auth Have Account Prompt: Already have an account?"
+  },
   "authResetEmailSent": "Password reset link sent! Check your inbox.",
+  "@authResetEmailSent": {
+    "description": "Auth Reset Email Sent: Password reset link sent! Check your inbox."
+  },
   "authSignOutBtn": "Sign Out",
+  "@authSignOutBtn": {
+    "description": "Auth Sign Out Btn: Sign Out"
+  },
   "authSignOutConfirmTitle": "Sign out of your account?",
+  "@authSignOutConfirmTitle": {
+    "description": "Auth Sign Out Confirm Title: Sign out of your account?"
+  },
   "authSignOutConfirmMessage": "You will need to sign in again to access your transactions.",
+  "@authSignOutConfirmMessage": {
+    "description": "Auth Sign Out Confirm Message: You will need to sign in again to access your transactions."
+  },
   "authSignedOutToast": "Signed out successfully",
+  "@authSignedOutToast": {
+    "description": "Auth Signed Out Toast: Signed out successfully"
+  },
   "authSignedInWelcome": "Welcome, {name}!",
   "@authSignedInWelcome": {
     "placeholders": {
-      "name": { "type": "String" }
-    }
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Auth Signed In Welcome: Welcome, {name}!"
   },
   "authAccountTitle": "Account & Preferences",
+  "@authAccountTitle": {
+    "description": "Auth Account Title: Account & Preferences"
+  },
   "authSyncActive": "Cloud Sync Active",
+  "@authSyncActive": {
+    "description": "Auth Sync Active: Cloud Sync Active"
+  },
   "authLocalPrivateMode": "Private Device Storage",
+  "@authLocalPrivateMode": {
+    "description": "Auth Local Private Mode: Private Device Storage"
+  },
   "authPersonalDataNote": "Your transactions are stored privately under your account.",
+  "@authPersonalDataNote": {
+    "description": "Auth Personal Data Note: Your transactions are stored privately under your account."
+  },
   "authAppearanceLabel": "Appearance",
+  "@authAppearanceLabel": {
+    "description": "Auth Appearance Label: Appearance"
+  },
   "authLightMode": "Light",
+  "@authLightMode": {
+    "description": "Auth Light Mode: Light"
+  },
   "authDarkMode": "Dark",
+  "@authDarkMode": {
+    "description": "Auth Dark Mode: Dark"
+  },
   "authLanguageLabel": "Language",
+  "@authLanguageLabel": {
+    "description": "Auth Language Label: Language"
+  },
   "authLanguageEnglish": "English",
+  "@authLanguageEnglish": {
+    "description": "Auth Language English: English"
+  },
   "authLanguageArabic": "العربية",
+  "@authLanguageArabic": {
+    "description": "Auth Language Arabic: العربية"
+  },
   "authDisplayCurrencyLabel": "Display Currency",
+  "@authDisplayCurrencyLabel": {
+    "description": "Auth Display Currency Label: Display Currency"
+  },
   "authValidationNameRequired": "Please enter your name",
+  "@authValidationNameRequired": {
+    "description": "Auth Validation Name Required: Please enter your name"
+  },
   "authValidationEmailInvalid": "Please enter a valid email address",
+  "@authValidationEmailInvalid": {
+    "description": "Auth Validation Email Invalid: Please enter a valid email address"
+  },
   "authValidationPasswordShort": "Password must be at least 6 characters",
+  "@authValidationPasswordShort": {
+    "description": "Auth Validation Password Short: Password must be at least 6 characters"
+  },
   "authValidationPasswordMismatch": "Passwords do not match",
-
+  "@authValidationPasswordMismatch": {
+    "description": "Auth Validation Password Mismatch: Passwords do not match"
+  },
   "authErrInvalidEmail": "That email address doesn’t look valid.",
+  "@authErrInvalidEmail": {
+    "description": "Auth Err Invalid Email: That email address doesn’t look valid."
+  },
   "authErrWrongCredentials": "Incorrect email or password. Please try again.",
+  "@authErrWrongCredentials": {
+    "description": "Auth Err Wrong Credentials: Incorrect email or password. Please try again."
+  },
   "authErrEmailInUse": "An account with this email already exists.",
+  "@authErrEmailInUse": {
+    "description": "Auth Err Email In Use: An account with this email already exists."
+  },
   "authErrWeakPassword": "Please choose a stronger password (at least 6 characters).",
+  "@authErrWeakPassword": {
+    "description": "Auth Err Weak Password: Please choose a stronger password (at least 6 characters)."
+  },
   "authErrUserDisabled": "This account has been disabled.",
+  "@authErrUserDisabled": {
+    "description": "Auth Err User Disabled: This account has been disabled."
+  },
   "authErrTooManyRequests": "Too many attempts. Please wait a moment and try again.",
+  "@authErrTooManyRequests": {
+    "description": "Auth Err Too Many Requests: Too many attempts. Please wait a moment and try again."
+  },
   "authErrNetwork": "No internet connection. Check your network and try again.",
+  "@authErrNetwork": {
+    "description": "Auth Err Network: No internet connection. Check your network and try again."
+  },
   "authErrServiceUnavailable": "Email sign-in is not enabled yet on your cloud project.",
+  "@authErrServiceUnavailable": {
+    "description": "Auth Err Service Unavailable: Email sign-in is not enabled yet on your cloud project."
+  },
   "authErrGeneric": "Something went wrong. Please try again.",
-
+  "@authErrGeneric": {
+    "description": "Auth Err Generic: Something went wrong. Please try again."
+  },
   "exchangeRateSheetTitle": "Exchange Rate & Currency",
+  "@exchangeRateSheetTitle": {
+    "description": "Exchange Rate Sheet Title: Exchange Rate & Currency"
+  },
   "exchangeRateHelper": "Current rate used for live USD ⇄ SYP display and conversions.",
+  "@exchangeRateHelper": {
+    "description": "Exchange Rate Helper: Current rate used for live USD ⇄ SYP display and conversions."
+  },
   "saveRateBtn": "Apply Rate",
+  "@saveRateBtn": {
+    "description": "Save Rate Btn: Apply Rate"
+  },
   "pickDateBtn": "Pick Date",
+  "@pickDateBtn": {
+    "description": "Pick Date Btn: Pick Date"
+  },
   "editRateTapHint": "Edit rate",
+  "@editRateTapHint": {
+    "description": "Edit Rate Tap Hint: Edit rate"
+  },
   "selectMonthTitle": "Select Month",
+  "@selectMonthTitle": {
+    "description": "Select Month Title: Select Month"
+  },
   "activeFiltersCount": "{count} active",
   "@activeFiltersCount": {
     "placeholders": {
-      "count": { "type": "int" }
-    }
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Active Filters Count: {count} active"
   },
   "applyFiltersBtn": "Apply Filters",
+  "@applyFiltersBtn": {
+    "description": "Apply Filters Btn: Apply Filters"
+  },
   "transactionDetailsTitle": "Transaction Details",
+  "@transactionDetailsTitle": {
+    "description": "Transaction Details Title: Transaction Details"
+  },
   "dateGroupToday": "Today",
+  "@dateGroupToday": {
+    "description": "Date Group Today: Today"
+  },
   "dateGroupYesterday": "Yesterday",
+  "@dateGroupYesterday": {
+    "description": "Date Group Yesterday: Yesterday"
+  },
   "greetingHi": "Hi, {name}",
   "@greetingHi": {
     "placeholders": {
-      "name": { "type": "String" }
-    }
+      "name": {
+        "type": "String"
+      }
+    },
+    "description": "Greeting Hi: Hi, {name}"
   },
   "navOverviewShort": "Overview",
+  "@navOverviewShort": {
+    "description": "Nav Overview Short: Overview"
+  },
   "navAddShort": "Add",
+  "@navAddShort": {
+    "description": "Nav Add Short: Add"
+  },
   "navHistoryShort": "History",
+  "@navHistoryShort": {
+    "description": "Nav History Short: History"
+  },
   "showPasswordTooltip": "Show password",
+  "@showPasswordTooltip": {
+    "description": "Show Password Tooltip: Show password"
+  },
   "hidePasswordTooltip": "Hide password",
+  "@hidePasswordTooltip": {
+    "description": "Hide Password Tooltip: Hide password"
+  },
   "clearFieldTooltip": "Clear",
+  "@clearFieldTooltip": {
+    "description": "Clear Field Tooltip: Clear"
+  },
   "entriesCountLabel": "{count} entries",
   "@entriesCountLabel": {
     "placeholders": {
-      "count": { "type": "int" }
-    }
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Entries Count Label: {count} entries"
   },
   "noNotesLabel": "No notes added",
-
+  "@noNotesLabel": {
+    "description": "No Notes Label: No notes added"
+  },
   "authOrDivider": "or",
+  "@authOrDivider": {
+    "description": "Auth Or Divider: or"
+  },
   "authContinueWithGoogle": "Continue with Google",
+  "@authContinueWithGoogle": {
+    "description": "Auth Continue With Google: Continue with Google"
+  },
   "authErrGoogleCanceled": "Google sign-in was canceled.",
+  "@authErrGoogleCanceled": {
+    "description": "Auth Err Google Canceled: Google sign-in was canceled."
+  },
   "authErrGoogleNotConfigured": "Google sign-in is not configured yet. Please enable it in your cloud project.",
+  "@authErrGoogleNotConfigured": {
+    "description": "Auth Err Google Not Configured: Google sign-in is not configured yet. Please enable it in your clou..."
+  },
   "navProfileShort": "Profile",
+  "@navProfileShort": {
+    "description": "Nav Profile Short: Profile"
+  },
   "navProfile": "Profile",
+  "@navProfile": {
+    "description": "Nav Profile: Profile"
+  },
   "profileQuickRateTitle": "Daily Exchange Rate",
+  "@profileQuickRateTitle": {
+    "description": "Profile Quick Rate Title: Daily Exchange Rate"
+  },
   "filtersPeriodLabel": "Period",
+  "@filtersPeriodLabel": {
+    "description": "Filters Period Label: Period"
+  },
   "filtersCustomDates": "Custom dates",
+  "@filtersCustomDates": {
+    "description": "Filters Custom Dates: Custom dates"
+  },
   "filterQuickAll": "All",
+  "@filterQuickAll": {
+    "description": "Filter Quick All: All"
+  },
   "filterQuickWeek": "Week",
+  "@filterQuickWeek": {
+    "description": "Filter Quick Week: Week"
+  },
   "filterQuickMonth": "Month",
+  "@filterQuickMonth": {
+    "description": "Filter Quick Month: Month"
+  },
   "sortNewestShort": "Newest",
+  "@sortNewestShort": {
+    "description": "Sort Newest Short: Newest"
+  },
   "sortOldestShort": "Oldest",
+  "@sortOldestShort": {
+    "description": "Sort Oldest Short: Oldest"
+  },
   "sortHighestShort": "Highest",
+  "@sortHighestShort": {
+    "description": "Sort Highest Short: Highest"
+  },
   "sortLowestShort": "Lowest",
+  "@sortLowestShort": {
+    "description": "Sort Lowest Short: Lowest"
+  },
   "searchSimplePlaceholder": "Search transactions...",
-
+  "@searchSimplePlaceholder": {
+    "description": "Search Simple Placeholder: Search transactions..."
+  },
   "currentUsdBalanceLabel": "Current USD",
+  "@currentUsdBalanceLabel": {
+    "description": "Current Usd Balance Label: Current USD"
+  },
   "currentSypBalanceLabel": "Current SYP",
+  "@currentSypBalanceLabel": {
+    "description": "Current Syp Balance Label: Current SYP"
+  },
   "convertedAtRateHint": "Combined at 1$ = {rate} SYP",
   "@convertedAtRateHint": {
     "placeholders": {
-      "rate": { "type": "String" }
-    }
+      "rate": {
+        "type": "String"
+      }
+    },
+    "description": "Converted At Rate Hint: Combined at 1$ = {rate} SYP"
   },
   "tapChartHint": "Tap any bar or slice for details",
+  "@tapChartHint": {
+    "description": "Tap Chart Hint: Tap any bar or slice for details"
+  },
   "dayShortLabel": "Day {day}",
   "@dayShortLabel": {
     "placeholders": {
-      "day": { "type": "int" }
-    }
+      "day": {
+        "type": "int"
+      }
+    },
+    "description": "Day Short Label: Day {day}"
   },
   "topSpendingTitle": "Top Spending",
+  "@topSpendingTitle": {
+    "description": "Top Spending Title: Top Spending"
+  },
   "incomeSourcesTitle": "Income Sources",
+  "@incomeSourcesTitle": {
+    "description": "Income Sources Title: Income Sources"
+  },
   "deleteTransactionTitle": "Delete this entry?",
+  "@deleteTransactionTitle": {
+    "description": "Delete Transaction Title: Delete this entry?"
+  },
   "deleteTransactionMessage": "This transaction will be permanently removed from your history and balances.",
+  "@deleteTransactionMessage": {
+    "description": "Delete Transaction Message: This transaction will be permanently removed from your history and ..."
+  },
   "deleteConversionTitle": "Remove this exchange?",
-  "deleteConversionMessage": "The exchanged amount will be returned to your USD balance in hand."
+  "@deleteConversionTitle": {
+    "description": "Delete Conversion Title: Remove this exchange?"
+  },
+  "deleteConversionMessage": "The exchanged amount will be returned to your USD balance in hand.",
+  "@deleteConversionMessage": {
+    "description": "Delete Conversion Message: The exchanged amount will be returned to your USD balance in hand."
+  },
+  "syncStatusSynced": "Cloud Sync Active",
+  "@syncStatusSynced": {
+    "description": "Sync Status Synced: Cloud Sync Active"
+  },
+  "syncStatusSyncing": "Syncing changes...",
+  "@syncStatusSyncing": {
+    "description": "Sync Status Syncing: Syncing changes..."
+  },
+  "syncStatusPending": "{count} pending upload",
+  "@syncStatusPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Sync Status Pending: {count} pending upload"
+  },
+  "syncStatusOffline": "Offline · Changes saved locally",
+  "@syncStatusOffline": {
+    "description": "Sync Status Offline: Offline · Changes saved locally"
+  },
+  "syncStatusOfflinePending": "Offline · {count} saved locally",
+  "@syncStatusOfflinePending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Sync Status Offline Pending: Offline · {count} saved locally"
+  },
+  "syncNowBtn": "Sync Now",
+  "@syncNowBtn": {
+    "description": "Sync Now Btn: Sync Now"
+  },
+  "authSignOutPendingNote": "You have {count} offline changes saved privately for this account on this device. They will upload automatically the next time you sign in online.",
+  "@authSignOutPendingNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    },
+    "description": "Auth Sign Out Pending Note: You have {count} offline changes saved privately for this account o..."
+  }
 }

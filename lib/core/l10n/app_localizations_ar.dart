@@ -835,4 +835,31 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get deleteConversionMessage =>
       'سيُعاد المبلغ المصرّف إلى رصيد الدولار بيدك.';
+
+  @override
+  String get syncStatusSynced => 'المزامنة السحابية مفعّلة';
+
+  @override
+  String get syncStatusSyncing => 'جارٍ مزامنة التغييرات...';
+
+  @override
+  String syncStatusPending(int count) {
+    return '$count بانتظار الرفع';
+  }
+
+  @override
+  String get syncStatusOffline => 'غير متصل · تُحفظ التغييرات محلياً';
+
+  @override
+  String syncStatusOfflinePending(int count) {
+    return 'غير متصل · $count محفوظ محلياً';
+  }
+
+  @override
+  String get syncNowBtn => 'مزامنة الآن';
+
+  @override
+  String authSignOutPendingNote(int count) {
+    return 'لديك $count تغييرات غير مرفوعة محفوظة بشكل خاص لهذا الحساب على هذا الجهاز، وسيتم رفعها تلقائياً عند تسجيل الدخول مجدداً بالإنترنت.';
+  }
 }

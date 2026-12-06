@@ -12,6 +12,9 @@ import 'package:get/get.dart';
 
 /// GetX ViewModel for Transactions History, debounced search, advanced filters,
 /// Overview breakdown drill-down, live exchange-rate summaries, and deletion.
+///
+/// Strictly guarded by `sessionEpoch` & `uid` so account switches never leak
+/// transactions, filters, or search queries between users.
 class TransactionsController extends GetxController {
   TransactionsController({
     required this.watchTransactions,
@@ -40,9 +43,10 @@ class TransactionsController extends GetxController {
   final RxString searchText = ''.obs;
   final RxnString errorMessage = RxnString();
 
+  String? _activeUid;
+  int _activeEpoch = 0;
   StreamSubscription<List<TransactionEntity>>? _streamSub;
   Worker? _searchDebounceWorker;
-  Worker? _authWorker;
   Worker? _rateWorker;
 
   /// Count of active secondary filters (shown as badge on Filters button).
@@ -63,30 +67,54 @@ class TransactionsController extends GetxController {
     _searchDebounceWorker = debounce<String>(
       searchText,
       (query) {
+        if (_activeUid == null) return;
         filter.value = filter.value.copyWith(search: query);
         _recompute();
       },
       time: AppConstants.searchDebounce,
     );
-    _subscribe();
-    _authWorker = ever(authController.user, (_) => _subscribe());
     _rateWorker = ever(settingsController.settings, (_) {
-      if (authController.isAuthenticated) {
+      if (_activeUid != null && authController.uid == _activeUid) {
         _recompute();
       }
     });
+  }
+
+  /// Attaches this ViewModel exclusively to [uid] for [sessionEpoch].
+  void attachForUser(String uid, int sessionEpoch) {
+    _activeUid = uid;
+    _activeEpoch = sessionEpoch;
+    _subscribe();
+  }
+
+  /// Deterministically clears every transaction list, filter, search query,
+  /// and active stream subscription on sign-out or account switch.
+  void resetForAccountChange() {
+    _activeEpoch++;
+    _activeUid = null;
+    _streamSub?.cancel();
+    _streamSub = null;
+
+    allTransactions.clear();
+    filteredTransactions.clear();
+    filteredSummary.value = FilteredSummaryEntity.empty;
+    searchText.value = '';
+    filter.value = const TransactionFilter();
+    filtersExpanded.value = false;
+    isLoading.value = false;
+    errorMessage.value = null;
   }
 
   void _subscribe() {
     _streamSub?.cancel();
     _streamSub = null;
 
-    if (!authController.isAuthenticated) {
+    final uid = _activeUid;
+    final epoch = _activeEpoch;
+    if (uid == null || uid.isEmpty) {
       allTransactions.clear();
       filteredTransactions.clear();
       filteredSummary.value = FilteredSummaryEntity.empty;
-      searchText.value = '';
-      filter.value = const TransactionFilter();
       isLoading.value = false;
       errorMessage.value = null;
       return;
@@ -97,11 +125,13 @@ class TransactionsController extends GetxController {
 
     _streamSub = watchTransactions().listen(
       (list) {
+        if (_activeEpoch != epoch || _activeUid != uid) return;
         allTransactions.assignAll(list);
         _recompute();
         isLoading.value = false;
       },
       onError: (_) {
+        if (_activeEpoch != epoch || _activeUid != uid) return;
         isLoading.value = false;
         errorMessage.value = 'sync_error';
       },
@@ -293,7 +323,6 @@ class TransactionsController extends GetxController {
   void onClose() {
     _streamSub?.cancel();
     _searchDebounceWorker?.dispose();
-    _authWorker?.dispose();
     _rateWorker?.dispose();
     super.onClose();
   }

@@ -1,5 +1,9 @@
 import 'package:expense_tracker/core/router/app_router.dart';
 import 'package:expense_tracker/core/security/secure_storage_service.dart';
+import 'package:expense_tracker/core/session/account_session_coordinator.dart';
+import 'package:expense_tracker/core/storage/account_hive_storage.dart';
+import 'package:expense_tracker/core/sync/connectivity_monitor.dart';
+import 'package:expense_tracker/core/sync/offline_sync_engine.dart';
 import 'package:expense_tracker/features/add_edit_transaction/presentation/controllers/transaction_form_controller.dart';
 import 'package:expense_tracker/features/auth/data/firebase_auth_service.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
@@ -10,9 +14,7 @@ import 'package:expense_tracker/features/settings/domain/repositories/settings_r
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
 import 'package:expense_tracker/features/transaction_history/presentation/controllers/transactions_controller.dart';
 import 'package:expense_tracker/features/transactions/data/datasources/firestore_transaction_datasource.dart';
-import 'package:expense_tracker/features/transactions/data/datasources/local_user_transaction_datasource.dart';
-import 'package:expense_tracker/features/transactions/data/datasources/transaction_remote_datasource.dart';
-import 'package:expense_tracker/features/transactions/data/repositories/transaction_repository_impl.dart';
+import 'package:expense_tracker/features/transactions/data/repositories/offline_first_transaction_repository.dart';
 import 'package:expense_tracker/features/transactions/domain/repositories/transaction_repository.dart';
 import 'package:expense_tracker/features/transactions/domain/usecases/compute_monthly_summary_usecase.dart';
 import 'package:expense_tracker/features/transactions/domain/usecases/filter_transactions_usecase.dart';
@@ -22,17 +24,24 @@ import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Registers all Clean Architecture layers, MVVM GetX Controllers, and GoRouter via GetX DI.
+/// Registers all Clean Architecture layers, encrypted per-account Hive storage,
+/// offline sync engine, session coordinator, MVVM GetX Controllers, and GoRouter.
 Future<void> initAppDependencies({
   required bool useCloudBackend,
   SecureStorageService? secureStorage,
 }) async {
-  // 1. External & Security Services
+  // 1. External, Security & Connectivity Services
   final prefs = await SharedPreferences.getInstance();
   Get.put<SharedPreferences>(prefs, permanent: true);
 
   final secure = secureStorage ?? SecureStorageService();
   Get.put<SecureStorageService>(secure, permanent: true);
+
+  final connectivityMonitor = Get.put<ConnectivityMonitor>(
+    ConnectivityMonitor(),
+    permanent: true,
+  );
+  await connectivityMonitor.initialize();
 
   final authService = FirebaseAuthService(
     secureStorage: secure,
@@ -40,36 +49,68 @@ Future<void> initAppDependencies({
   );
   Get.put<FirebaseAuthService>(authService, permanent: true);
 
-  // 2. Data Sources (strictly scoped to the currently authenticated user ID)
-  Get.put<LocalSettingsDataSource>(
-    LocalSettingsDataSource(prefs),
-    permanent: true,
-  );
-
   String resolveUid() => authService.currentUser?.uid ?? '';
 
+  // 2. Per-Account Encrypted Hive Storage + Optional Cloud Sync Gateway
+  final hiveStorage = AccountHiveStorage(
+    secureStorage: secure,
+    legacyPrefs: prefs,
+  );
+  Get.put<AccountHiveStorage>(hiveStorage, permanent: true);
+
   FirestoreTransactionDataSource? firestoreDataSource;
-  final TransactionRemoteDataSource remoteDataSource;
   if (useCloudBackend) {
     firestoreDataSource = FirestoreTransactionDataSource(
       currentUserId: resolveUid,
     );
-    remoteDataSource = firestoreDataSource;
-  } else {
-    remoteDataSource = LocalUserTransactionDataSource(
-      prefs: prefs,
-      currentUserId: resolveUid,
+    Get.put<FirestoreTransactionDataSource>(
+      firestoreDataSource,
+      permanent: true,
     );
   }
-  Get.put<TransactionRemoteDataSource>(remoteDataSource, permanent: true);
 
-  // 3. Repositories
+  // Late-bound reference so OfflineSyncEngine can hydrate remote dailyRate into
+  // AppSettingsController without circular construction.
+  AppSettingsController? settingsCtrlRef;
+
+  final syncEngine = Get.put<OfflineSyncEngine>(
+    OfflineSyncEngine(
+      storage: hiveStorage,
+      connectivity: connectivityMonitor,
+      cloudGateway: firestoreDataSource,
+      verifyAuthUid: (uid) => authService.currentUser?.uid == uid,
+      onRemoteDailyRateFetched: (uid, rate) async {
+        await settingsCtrlRef?.applyRemoteDailyRate(uid, rate);
+      },
+    ),
+    permanent: true,
+  );
+
+  final sessionCoordinator = Get.put<AccountSessionCoordinator>(
+    AccountSessionCoordinator(
+      storage: hiveStorage,
+      syncEngine: syncEngine,
+    ),
+    permanent: true,
+  );
+
+  // 3. Data Sources & Offline-First Repositories
+  Get.put<LocalSettingsDataSource>(
+    LocalSettingsDataSource(prefs, accountStorage: hiveStorage),
+    permanent: true,
+  );
+
   Get.put<SettingsRepository>(
     SettingsRepositoryImpl(Get.find<LocalSettingsDataSource>()),
     permanent: true,
   );
+
   Get.put<TransactionRepository>(
-    TransactionRepositoryImpl(Get.find<TransactionRemoteDataSource>()),
+    OfflineFirstTransactionRepository(
+      storage: hiveStorage,
+      syncEngine: syncEngine,
+      currentUserId: resolveUid,
+    ),
     permanent: true,
   );
 
@@ -96,6 +137,7 @@ Future<void> initAppDependencies({
     AuthController(
       authService: authService,
       prefs: prefs,
+      sessionCoordinator: sessionCoordinator,
       firestoreDataSource: firestoreDataSource,
     ),
     permanent: true,
@@ -104,12 +146,14 @@ Future<void> initAppDependencies({
   final settingsController = Get.put(
     AppSettingsController(
       repository: Get.find<SettingsRepository>(),
-      firestoreDataSource: firestoreDataSource,
+      connectivityMonitor: connectivityMonitor,
+      syncEngine: syncEngine,
     ),
     permanent: true,
   );
+  settingsCtrlRef = settingsController;
 
-  Get.put(
+  final overviewController = Get.put(
     OverviewController(
       watchTransactionsInRange: Get.find<WatchTransactionsInRangeUseCase>(),
       computeMonthlySummary: computeSummary,
@@ -119,7 +163,7 @@ Future<void> initAppDependencies({
     permanent: true,
   );
 
-  Get.put(
+  final transactionsController = Get.put(
     TransactionsController(
       watchTransactions: Get.find<WatchTransactionsUseCase>(),
       filterTransactions: filterUseCase,
@@ -131,7 +175,7 @@ Future<void> initAppDependencies({
     permanent: true,
   );
 
-  Get.put(
+  final formController = Get.put(
     TransactionFormController(
       createTransaction: Get.find<CreateTransactionUseCase>(),
       updateTransaction: Get.find<UpdateTransactionUseCase>(),
@@ -139,6 +183,31 @@ Future<void> initAppDependencies({
     ),
     permanent: true,
   );
+
+  // Register strict deterministic attach & teardown order on AccountSessionCoordinator.
+  sessionCoordinator
+    ..registerParticipant(
+      onAttach: (uid, _) => settingsController.loadAccountScopedSettings(uid),
+      onReset: settingsController.resetAccountScopedSettings,
+    )
+    ..registerParticipant(
+      onAttach: overviewController.attachForUser,
+      onReset: overviewController.resetForAccountChange,
+    )
+    ..registerParticipant(
+      onAttach: transactionsController.attachForUser,
+      onReset: transactionsController.resetForAccountChange,
+    )
+    ..registerParticipant(
+      onReset: formController.resetForAccountChange,
+    );
+
+  // If a returning user already has a persisted auth session (online OR offline),
+  // open their isolated encrypted Hive boxes BEFORE rendering the first frame.
+  final existingUser = authService.currentUser;
+  if (existingUser != null) {
+    await sessionCoordinator.activateSession(existingUser);
+  }
 
   // 6. Declarative Router guarded by onboarding & authentication state
   Get.put<GoRouter>(

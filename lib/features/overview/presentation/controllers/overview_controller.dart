@@ -11,8 +11,10 @@ import 'package:get/get.dart';
 
 /// GetX ViewModel for Overview & Flow Charts.
 ///
-/// Subscribes to the signed-in user's 6-month reactive stream AND recomputes
-/// live cross-currency summaries immediately whenever the active SYP/USD rate changes.
+/// Subscribes to the signed-in user's 6-month reactive local Hive stream AND
+/// recomputes live cross-currency summaries immediately whenever the active
+/// SYP/USD rate changes. Strictly guarded by `sessionEpoch` & `uid` so stale
+/// emissions can never bleed across accounts.
 class OverviewController extends GetxController {
   OverviewController({
     required this.watchTransactionsInRange,
@@ -35,21 +37,46 @@ class OverviewController extends GetxController {
   final Rxn<MonthlySummaryEntity> summary = Rxn<MonthlySummaryEntity>();
   final RxnString errorMessage = RxnString();
 
+  String? _activeUid;
+  int _activeEpoch = 0;
   List<TransactionEntity> _latestTransactions = const [];
   StreamSubscription<List<TransactionEntity>>? _streamSub;
-  Worker? _authWorker;
   Worker? _rateWorker;
 
   @override
   void onInit() {
     super.onInit();
-    _subscribeForSelectedMonth();
-    _authWorker = ever(authController.user, (_) => _subscribeForSelectedMonth());
     _rateWorker = ever(settingsController.settings, (_) {
-      if (authController.isAuthenticated) {
+      if (_activeUid != null && authController.uid == _activeUid) {
         _recomputeSummary();
       }
     });
+  }
+
+  /// Attaches this ViewModel exclusively to [uid] for [sessionEpoch].
+  void attachForUser(String uid, int sessionEpoch) {
+    _activeUid = uid;
+    _activeEpoch = sessionEpoch;
+    _subscribeForSelectedMonth();
+  }
+
+  /// Deterministically wipes all in-memory account state and cancels streams.
+  void resetForAccountChange() {
+    _activeEpoch++;
+    _activeUid = null;
+    _streamSub?.cancel();
+    _streamSub = null;
+
+    final now = DateTime.now().toUtc();
+    year.value = now.year;
+    month.value = now.month;
+    flowMode.value = CashFlowMode.daily;
+    breakdownType.value = TransactionType.expense;
+
+    _latestTransactions = const [];
+    summary.value = null;
+    isLoading.value = false;
+    errorMessage.value = null;
   }
 
   void selectMonth(int nextYear, int nextMonth) {
@@ -95,7 +122,9 @@ class OverviewController extends GetxController {
     _streamSub?.cancel();
     _streamSub = null;
 
-    if (!authController.isAuthenticated) {
+    final uid = _activeUid;
+    final epoch = _activeEpoch;
+    if (uid == null || uid.isEmpty) {
       _latestTransactions = const [];
       summary.value = null;
       isLoading.value = false;
@@ -118,12 +147,14 @@ class OverviewController extends GetxController {
       endExclusive: window.endExclusive,
     ).listen(
       (transactions) {
+        if (_activeEpoch != epoch || _activeUid != uid) return;
         _latestTransactions = transactions;
         _recomputeSummary();
         isLoading.value = false;
         errorMessage.value = null;
       },
       onError: (_) {
+        if (_activeEpoch != epoch || _activeUid != uid) return;
         isLoading.value = false;
         errorMessage.value = 'sync_error';
       },
@@ -133,7 +164,6 @@ class OverviewController extends GetxController {
   @override
   void onClose() {
     _streamSub?.cancel();
-    _authWorker?.dispose();
     _rateWorker?.dispose();
     super.onClose();
   }

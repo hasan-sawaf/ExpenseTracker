@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/error/exceptions.dart';
+import 'package:expense_tracker/core/sync/cloud_sync_gateway.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/features/transactions/data/datasources/transaction_remote_datasource.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/conversion_entity.dart';
@@ -19,7 +20,8 @@ import 'package:uuid/uuid.dart';
 /// - **Amounts**: stored strictly in native `amount` + `currency` (`USD` or `SYP`) —
 ///   zero per-transaction `exchangeRate`, `amountUSD`, or `amountSYP`.
 /// - **USD Income Conversions**: stored inside `conversions` only for USD income entries.
-class FirestoreTransactionDataSource implements TransactionRemoteDataSource {
+class FirestoreTransactionDataSource
+    implements TransactionRemoteDataSource, CloudSyncGateway {
   FirestoreTransactionDataSource({
     required this.currentUserId,
     FirebaseFirestore? firestore,
@@ -44,19 +46,28 @@ class FirestoreTransactionDataSource implements TransactionRemoteDataSource {
       debugPrint('Cloud storage error [${error.code}]: ${error.message}');
       switch (error.code) {
         case 'unauthenticated':
-          return const FirestoreDataException(
+          return FirestoreDataException(
             'Your session expired. Please sign in again.',
+            code: error.code,
           );
         case 'unavailable':
         case 'deadline-exceeded':
-          return const FirestoreDataException(
+          return FirestoreDataException(
             'No internet connection. Please try again when online.',
+            code: error.code,
           );
         case 'permission-denied':
-          return const FirestoreDataException(
+          return FirestoreDataException(
             'Permission denied while saving data. Please check your account and try again.',
+            code: error.code,
+          );
+        case 'not-found':
+          return FirestoreDataException(
+            'Document not found.',
+            code: error.code,
           );
       }
+      return FirestoreDataException(fallbackMessage, code: error.code);
     } else {
       debugPrint('Unexpected storage error: $error');
     }
@@ -69,6 +80,11 @@ class FirestoreTransactionDataSource implements TransactionRemoteDataSource {
   CollectionReference<Map<String, dynamic>> _txCollection(String uid) =>
       _userDoc(uid).collection('transactions');
 
+  @override
+  void resetSessionState() {
+    _sanitizedUsers.clear();
+  }
+
   /// Creates or merges the authenticated user's profile and active rate preference,
   /// while cleaning up any legacy `displayCurrency` field.
   Future<void> upsertUserProfile({
@@ -79,6 +95,29 @@ class FirestoreTransactionDataSource implements TransactionRemoteDataSource {
   }) async {
     final uid = currentUserId().trim();
     if (uid.isEmpty) return;
+    try {
+      await upsertUserProfileForUid(
+        uid: uid,
+        displayName: displayName,
+        email: email,
+        defaultDailyRate: defaultDailyRate,
+        isInitialCreate: isInitialCreate,
+      );
+    } catch (_) {
+      // Non-fatal preference sync failure; local settings remain authoritative offline.
+    }
+  }
+
+  @override
+  Future<void> upsertUserProfileForUid({
+    required String uid,
+    String? displayName,
+    String? email,
+    double? defaultDailyRate,
+    bool isInitialCreate = false,
+  }) async {
+    final normalizedUid = uid.trim();
+    if (normalizedUid.isEmpty) return;
     try {
       final data = <String, dynamic>{
         'displayCurrency': FieldValue.delete(),
@@ -96,24 +135,122 @@ class FirestoreTransactionDataSource implements TransactionRemoteDataSource {
       if (defaultDailyRate != null && defaultDailyRate > 0) {
         data['defaultDailyRate'] = defaultDailyRate;
       }
-      await _userDoc(uid).set(data, SetOptions(merge: true));
-    } catch (_) {
-      // Non-fatal preference sync failure; local settings remain authoritative offline.
+      await _userDoc(normalizedUid).set(data, SetOptions(merge: true));
+    } catch (e) {
+      throw _mapDataError(e, 'Could not sync profile preferences.');
+    }
+  }
+
+  @override
+  Future<double?> fetchUserDailyRate(String uid) async {
+    final normalizedUid = uid.trim();
+    if (normalizedUid.isEmpty) return null;
+    try {
+      final snap = await _userDoc(normalizedUid).get();
+      if (!snap.exists) return null;
+      final rate = (snap.data()?['defaultDailyRate'] as num?)?.toDouble();
+      return (rate != null && rate > 0) ? rate : null;
+    } catch (e) {
+      throw _mapDataError(e, 'Could not load cloud profile preferences.');
+    }
+  }
+
+  @override
+  Stream<List<TransactionEntity>> watchTransactionsForUid(String uid) {
+    final normalizedUid = uid.trim();
+    if (normalizedUid.isEmpty) return Stream.value(const []);
+
+    return _txCollection(normalizedUid)
+        .orderBy('date', descending: true)
+        .snapshots()
+        .map((snap) {
+      unawaited(_maybeSanitizeLegacyDocs(normalizedUid, snap));
+      return snap.docs.map(_fromDoc).toList();
+    });
+  }
+
+  @override
+  Future<void> upsertFullTransaction({
+    required String uid,
+    required TransactionEntity transaction,
+  }) async {
+    try {
+      final normalizedUid = uid.trim();
+      if (normalizedUid.isEmpty) {
+        throw const ValidationException('Sign in required to sync data.');
+      }
+
+      final docRef = _txCollection(normalizedUid).doc(transaction.id);
+      final existing = await docRef.get();
+
+      final isUsdIncome = transaction.type == TransactionType.income &&
+          transaction.currency == CurrencyCode.usd;
+
+      final conversions = isUsdIncome
+          ? transaction.conversions
+              .map((c) => c.id.isEmpty ? c.copyWith(id: uuid.v4()) : c)
+              .toList()
+          : const <ConversionEntity>[];
+
+      final payload = <String, dynamic>{
+        'type': transaction.type.value,
+        'amount': transaction.amount,
+        'currency': transaction.currency.value,
+        'date': Timestamp.fromDate(transaction.date.toUtc()),
+        'notes': transaction.notes.trim(),
+        'conversions': conversions.map(_conversionToMap).toList(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+
+      if (transaction.isExpense) {
+        payload['title'] = transaction.title.trim();
+      } else {
+        payload['category'] = transaction.incomeCategory.value;
+      }
+
+      // Preserve immutable `createdAt` when updating an existing cloud doc so
+      // `isCreatedAtImmutable()` in Firestore Security Rules always passes.
+      if (existing.exists) {
+        final existingCreatedAt = existing.data()?['createdAt'];
+        if (existingCreatedAt is Timestamp) {
+          payload['createdAt'] = existingCreatedAt;
+        }
+      } else {
+        payload['createdAt'] = transaction.createdAt != null
+            ? Timestamp.fromDate(transaction.createdAt!.toUtc())
+            : FieldValue.serverTimestamp();
+      }
+
+      await docRef.set(payload);
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      throw _mapDataError(e, 'Could not sync transaction. Please try again.');
+    }
+  }
+
+  @override
+  Future<void> deleteTransactionForUid({
+    required String uid,
+    required String transactionId,
+  }) async {
+    try {
+      final normalizedUid = uid.trim();
+      if (normalizedUid.isEmpty) {
+        throw const ValidationException('Sign in required to sync data.');
+      }
+      await _txCollection(normalizedUid).doc(transactionId).delete();
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      throw _mapDataError(e, 'Could not delete transaction. Please try again.');
     }
   }
 
   @override
   Stream<List<TransactionEntity>> watchTransactions() {
     final uid = currentUserId().trim();
-    if (uid.isEmpty) return Stream.value(const []);
-
-    return _txCollection(uid)
-        .orderBy('date', descending: true)
-        .snapshots()
-        .map((snap) {
-      unawaited(_maybeSanitizeLegacyDocs(uid, snap));
-      return snap.docs.map(_fromDoc).toList();
-    });
+    return watchTransactionsForUid(uid);
   }
 
   @override

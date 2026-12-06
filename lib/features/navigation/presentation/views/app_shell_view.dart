@@ -1,6 +1,7 @@
 import 'package:expense_tracker/core/constants/app_assets.dart';
 import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
+import 'package:expense_tracker/core/sync/offline_sync_engine.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/widgets/ambient_background.dart';
@@ -56,6 +57,7 @@ class AppShellView extends StatelessWidget {
                           currentIndex: navigationShell.currentIndex,
                           showBrand: false,
                         ),
+                        const _SyncStatusBanner(),
                         Expanded(child: navigationShell),
                       ],
                     ),
@@ -75,6 +77,7 @@ class AppShellView extends StatelessWidget {
                           currentIndex: navigationShell.currentIndex,
                           showBrand: true,
                         ),
+                        const _SyncStatusBanner(),
                         Expanded(child: navigationShell),
                       ],
                     ),
@@ -506,6 +509,115 @@ class _FloatingGlassBottomBar extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _SyncStatusBanner extends StatelessWidget {
+  const _SyncStatusBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    if (!Get.isRegistered<OfflineSyncEngine>()) {
+      return const SizedBox.shrink();
+    }
+
+    final tokens = context.glass;
+    final l10n = AppLocalizations.of(context);
+    final auth = Get.find<AuthController>();
+    final settings = Get.find<AppSettingsController>();
+    final syncEngine = Get.find<OfflineSyncEngine>();
+
+    return Obx(() {
+      final isCloud = auth.user.value?.isCloudAccount ?? false;
+      if (!isCloud || !syncEngine.isCloudSyncEnabled) {
+        return const SizedBox.shrink();
+      }
+
+      final isOnline = settings.isOnline.value;
+      final status = syncEngine.status.value;
+      final pending = syncEngine.pendingCount.value;
+
+      final showBanner = !isOnline ||
+          status == SyncStatus.offline ||
+          status == SyncStatus.syncing ||
+          status == SyncStatus.error ||
+          pending > 0;
+
+      if (!showBanner) return const SizedBox.shrink();
+
+      final bool isOfflineState = !isOnline || status == SyncStatus.offline;
+      final bool isSyncingState = status == SyncStatus.syncing;
+      final Color accent = isOfflineState ? tokens.danger : tokens.primary;
+      final String label;
+      if (isOfflineState) {
+        label = pending > 0
+            ? l10n.syncStatusOfflinePending(pending)
+            : l10n.syncStatusOffline;
+      } else if (isSyncingState) {
+        label = l10n.syncStatusSyncing;
+      } else {
+        label = l10n.syncStatusPending(pending);
+      }
+
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.11),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: accent.withValues(alpha: 0.25)),
+          ),
+          child: Row(
+            children: [
+              if (isSyncingState)
+                SizedBox(
+                  width: 13,
+                  height: 13,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: accent,
+                  ),
+                )
+              else
+                Icon(
+                  isOfflineState ? LucideIcons.wifiOff : LucideIcons.cloudUpload,
+                  size: 14,
+                  color: accent,
+                ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: accent,
+                  ),
+                ),
+              ),
+              if (!isOfflineState && !isSyncingState)
+                GestureDetector(
+                  onTap: () => syncEngine.syncNow(),
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 8),
+                    child: Text(
+                      l10n.syncNowBtn,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: accent,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    });
   }
 }
 

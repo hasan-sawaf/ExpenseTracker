@@ -837,4 +837,31 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deleteConversionMessage =>
       'The exchanged amount will be returned to your USD balance in hand.';
+
+  @override
+  String get syncStatusSynced => 'Cloud Sync Active';
+
+  @override
+  String get syncStatusSyncing => 'Syncing changes...';
+
+  @override
+  String syncStatusPending(int count) {
+    return '$count pending upload';
+  }
+
+  @override
+  String get syncStatusOffline => 'Offline · Changes saved locally';
+
+  @override
+  String syncStatusOfflinePending(int count) {
+    return 'Offline · $count saved locally';
+  }
+
+  @override
+  String get syncNowBtn => 'Sync Now';
+
+  @override
+  String authSignOutPendingNote(int count) {
+    return 'You have $count offline changes saved privately for this account on this device. They will upload automatically the next time you sign in online.';
+  }
 }
