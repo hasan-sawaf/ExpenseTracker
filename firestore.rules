@@ -13,28 +13,27 @@ rules_version = '2';
 //   - displayName: string | null (optional, <= 120 chars) - User's display name (PII)
 //   - email: string | null (optional, <= 200 chars, valid email if non-empty) - User's email (PII)
 //   - defaultDailyRate: number (optional, > 0 && <= 1e12) - Default SYP per 1 USD exchange rate
-//   - displayCurrency: string (optional, in ['both', 'USD', 'SYP']) - Preferred display mode
 //   - createdAt: timestamp (optional, immutable once set) - Profile creation timestamp
 //   - updatedAt: timestamp (optional) - Last profile update timestamp
 //
 // Subcollection: users/{userId}/transactions
 // Document ID: {txId} (auto-generated or client UUID)
-// Fields (strict allowlist; 11 core fields + createdAt required on create;
-//   title is REQUIRED for expenses and FORBIDDEN for incomes; createdAt immutable on update if present):
+// Fields (strict allowlist; 7 core fields + createdAt required on create;
+//   stores only fixed native amount & currency—no entry-time exchangeRate/amountUSD/amountSYP snapshots;
+//   expense docs require 'title' and forbid 'category';
+//   income docs require 'category' (in ['salary', 'gift', 'other']) and forbid 'title';
+//   createdAt is immutable on update if present):
 //   - title: string (REQUIRED if type == 'expense': 1..200 chars, non-blank after trim;
 //       FORBIDDEN if type == 'income': must not be present on income documents) - Expense title
 //   - type: string (required, in ['expense', 'income']) - Transaction direction
-//   - amount: number (required, > 0 && <= 1e15) - Original amount in native currency
+//   - amount: number (required, > 0 && <= 1e15) - Fixed original amount in native currency
 //   - currency: string (required, in ['USD', 'SYP']) - Native currency code
-//   - exchangeRate: number (required, > 0 && <= 1e12) - SYP per 1 USD rate snapshot
-//   - amountUSD: number (required, >= 0 && <= 1e15) - Computed USD snapshot (0 allowed for tiny SYP)
-//   - amountSYP: number (required, >= 0 && <= 1e15) - Computed SYP snapshot
-//   - category: string (required, in ['food', 'transport', 'utilities', 'entertainment',
-//       'shopping', 'health', 'education', 'salary', 'freelance', 'business',
-//       'gift', 'investment', 'other']) - Transaction category
+//   - category: string (REQUIRED if type == 'income': in ['salary', 'gift', 'other'];
+//       FORBIDDEN if type == 'expense': must not be present on expense documents) - Income category
 //   - date: timestamp (required) - User-selected UTC transaction date
 //   - notes: string (required, 0..500 chars) - Optional free-text notes (empty string if none)
 //   - conversions: list (required, size <= 50; MUST be empty unless type == 'income' && currency == 'USD')
+//       Records real-world partial USD -> SYP cash exchanges on USD income entries.
 //       Note: Firestore Rules CEL does not support arbitrary list iteration; individual
 //       conversion entry shapes and cumulative USD balance caps are validated by client domain
 //       logic (ValidateTransactionUseCase) and can be additionally enforced via Cloud Functions
@@ -45,8 +44,8 @@ rules_version = '2';
 // Access & Query Assumptions:
 //   - Anonymous Firebase Auth sessions are denied all Firestore reads and writes.
 //   - Users can read/list/query (including orderBy('date') and date range where() queries),
-//     create, update (including partial updates to conversions + updatedAt or edited fields),
-//     and delete only within their own /users/{userId} tree.
+//     create, update (including partial updates to conversions + updatedAt, edited fields,
+//     and legacy field cleanup deletes), and delete only within their own /users/{userId} tree.
 //   - Subcollection rules deliberately do not check exists(/users/$(userId)) so first-login
 //     real-time listeners, offline writes, and account deletion succeed without extra read billing.
 //
@@ -93,11 +92,6 @@ service cloud.firestore {
       return value is number && value > 0 && value <= maxVal;
     }
 
-    // Validate non-negative finite numbers within safe bounds (blocks < 0, NaN, Infinity).
-    function isFiniteNonNegativeNumber(value, maxVal) {
-      return value is number && value >= 0 && value <= maxVal;
-    }
-
     // Protect createdAt from modification or deletion on update once present on the document.
     function isCreatedAtImmutable() {
       return !('createdAt' in resource.data) ||
@@ -115,7 +109,6 @@ service cloud.firestore {
                'displayName',
                'email',
                'defaultDailyRate',
-               'displayCurrency',
                'createdAt',
                'updatedAt'
              ]) &&
@@ -129,9 +122,6 @@ service cloud.firestore {
                (data.email.size() == 0 || isValidEmail(data.email)))) &&
              (!('defaultDailyRate' in data) ||
               isFinitePositiveNumber(data.defaultDailyRate, 1000000000000)) &&
-             (!('displayCurrency' in data) ||
-              (data.displayCurrency is string &&
-               data.displayCurrency in ['both', 'USD', 'SYP'])) &&
              (!('createdAt' in data) || data.createdAt is timestamp) &&
              (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
@@ -149,20 +139,28 @@ service cloud.firestore {
              (data.type == 'income' && !('title' in data));
     }
 
+    // Validate transaction category according to transaction type:
+    // - expense: 'category' must NOT exist on the document.
+    // - income:  'category' is required and must be one of ['salary', 'gift', 'other'].
+    function isValidTransactionCategory(data) {
+      return (data.type == 'expense' && !('category' in data)) ||
+             (data.type == 'income' &&
+              'category' in data &&
+              data.category is string &&
+              data.category in ['salary', 'gift', 'other']);
+    }
+
     // Validate users/{userId}/transactions/{txId} document against full post-write state.
     // Because Firestore merges partial updates into request.resource.data before evaluation,
-    // partial updates (e.g., updating conversions + updatedAt, deleting 'title' when switching
-    // an expense to an income, or editing fields + updatedAt) work seamlessly while enforcing
-    // every schema and domain invariant.
+    // partial updates (e.g., updating conversions + updatedAt, deleting legacy snapshot fields,
+    // switching transaction type, or editing fields + updatedAt) work seamlessly while
+    // enforcing every schema and domain invariant.
     function isValidTransaction(data) {
       let allowedFields = [
         'title',
         'type',
         'amount',
         'currency',
-        'exchangeRate',
-        'amountUSD',
-        'amountSYP',
         'category',
         'date',
         'notes',
@@ -174,29 +172,10 @@ service cloud.firestore {
         'type',
         'amount',
         'currency',
-        'exchangeRate',
-        'amountUSD',
-        'amountSYP',
-        'category',
         'date',
         'notes',
         'conversions',
         'updatedAt'
-      ];
-      let validCategories = [
-        'food',
-        'transport',
-        'utilities',
-        'entertainment',
-        'shopping',
-        'health',
-        'education',
-        'salary',
-        'freelance',
-        'business',
-        'gift',
-        'investment',
-        'other'
       ];
 
       return hasOnlyAllowedFields(data, allowedFields) &&
@@ -204,14 +183,10 @@ service cloud.firestore {
              data.type is string &&
              data.type in ['expense', 'income'] &&
              isValidTransactionTitle(data) &&
+             isValidTransactionCategory(data) &&
              isFinitePositiveNumber(data.amount, 1000000000000000) &&
              data.currency is string &&
              data.currency in ['USD', 'SYP'] &&
-             isFinitePositiveNumber(data.exchangeRate, 1000000000000) &&
-             isFiniteNonNegativeNumber(data.amountUSD, 1000000000000000) &&
-             isFiniteNonNegativeNumber(data.amountSYP, 1000000000000000) &&
-             data.category is string &&
-             data.category in validCategories &&
              data.date is timestamp &&
              data.notes is string &&
              data.notes.size() <= 500 &&

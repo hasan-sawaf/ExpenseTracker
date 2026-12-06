@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_filter.dart';
@@ -10,7 +11,7 @@ import 'package:expense_tracker/features/transactions/domain/usecases/transactio
 import 'package:get/get.dart';
 
 /// GetX ViewModel for Transactions History, debounced search, advanced filters,
-/// Overview category drill-down, Recent Entries, and transaction deletion.
+/// Overview breakdown drill-down, live exchange-rate summaries, and deletion.
 class TransactionsController extends GetxController {
   TransactionsController({
     required this.watchTransactions,
@@ -18,6 +19,7 @@ class TransactionsController extends GetxController {
     required this.deleteTransaction,
     required this.deleteIncomeConversion,
     required this.authController,
+    required this.settingsController,
   });
 
   final WatchTransactionsUseCase watchTransactions;
@@ -25,6 +27,7 @@ class TransactionsController extends GetxController {
   final DeleteTransactionUseCase deleteTransaction;
   final DeleteIncomeConversionUseCase deleteIncomeConversion;
   final AuthController authController;
+  final AppSettingsController settingsController;
 
   final RxBool isLoading = false.obs;
   final RxBool filtersExpanded = false.obs;
@@ -40,9 +43,7 @@ class TransactionsController extends GetxController {
   StreamSubscription<List<TransactionEntity>>? _streamSub;
   Worker? _searchDebounceWorker;
   Worker? _authWorker;
-
-  List<TransactionEntity> get recentEntries =>
-      allTransactions.take(5).toList(growable: false);
+  Worker? _rateWorker;
 
   /// Count of active secondary filters (shown as badge on Filters button).
   int get activeSecondaryFilterCount {
@@ -69,6 +70,11 @@ class TransactionsController extends GetxController {
     );
     _subscribe();
     _authWorker = ever(authController.user, (_) => _subscribe());
+    _rateWorker = ever(settingsController.settings, (_) {
+      if (authController.isAuthenticated) {
+        _recompute();
+      }
+    });
   }
 
   void _subscribe() {
@@ -193,7 +199,7 @@ class TransactionsController extends GetxController {
     _recompute();
   }
 
-  /// Triggered when tapping any category breakdown row on the Overview page.
+  /// Triggered when tapping an Income Source row on the Overview breakdown card.
   void drillDownCategory({
     required TransactionCategory category,
     required TransactionType type,
@@ -202,9 +208,31 @@ class TransactionsController extends GetxController {
   }) {
     final start = DateTime.utc(year, month, 1);
     final end = DateTime.utc(year, month + 1, 0);
+    searchText.value = '';
     filter.value = filter.value.copyWith(
       type: () => type,
       categories: {category},
+      search: '',
+      startDate: () => start,
+      endDate: () => end,
+      preset: DatePreset.custom,
+    );
+    _recompute();
+  }
+
+  /// Triggered when tapping a Top Spending row on the Overview breakdown card.
+  void drillDownExpenseTitle({
+    required String title,
+    required int year,
+    required int month,
+  }) {
+    final start = DateTime.utc(year, month, 1);
+    final end = DateTime.utc(year, month + 1, 0);
+    searchText.value = title;
+    filter.value = filter.value.copyWith(
+      type: () => TransactionType.expense,
+      categories: const {},
+      search: title,
       startDate: () => start,
       endDate: () => end,
       preset: DatePreset.custom,
@@ -255,6 +283,7 @@ class TransactionsController extends GetxController {
     final res = filterTransactions(
       transactions: allTransactions,
       filter: filter.value,
+      currentRate: settingsController.dailyRate,
     );
     filteredTransactions.assignAll(res.transactions);
     filteredSummary.value = res.summary;
@@ -265,6 +294,7 @@ class TransactionsController extends GetxController {
     _streamSub?.cancel();
     _searchDebounceWorker?.dispose();
     _authWorker?.dispose();
+    _rateWorker?.dispose();
     super.onClose();
   }
 }

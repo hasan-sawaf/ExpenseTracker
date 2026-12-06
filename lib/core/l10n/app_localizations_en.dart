@@ -151,14 +151,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noBreakdownData => 'No matching records for this month.';
 
   @override
-  String get usdConversionsTitle => 'USD Income Conversions (USD → SYP)';
+  String get usdConversionsTitle => 'USD Income Exchanges (USD → SYP)';
 
   @override
   String get noUsdIncomes => 'No USD income entries for this month.';
 
   @override
   String convertedSummary(String converted, String total, String syp) {
-    return 'Converted $converted / $total → $syp';
+    return 'Exchanged $converted / $total → $syp';
   }
 
   @override
@@ -167,19 +167,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get convertActionBtn => 'Convert \$ → SYP';
+  String get convertActionBtn => 'Exchange \$ → SYP';
 
   @override
-  String get convertModalTitle => 'Convert USD Income to SYP';
+  String get convertModalTitle => 'Exchange USD Income to SYP';
 
   @override
-  String get convertAvailableLabel => 'Available to convert:';
+  String get convertAvailableLabel => 'Available in USD:';
 
   @override
-  String get convertUsdAmountLabel => 'Amount in USD (\$)';
+  String get convertUsdAmountLabel => 'Exchanged USD (\$)';
 
   @override
-  String get convertRateLabel => 'Exchange Rate Used (1 \$ = SYP)';
+  String get convertRateLabel => 'Exchange Rate (1\$ = SYP)';
 
   @override
   String get convertDateLabel => 'Exchange Date';
@@ -196,22 +196,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get convertSubmitBtn => 'Record Conversion';
+  String get convertSubmitBtn => 'Record Exchange';
 
   @override
-  String get convertHistoryLabel => 'Recorded Conversions';
+  String get convertHistoryLabel => 'Recorded Exchanges';
 
   @override
   String get convertAllBtn => 'All Remaining';
 
   @override
-  String get removeConversionAria => 'Remove conversion';
+  String get removeConversionAria => 'Remove exchange';
 
   @override
-  String get toastConverted => 'USD → SYP conversion recorded';
+  String get toastConverted => 'USD → SYP exchange recorded';
 
   @override
-  String get toastConversionDeleted => 'Conversion removed';
+  String get toastConversionDeleted => 'Exchange removed';
 
   @override
   String get addTransaction => 'Add Transaction';
@@ -254,7 +254,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get currencyLabel => 'Currency';
 
   @override
-  String get exchangeRateLabel => 'Day’s Rate (1\$ = SYP)';
+  String get exchangeRateLabel => 'Current Rate (1\$ = SYP)';
 
   @override
   String get equivalentPrefix => 'Equivalent:';
@@ -285,14 +285,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Did you exchange part of this USD income to SYP?';
 
   @override
-  String get initialConvertAmountLabel => 'Converted USD (\$)';
+  String get initialConvertAmountLabel => 'Exchanged USD (\$)';
 
   @override
-  String get initialConvertRateLabel => 'Rate Used (1\$ = SYP)';
+  String get initialConvertRateLabel => 'Exchange Rate (1\$ = SYP)';
 
   @override
   String initialConvertSummary(String usd, String syp, String rem) {
-    return 'Exchanged $usd → $syp · Kept in USD: $rem';
+    return 'In hand: $rem USD + $syp (exchanged $usd)';
+  }
+
+  @override
+  String useAppRateChip(String rate) {
+    return 'Use app rate ($rate)';
   }
 
   @override
@@ -425,7 +430,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toastDeleted => 'Transaction deleted';
 
   @override
-  String get toastRateUpdated => 'Default daily rate updated';
+  String get toastRateUpdated => 'Exchange rate updated';
 
   @override
   String get validationClientAmount => 'Please enter an amount greater than 0';
@@ -435,10 +440,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get validationClientRate => 'Exchange rate must be greater than 0';
-
-  @override
-  String get validationConvertExceeds =>
-      'Converted USD cannot exceed the income amount';
 
   @override
   String get catFood => 'Food';
@@ -503,7 +504,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingSlide2Desc =>
-      'Record partial dollar-to-lira exchanges at the exact rate you used and always know what is in your hand.';
+      'Store each entry in USD or SYP and switch your combined balance anytime using today’s live exchange rate.';
 
   @override
   String get onboardingSlide3Title => 'Your Private Cloud Account';
@@ -684,7 +685,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exchangeRateHelper =>
-      'Default daily rate applied to new entries and conversions.';
+      'Current rate used for live USD ⇄ SYP display and conversions.';
 
   @override
   String get saveRateBtn => 'Apply Rate';
@@ -744,12 +745,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get conversionBadgeLabel => 'Converted';
-
-  @override
-  String get remainingShortLabel => 'Left';
-
-  @override
   String get noNotesLabel => 'No notes added';
 
   @override
@@ -803,4 +798,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchSimplePlaceholder => 'Search transactions...';
+
+  @override
+  String get currentUsdBalanceLabel => 'Current USD';
+
+  @override
+  String get currentSypBalanceLabel => 'Current SYP';
+
+  @override
+  String convertedAtRateHint(String rate) {
+    return 'Combined at 1\$ = $rate SYP';
+  }
+
+  @override
+  String get tapChartHint => 'Tap any bar or slice for details';
+
+  @override
+  String dayShortLabel(int day) {
+    return 'Day $day';
+  }
+
+  @override
+  String get topSpendingTitle => 'Top Spending';
+
+  @override
+  String get incomeSourcesTitle => 'Income Sources';
+
+  @override
+  String get deleteTransactionTitle => 'Delete this entry?';
+
+  @override
+  String get deleteTransactionMessage =>
+      'This transaction will be permanently removed from your history and balances.';
+
+  @override
+  String get deleteConversionTitle => 'Remove this exchange?';
+
+  @override
+  String get deleteConversionMessage =>
+      'The exchanged amount will be returned to your USD balance in hand.';
 }

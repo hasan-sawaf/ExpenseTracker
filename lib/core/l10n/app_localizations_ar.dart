@@ -173,13 +173,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get convertModalTitle => 'تصريف دخل الدولار إلى الليرة السورية';
 
   @override
-  String get convertAvailableLabel => 'المتبقي للتصريف:';
+  String get convertAvailableLabel => 'المتبقي بالدولار:';
 
   @override
-  String get convertUsdAmountLabel => 'المبلغ المراد تصريفه (\$)';
+  String get convertUsdAmountLabel => 'المبلغ المصرّف (\$)';
 
   @override
-  String get convertRateLabel => 'سعر الصرف وقتها (1 دولار = ل.س)';
+  String get convertRateLabel => 'سعر التصريف (1\$ = ل.س)';
 
   @override
   String get convertDateLabel => 'تاريخ التصريف';
@@ -254,7 +254,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get currencyLabel => 'العملة';
 
   @override
-  String get exchangeRateLabel => 'سعر الصرف يومها (1 دولار = ل.س)';
+  String get exchangeRateLabel => 'سعر الصرف الحالي (1 دولار = ل.س)';
 
   @override
   String get equivalentPrefix => 'يعادل:';
@@ -288,11 +288,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get initialConvertAmountLabel => 'المبلغ المصرّف (\$)';
 
   @override
-  String get initialConvertRateLabel => 'سعر التصريف (1 دولار = ل.س)';
+  String get initialConvertRateLabel => 'سعر التصريف (1\$ = ل.س)';
 
   @override
   String initialConvertSummary(String usd, String syp, String rem) {
-    return 'تم تصريف $usd ← $syp · المتبقي بالدولار: $rem';
+    return 'بيدك الآن: $rem + $syp (تم تصريف $usd)';
+  }
+
+  @override
+  String useAppRateChip(String rate) {
+    return 'سعر التطبيق ($rate)';
   }
 
   @override
@@ -423,7 +428,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get toastDeleted => 'تم حذف العملية';
 
   @override
-  String get toastRateUpdated => 'تم تحديث سعر الصرف الافتراضي';
+  String get toastRateUpdated => 'تم تحديث سعر الصرف';
 
   @override
   String get validationClientAmount => 'يرجى إدخال مبلغ أكبر من 0';
@@ -433,10 +438,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get validationClientRate => 'سعر الصرف يجب أن يكون أكبر من 0';
-
-  @override
-  String get validationConvertExceeds =>
-      'المبلغ المصرّف لا يمكن أن يتجاوز إجمالي الدخل';
 
   @override
   String get catFood => 'طعام وشراب';
@@ -501,7 +502,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get onboardingSlide2Desc =>
-      'سجّل تصريف الدولار إلى الليرة بسعر الصرف الفعلي واعرف دائماً المتبقي بيدك.';
+      'احفظ كل عملية بعملتها الأصلية بالدولار أو الليرة واعرض رصيدك الإجمالي فوراً حسب سعر الصرف الحالي.';
 
   @override
   String get onboardingSlide3Title => 'حسابك السحابي الخاص';
@@ -682,7 +683,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get exchangeRateHelper =>
-      'سعر الصرف اليومي الافتراضي للعمليات والتحويلات الجديدة.';
+      'سعر الصرف الحالي المستخدم لحساب وعرض المعادل بين الدولار والليرة.';
 
   @override
   String get saveRateBtn => 'تطبيق السعر';
@@ -742,12 +743,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get conversionBadgeLabel => 'تم التصريف';
-
-  @override
-  String get remainingShortLabel => 'متبقي';
-
-  @override
   String get noNotesLabel => 'لا توجد ملاحظات';
 
   @override
@@ -801,4 +796,43 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get searchSimplePlaceholder => 'ابحث في العمليات...';
+
+  @override
+  String get currentUsdBalanceLabel => 'الرصيد بالدولار';
+
+  @override
+  String get currentSypBalanceLabel => 'الرصيد بالليرة';
+
+  @override
+  String convertedAtRateHint(String rate) {
+    return 'الإجمالي بسعر 1\$ = $rate ل.س';
+  }
+
+  @override
+  String get tapChartHint => 'اضغط على أي عمود أو قسم للتفاصيل';
+
+  @override
+  String dayShortLabel(int day) {
+    return 'يوم $day';
+  }
+
+  @override
+  String get topSpendingTitle => 'أكثر المصاريف';
+
+  @override
+  String get incomeSourcesTitle => 'مصادر الدخل';
+
+  @override
+  String get deleteTransactionTitle => 'حذف هذه العملية؟';
+
+  @override
+  String get deleteTransactionMessage =>
+      'سيتم حذف العملية نهائياً من السجل وتحديث أرصدتك فوراً.';
+
+  @override
+  String get deleteConversionTitle => 'حذف عملية التصريف؟';
+
+  @override
+  String get deleteConversionMessage =>
+      'سيُعاد المبلغ المصرّف إلى رصيد الدولار بيدك.';
 }

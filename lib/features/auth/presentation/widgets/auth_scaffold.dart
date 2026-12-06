@@ -108,6 +108,8 @@ class AuthScaffold extends StatelessWidget {
               Expanded(
                 child: Center(
                   child: SingleChildScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 440),

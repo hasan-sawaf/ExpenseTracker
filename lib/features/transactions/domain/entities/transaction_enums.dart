@@ -1,4 +1,4 @@
-/// Core domain enums for Money Tracker.
+/// Core domain enums for ExpenseTracker.
 enum TransactionType {
   expense('expense'),
   income('income');
@@ -21,70 +21,29 @@ enum CurrencyCode {
       raw?.toUpperCase() == 'SYP' ? CurrencyCode.syp : CurrencyCode.usd;
 }
 
-enum DisplayCurrencyMode {
-  both('both'),
-  usd('USD'),
-  syp('SYP');
-
-  const DisplayCurrencyMode(this.value);
-  final String value;
-
-  static DisplayCurrencyMode fromValue(String? raw) {
-    return switch (raw) {
-      'USD' => DisplayCurrencyMode.usd,
-      'SYP' => DisplayCurrencyMode.syp,
-      _ => DisplayCurrencyMode.both,
-    };
-  }
-}
-
+/// Income source categories (expenses use a free-form title instead of a category).
 enum TransactionCategory {
-  food('food'),
-  transport('transport'),
-  utilities('utilities'),
-  entertainment('entertainment'),
-  shopping('shopping'),
-  health('health'),
-  education('education'),
   salary('salary'),
-  freelance('freelance'),
-  business('business'),
   gift('gift'),
-  investment('investment'),
   other('other');
 
   const TransactionCategory(this.value);
   final String value;
 
-  static const List<TransactionCategory> expenseCategories = [
-    food,
-    transport,
-    utilities,
-    entertainment,
-    shopping,
-    health,
-    education,
-    other,
-  ];
-
   static const List<TransactionCategory> incomeCategories = [
     salary,
-    freelance,
-    business,
     gift,
-    investment,
     other,
   ];
 
-  static List<TransactionCategory> forType(TransactionType type) =>
-      type == TransactionType.income ? incomeCategories : expenseCategories;
-
+  /// Maps stored strings safely; any legacy category gracefully maps to [other].
   static TransactionCategory fromValue(String? raw) {
     final normalized = raw?.trim().toLowerCase();
-    return TransactionCategory.values.firstWhere(
-      (c) => c.value == normalized,
-      orElse: () => TransactionCategory.other,
-    );
+    return switch (normalized) {
+      'salary' => TransactionCategory.salary,
+      'gift' => TransactionCategory.gift,
+      _ => TransactionCategory.other,
+    };
   }
 }
 

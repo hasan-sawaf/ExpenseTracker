@@ -1,29 +1,33 @@
 import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/error/exceptions.dart';
 import 'package:expense_tracker/core/utils/currency_calculator.dart';
+import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/conversion_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
 
-/// Pure domain validator enforcing all Money Tracker business invariants.
+/// Pure domain validator enforcing all ExpenseTracker business invariants.
 class ValidateTransactionUseCase {
   const ValidateTransactionUseCase();
 
-  /// Validates a transaction and returns a normalized copy with recomputed USD/SYP snapshots.
+  /// Validates a transaction and returns a normalized copy stored strictly in its
+  /// native currency (fixed SYP integer for SYP, 2-decimal USD for USD), along with
+  /// any validated USD -> SYP cash conversions on USD income entries.
   TransactionEntity validateAndNormalize(TransactionEntity input) {
     final isExpense = input.type == TransactionType.expense;
     final trimmedTitle = isExpense ? input.title.trim() : '';
     final trimmedNotes = input.notes.trim();
     final errors = <String, String>{};
 
+    final normalizedAmount = input.currency == CurrencyCode.syp
+        ? input.amount.roundToDouble()
+        : CurrencyCalculator.round2(input.amount);
+
     if (isExpense && trimmedTitle.isEmpty) {
       errors['title'] = 'Title is required';
     }
-    if (input.amount <= 0) {
+    if (input.amount <= 0 || normalizedAmount <= 0) {
       errors['amount'] = 'Amount must be greater than 0';
-    }
-    if (input.exchangeRate <= 0) {
-      errors['exchangeRate'] = 'Exchange rate must be greater than 0';
     }
     if (trimmedNotes.length > AppConstants.maxTransactionNotesLength) {
       errors['notes'] =
@@ -33,12 +37,6 @@ class ValidateTransactionUseCase {
     if (errors.isNotEmpty) {
       throw ValidationException(errors.values.first, fieldErrors: errors);
     }
-
-    final values = CurrencyCalculator.calculate(
-      amount: input.amount,
-      currency: input.currency,
-      exchangeRate: input.exchangeRate,
-    );
 
     final normalizedConversions = <ConversionEntity>[];
     if (input.conversions.isNotEmpty) {
@@ -69,7 +67,8 @@ class ValidateTransactionUseCase {
         );
       }
 
-      if (totalConverted > input.amount + AppConstants.conversionTolerance) {
+      if (totalConverted >
+          normalizedAmount + AppConstants.conversionTolerance) {
         throw const ValidationException(
           'Converted USD amount cannot exceed total income amount',
         );
@@ -78,14 +77,15 @@ class ValidateTransactionUseCase {
 
     return input.copyWith(
       title: trimmedTitle,
+      amount: normalizedAmount,
+      category: () =>
+          isExpense ? null : (input.category ?? TransactionCategory.other),
       notes: trimmedNotes,
-      amountUSD: values.amountUSD,
-      amountSYP: values.amountSYP,
       conversions: normalizedConversions,
     );
   }
 
-  /// Validates an individual conversion entry and balance cap against [income].
+  /// Validates an individual USD -> SYP cash exchange entry against [income].
   ConversionEntity validateNewConversion({
     required TransactionEntity income,
     required ConversionEntity conversion,
@@ -107,8 +107,8 @@ class ValidateTransactionUseCase {
         income.amount + AppConstants.conversionTolerance) {
       final remaining = income.remainingUSD;
       throw ValidationException(
-        'Cannot convert \$${conversion.usdAmount}. '
-        'Remaining unconverted balance is \$$remaining',
+        'Cannot convert ${AppFormatters.formatUsd(conversion.usdAmount)}. '
+        'Remaining unconverted balance is ${AppFormatters.formatUsd(remaining)}',
       );
     }
 
@@ -129,11 +129,13 @@ class ValidateTransactionUseCase {
   }) {
     if (usdAmount < 0.01) {
       throw const ValidationException(
-        'Converted USD amount must be greater than 0',
+        'Please enter the exchanged USD amount (greater than 0)',
       );
     }
     if (exchangeRate <= 0) {
-      throw const ValidationException('Exchange rate must be greater than 0');
+      throw const ValidationException(
+        'Please enter the exchange rate used (1\$ = SYP)',
+      );
     }
     if (notes.trim().length > AppConstants.maxConversionNotesLength) {
       throw const ValidationException(

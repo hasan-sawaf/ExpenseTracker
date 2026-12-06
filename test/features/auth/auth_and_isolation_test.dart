@@ -84,18 +84,15 @@ void main() {
         type: TransactionType.expense,
         amount: 50,
         currency: CurrencyCode.usd,
-        exchangeRate: 15000,
-        amountUSD: 50,
-        amountSYP: 750000,
-        category: TransactionCategory.food,
         date: DateTime.utc(2026, 12, 1),
       );
       await ds.createTransaction(txA);
 
-      // User A sees their entry
+      // User A sees their entry (expense has null category)
       final listA = await ds.watchTransactions().first;
       expect(listA.length, 1);
       expect(listA.first.title, 'User A Groceries');
+      expect(listA.first.category, isNull);
 
       // Switch to User B -> must see zero entries from User A
       activeUid = 'user_b';
@@ -109,9 +106,6 @@ void main() {
         type: TransactionType.income,
         amount: 1000,
         currency: CurrencyCode.usd,
-        exchangeRate: 15000,
-        amountUSD: 1000,
-        amountSYP: 15000000,
         category: TransactionCategory.salary,
         date: DateTime.utc(2026, 12, 2),
       );

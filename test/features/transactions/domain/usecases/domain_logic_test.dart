@@ -1,5 +1,7 @@
 import 'package:expense_tracker/core/error/exceptions.dart';
 import 'package:expense_tracker/core/utils/currency_calculator.dart';
+import 'package:expense_tracker/core/utils/formatters.dart';
+import 'package:expense_tracker/core/utils/thousands_separator_input_formatter.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/conversion_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
@@ -7,11 +9,12 @@ import 'package:expense_tracker/features/transactions/domain/entities/transactio
 import 'package:expense_tracker/features/transactions/domain/usecases/compute_monthly_summary_usecase.dart';
 import 'package:expense_tracker/features/transactions/domain/usecases/filter_transactions_usecase.dart';
 import 'package:expense_tracker/features/transactions/domain/usecases/validate_transaction_usecase.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('CurrencyCalculator', () {
-    test('calculates USD -> SYP snapshot accurately', () {
+    test('calculates USD -> SYP conversion accurately at current rate', () {
       final res = CurrencyCalculator.calculate(
         amount: 100,
         currency: CurrencyCode.usd,
@@ -21,7 +24,7 @@ void main() {
       expect(res.amountSYP, 1500000.0);
     });
 
-    test('calculates SYP -> USD snapshot accurately', () {
+    test('calculates SYP -> USD conversion accurately at current rate', () {
       final res = CurrencyCalculator.calculate(
         amount: 300000,
         currency: CurrencyCode.syp,
@@ -32,95 +35,144 @@ void main() {
     });
   });
 
-  group('ComputeMonthlySummaryUseCase (Cash Wallets vs Net Balance)', () {
+  group('Native-Currency Valuation & USD Partial Cash Exchanges', () {
     const computeSummary = ComputeMonthlySummaryUseCase();
+    const filterUseCase = FilterTransactionsUseCase();
 
-    test('computes physical USD/SYP cash wallets after partial conversion', () {
-      final salary = TransactionEntity(
-        id: '1',
-        title: 'Monthly Salary',
-        type: TransactionType.income,
-        amount: 1000,
-        currency: CurrencyCode.usd,
-        exchangeRate: 15000,
-        amountUSD: 1000,
-        amountSYP: 15000000,
-        category: TransactionCategory.salary,
-        date: DateTime.utc(2026, 12, 1),
-        conversions: [
-          ConversionEntity(
-            id: 'c1',
-            usdAmount: 400,
-            exchangeRate: 15200,
-            sypAmount: 6080000,
-            date: DateTime.utc(2026, 12, 2),
-          ),
-        ],
-      );
+    test(
+      'fixed 150,000 SYP income revalues from \$10.00 at 15,000 to \$9.74 at 15,400 everywhere',
+      () {
+        final sypIncome = TransactionEntity(
+          id: 'syp-1',
+          type: TransactionType.income,
+          amount: 150000,
+          currency: CurrencyCode.syp,
+          category: TransactionCategory.salary,
+          date: DateTime.utc(2026, 12, 6),
+        );
 
-      final sypGroceries = TransactionEntity(
-        id: '2',
-        title: 'Groceries',
-        type: TransactionType.expense,
-        amount: 1500000,
-        currency: CurrencyCode.syp,
-        exchangeRate: 15000,
-        amountUSD: 100,
-        amountSYP: 1500000,
-        category: TransactionCategory.food,
-        date: DateTime.utc(2026, 12, 3),
-      );
+        expect(sypIncome.valueInSyp(15000), 150000);
+        expect(sypIncome.valueInUsd(15000), 10.0);
 
-      final usdInternet = TransactionEntity(
-        id: '3',
-        title: 'Cloud Hosting',
-        type: TransactionType.expense,
-        amount: 50,
-        currency: CurrencyCode.usd,
-        exchangeRate: 15000,
-        amountUSD: 50,
-        amountSYP: 750000,
-        category: TransactionCategory.utilities,
-        date: DateTime.utc(2026, 12, 4),
-      );
+        expect(sypIncome.valueInSyp(15400), 150000);
+        expect(sypIncome.valueInUsd(15400), 9.74);
 
-      final summary = computeSummary(
-        transactions: [salary, sypGroceries, usdInternet],
-        year: 2026,
-        month: 12,
-      );
+        final summaryAt15400 = computeSummary(
+          transactions: [sypIncome],
+          year: 2026,
+          month: 12,
+          currentRate: 15400,
+        );
+        expect(summaryAt15400.wallet.walletSYP, 150000);
+        expect(summaryAt15400.wallet.combinedBalanceInSyp(15400), 150000);
+        expect(summaryAt15400.wallet.combinedBalanceInUsd(15400), 9.74);
+        expect(summaryAt15400.totalIncomeUSD, 9.74);
+        expect(summaryAt15400.totalIncomeSYP, 150000);
+        expect(summaryAt15400.netBalanceUSD, 9.74);
 
-      // Accounting Net Balance
-      expect(summary.totalIncomeUSD, 1000);
-      expect(summary.totalSpentUSD, 150);
-      expect(summary.netBalanceUSD, 850);
-      expect(summary.spentPercentage, 15.0);
+        final filteredAt15400 = filterUseCase(
+          transactions: [sypIncome],
+          filter: const TransactionFilter(),
+          currentRate: 15400,
+        );
+        expect(filteredAt15400.summary.totalIncomeUSD, 9.74);
+        expect(filteredAt15400.summary.totalIncomeSYP, 150000);
+      },
+    );
 
-      // Real Cash Wallets:
-      // USD Cash = 1000 - 400 converted - 50 USD expense = 550
-      // SYP Cash = 0 SYP income + 6,080,000 converted - 1,500,000 SYP expense = 4,580,000
-      expect(summary.wallet.walletUSD, 550);
-      expect(summary.wallet.walletSYP, 4580000);
-      expect(summary.wallet.remainingUnconvertedUSD, 600);
-      expect(summary.dailyFlow.length, 31);
-      expect(summary.monthlyTrend.length, 6);
-    });
+    test(
+      'unconverted \$180 USD income revalues from 2,700,000 SYP at 15,000 to 2,772,000 SYP at 15,400',
+      () {
+        final usdIncome = TransactionEntity(
+          id: 'usd-1',
+          type: TransactionType.income,
+          amount: 180,
+          currency: CurrencyCode.usd,
+          category: TransactionCategory.salary,
+          date: DateTime.utc(2026, 12, 6),
+        );
+
+        expect(usdIncome.valueInUsd(15000), 180.0);
+        expect(usdIncome.valueInSyp(15000), 2700000);
+
+        expect(usdIncome.valueInUsd(15400), 180.0);
+        expect(usdIncome.valueInSyp(15400), 2772000);
+
+        final summaryAt15400 = computeSummary(
+          transactions: [usdIncome],
+          year: 2026,
+          month: 12,
+          currentRate: 15400,
+        );
+        expect(summaryAt15400.wallet.walletUSD, 180.0);
+        expect(summaryAt15400.wallet.walletSYP, 0);
+        expect(summaryAt15400.wallet.combinedBalanceInSyp(15400), 2772000);
+        expect(summaryAt15400.totalIncomeSYP, 2772000);
+        expect(summaryAt15400.netBalanceSYP, 2772000);
+      },
+    );
+
+    test(
+      '\$100 USD income with \$50 exchanged at 15,000 leaves \$50 USD + 750,000 SYP in hand',
+      () {
+        final salary = TransactionEntity(
+          id: 'usd-ex-1',
+          type: TransactionType.income,
+          amount: 100,
+          currency: CurrencyCode.usd,
+          category: TransactionCategory.salary,
+          date: DateTime.utc(2026, 12, 6),
+          conversions: [
+            ConversionEntity(
+              id: 'c1',
+              usdAmount: 50,
+              exchangeRate: 15000,
+              sypAmount: 750000,
+              date: DateTime.utc(2026, 12, 6),
+            ),
+          ],
+        );
+
+        expect(salary.convertedUSD, 50.0);
+        expect(salary.convertedSYP, 750000);
+        expect(salary.remainingUSD, 50.0);
+        expect(salary.conversionPercentage, 50);
+
+        // App global rate is 15,400 (different from the 15,000 exchange rate used)
+        final summary = computeSummary(
+          transactions: [salary],
+          year: 2026,
+          month: 12,
+          currentRate: 15400,
+        );
+
+        // In hand: $50 USD + 750,000 SYP
+        expect(summary.wallet.walletUSD, 50.0);
+        expect(summary.wallet.walletSYP, 750000);
+        expect(summary.wallet.remainingUnconvertedUSD, 50.0);
+        expect(summary.usdIncomes.length, 1);
+
+        // Live combined balance at app rate 15,400:
+        // SYP: 750,000 + (50 * 15,400) = 1,520,000 SYP
+        // USD: 50 + (750,000 / 15,400) = $98.70
+        expect(summary.wallet.combinedBalanceInSyp(15400), 1520000);
+        expect(summary.wallet.combinedBalanceInUsd(15400), 98.7);
+        expect(summary.totalIncomeSYP, 1520000);
+        expect(summary.totalIncomeUSD, 98.7);
+      },
+    );
   });
 
   group('ValidateTransactionUseCase', () {
     const validator = ValidateTransactionUseCase();
 
-    test('requires title for expenses and strips title for incomes', () {
+    test('requires title and strips category for expenses; strips title for incomes', () {
       final blankExpense = TransactionEntity(
         id: '',
         title: '   ',
         type: TransactionType.expense,
         amount: 25,
         currency: CurrencyCode.usd,
-        exchangeRate: 15000,
-        amountUSD: 25,
-        amountSYP: 375000,
-        category: TransactionCategory.food,
         date: DateTime.utc(2026, 12, 1),
       );
       expect(
@@ -128,93 +180,152 @@ void main() {
         throwsA(isA<ValidationException>()),
       );
 
-      final incomeNoTitle = TransactionEntity(
+      final validExpense = TransactionEntity(
         id: '',
-        title: '',
-        type: TransactionType.income,
-        amount: 500,
+        title: '  Coffee  ',
+        type: TransactionType.expense,
+        amount: 4,
         currency: CurrencyCode.usd,
-        exchangeRate: 15000,
-        amountUSD: 500,
-        amountSYP: 7500000,
+        category: TransactionCategory.other,
+        date: DateTime.utc(2026, 12, 1),
+      );
+      final normalizedExpense = validator.validateAndNormalize(validExpense);
+      expect(normalizedExpense.title, 'Coffee');
+      expect(normalizedExpense.category, isNull);
+
+      final sypIncome = TransactionEntity(
+        id: '',
+        title: 'Should be removed',
+        type: TransactionType.income,
+        amount: 150000,
+        currency: CurrencyCode.syp,
+        category: TransactionCategory.gift,
+        date: DateTime.utc(2026, 12, 1),
+      );
+      final normalizedIncome = validator.validateAndNormalize(sypIncome);
+      expect(normalizedIncome.title, isEmpty);
+      expect(normalizedIncome.category, TransactionCategory.gift);
+      expect(normalizedIncome.amount, 150000);
+    });
+
+    test('requires explicit exchange rate > 0 and enforces USD balance cap on conversions', () {
+      final income = TransactionEntity(
+        id: '1',
+        type: TransactionType.income,
+        amount: 100,
+        currency: CurrencyCode.usd,
         category: TransactionCategory.salary,
         date: DateTime.utc(2026, 12, 1),
       );
-      final normalized = validator.validateAndNormalize(incomeNoTitle);
-      expect(normalized.title, isEmpty);
-      expect(normalized.amountSYP, 7500000);
-    });
 
-    test('blocks conversions exceeding income amount', () {
-      final income = TransactionEntity(
-        id: '1',
-        title: 'Freelance',
-        type: TransactionType.income,
-        amount: 500,
-        currency: CurrencyCode.usd,
-        exchangeRate: 15000,
-        amountUSD: 500,
-        amountSYP: 7500000,
-        category: TransactionCategory.freelance,
-        date: DateTime.utc(2026, 12, 1),
-      );
-
+      // Missing exchange rate (0) must fail validation
       expect(
         () => validator.validateNewConversion(
           income: income,
           conversion: ConversionEntity(
             id: '',
-            usdAmount: 501,
-            exchangeRate: 15000,
-            sypAmount: 7515000,
+            usdAmount: 50,
+            exchangeRate: 0,
+            sypAmount: 0,
             date: DateTime.utc(2026, 12, 2),
           ),
         ),
         throwsA(isA<ValidationException>()),
       );
+
+      // Exceeding USD income amount must fail validation
+      expect(
+        () => validator.validateNewConversion(
+          income: income,
+          conversion: ConversionEntity(
+            id: '',
+            usdAmount: 101,
+            exchangeRate: 15000,
+            sypAmount: 1515000,
+            date: DateTime.utc(2026, 12, 2),
+          ),
+        ),
+        throwsA(isA<ValidationException>()),
+      );
+
+      // Valid $50 @ 15,000 computes exact 750,000 SYP
+      final valid = validator.validateNewConversion(
+        income: income,
+        conversion: ConversionEntity(
+          id: '',
+          usdAmount: 50,
+          exchangeRate: 15000,
+          sypAmount: 0,
+          date: DateTime.utc(2026, 12, 2),
+        ),
+      );
+      expect(valid.usdAmount, 50.0);
+      expect(valid.exchangeRate, 15000.0);
+      expect(valid.sypAmount, 750000);
     });
   });
 
-  group('FilterTransactionsUseCase', () {
-    const filterUseCase = FilterTransactionsUseCase();
+  group('Comma Monetary Formatting & ThousandsSeparatorInputFormatter', () {
+    test('AppFormatters formats and parses comma-separated values cleanly', () {
+      expect(AppFormatters.formatWholeNumber(15000), '15,000');
+      expect(AppFormatters.formatWholeNumber(150000), '150,000');
+      expect(AppFormatters.formatWholeNumber(1000000), '1,000,000');
+      expect(AppFormatters.formatSyp(150000, languageCode: 'en'), '150,000 SYP');
+      expect(AppFormatters.formatSyp(1000000, languageCode: 'ar'), '1,000,000 ل.س');
+      expect(AppFormatters.formatUsd(15000), r'$15,000.00');
+      expect(AppFormatters.formatInputNumber(150000, allowDecimal: false), '150,000');
+      expect(AppFormatters.formatInputNumber(1500.5, allowDecimal: true), '1,500.5');
+      expect(AppFormatters.formatInputNumber(1500.0, allowDecimal: true), '1,500');
+      expect(AppFormatters.parseFormattedNumber('1,000,000'), 1000000);
+      expect(AppFormatters.parseFormattedNumber('150,000'), 150000);
+      expect(AppFormatters.parseFormattedNumber('١٥٠,٠٠٠'), 150000);
+    });
 
-    test('filters by case-insensitive search and computes filtered summary', () {
-      final txs = [
-        TransactionEntity(
-          id: '1',
-          title: 'Damascus Taxi',
-          type: TransactionType.expense,
-          amount: 10,
-          currency: CurrencyCode.usd,
-          exchangeRate: 15000,
-          amountUSD: 10,
-          amountSYP: 150000,
-          category: TransactionCategory.transport,
-          date: DateTime.utc(2026, 12, 5),
-        ),
-        TransactionEntity(
-          id: '2',
-          title: 'Lunch',
-          type: TransactionType.expense,
-          amount: 20,
-          currency: CurrencyCode.usd,
-          exchangeRate: 15000,
-          amountUSD: 20,
-          amountSYP: 300000,
-          category: TransactionCategory.food,
-          date: DateTime.utc(2026, 12, 6),
-        ),
-      ];
+    test('ThousandsSeparatorInputFormatter inserts commas live and handles comma backspace', () {
+      const intFmt = ThousandsSeparatorInputFormatter(allowDecimal: false);
+      const decFmt = ThousandsSeparatorInputFormatter(allowDecimal: true);
 
-      final res = filterUseCase(
-        transactions: txs,
-        filter: const TransactionFilter(search: 'taxi'),
+      TextEditingValue apply(
+        ThousandsSeparatorInputFormatter fmt,
+        String oldText,
+        String newText, {
+        int? oldCursor,
+        int? newCursor,
+      }) {
+        return fmt.formatEditUpdate(
+          TextEditingValue(
+            text: oldText,
+            selection: TextSelection.collapsed(
+              offset: oldCursor ?? oldText.length,
+            ),
+          ),
+          TextEditingValue(
+            text: newText,
+            selection: TextSelection.collapsed(
+              offset: newCursor ?? newText.length,
+            ),
+          ),
+        );
+      }
+
+      expect(apply(intFmt, '', '15000').text, '15,000');
+      expect(apply(intFmt, '', '150000').text, '150,000');
+      expect(apply(intFmt, '', '1000000').text, '1,000,000');
+      expect(apply(intFmt, '', '١٥٠٠٠٠').text, '150,000');
+
+      final afterCommaBackspace = apply(
+        intFmt,
+        '15,000',
+        '15000',
+        oldCursor: 3,
+        newCursor: 2,
       );
+      expect(afterCommaBackspace.text, '1,000');
+      expect(afterCommaBackspace.selection.baseOffset, 1);
 
-      expect(res.transactions.length, 1);
-      expect(res.transactions.first.id, '1');
-      expect(res.summary.totalSpentUSD, 10);
-      expect(res.summary.netBalanceUSD, -10);
+      expect(apply(decFmt, '', '1500.').text, '1,500.');
+      expect(apply(decFmt, '', '1500.559').text, '1,500.55');
+      expect(apply(decFmt, '', '.5').text, '0.5');
     });
   });
 }

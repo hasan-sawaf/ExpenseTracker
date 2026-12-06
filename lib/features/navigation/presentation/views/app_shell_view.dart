@@ -4,6 +4,7 @@ import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/widgets/ambient_background.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
+import 'package:expense_tracker/core/widgets/keyboard_dismiss_scope.dart';
 import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
@@ -23,6 +24,7 @@ class AppShellView extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
 
   void _goBranch(int index) {
+    dismissKeyboard();
     navigationShell.goBranch(
       index,
       initialLocation: index == navigationShell.currentIndex,

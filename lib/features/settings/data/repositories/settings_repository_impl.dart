@@ -20,8 +20,8 @@ class SettingsRepositoryImpl implements SettingsRepository {
       _localDataSource.saveThemeMode(mode);
 
   @override
-  Future<void> saveDisplayCurrency(DisplayCurrencyMode mode) =>
-      _localDataSource.saveDisplayCurrency(mode);
+  Future<void> saveBalanceCurrency(CurrencyCode currency) =>
+      _localDataSource.saveBalanceCurrency(currency);
 
   @override
   Future<void> saveDailyRate(double rate) =>

@@ -6,22 +6,25 @@ import 'package:expense_tracker/features/transactions/domain/usecases/transactio
 import 'package:get/get.dart';
 
 /// GetX ViewModel for the Convert USD Income -> SYP sheet/modal.
+///
+/// Leaves [exchangeRate] unset initially so the user explicitly enters the
+/// actual USD <-> SYP exchange rate used (or taps [useAppDailyRate]).
 class ConversionController extends GetxController {
   ConversionController({
     required TransactionEntity initialIncome,
-    required double defaultDailyRate,
+    required this.appDailyRate,
     required this.addIncomeConversion,
     required this.deleteIncomeConversion,
   })  : income = initialIncome.obs,
-        usdAmount = initialIncome.remainingUSD.obs,
-        exchangeRate = defaultDailyRate.obs;
+        usdAmount = initialIncome.remainingUSD.obs;
 
+  final double appDailyRate;
   final AddIncomeConversionUseCase addIncomeConversion;
   final DeleteIncomeConversionUseCase deleteIncomeConversion;
 
   final Rx<TransactionEntity> income;
   final RxDouble usdAmount;
-  final RxDouble exchangeRate;
+  final RxDouble exchangeRate = 0.0.obs;
   final Rx<DateTime> date = DateTime.now().toUtc().obs;
   final RxString notes = ''.obs;
   final RxBool isSubmitting = false.obs;
@@ -40,6 +43,12 @@ class ConversionController extends GetxController {
     final rem = income.value.remainingUSD;
     if (rem <= 0) return;
     usdAmount.value = CurrencyCalculator.round2(rem * ratio);
+    errorMessage.value = null;
+    fieldSyncNonce.value++;
+  }
+
+  void useAppDailyRate() {
+    exchangeRate.value = appDailyRate;
     errorMessage.value = null;
     fieldSyncNonce.value++;
   }
@@ -67,6 +76,7 @@ class ConversionController extends GetxController {
 
       income.value = updated;
       usdAmount.value = updated.remainingUSD;
+      exchangeRate.value = 0;
       notes.value = '';
       fieldSyncNonce.value++;
       return true;

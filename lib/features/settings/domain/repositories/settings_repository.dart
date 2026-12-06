@@ -6,6 +6,6 @@ abstract interface class SettingsRepository {
   AppSettings loadSettings();
   Future<void> saveLocale(Locale locale);
   Future<void> saveThemeMode(ThemeMode mode);
-  Future<void> saveDisplayCurrency(DisplayCurrencyMode mode);
+  Future<void> saveBalanceCurrency(CurrencyCode currency);
   Future<void> saveDailyRate(double rate);
 }

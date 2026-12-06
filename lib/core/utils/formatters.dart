@@ -1,8 +1,9 @@
 import 'package:expense_tracker/core/constants/app_constants.dart';
+import 'package:expense_tracker/core/utils/thousands_separator_input_formatter.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
 import 'package:intl/intl.dart';
 
-/// Dual-currency amount pair formatted according to [DisplayCurrencyMode].
+/// Dual-currency amount pair formatted for primary/secondary display.
 final class FormattedDualAmount {
   const FormattedDualAmount({
     required this.primary,
@@ -13,7 +14,9 @@ final class FormattedDualAmount {
   final String secondary;
 }
 
-/// Formatting utilities mirroring frontend/js/ui.js and frontend/js/charts.js.
+/// Formatting and parsing utilities for dual-currency monetary values and dates.
+///
+/// All monetary outputs use ASCII comma thousands separators (`15,000`, `150,000`, `1,000,000`).
 abstract final class AppFormatters {
   static final NumberFormat _usdFmt = NumberFormat.currency(
     locale: 'en_US',
@@ -35,7 +38,7 @@ abstract final class AppFormatters {
     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
   ];
 
-  /// Levantine / Syrian Arabic month names used in the original web app.
+  /// Levantine / Syrian Arabic month names used in the app.
   static const List<String> monthsAr = [
     'كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران',
     'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول',
@@ -53,21 +56,62 @@ abstract final class AppFormatters {
     return '${_sypFmt.format(amount.round())} $symbol';
   }
 
+  static String formatWholeNumber(num amount) => _sypFmt.format(amount.round());
+
   static String formatRate(num rate) =>
-      _sypFmt.format(rate > 0 ? rate : AppConstants.defaultExchangeRate);
+      _sypFmt.format((rate > 0 ? rate : AppConstants.defaultExchangeRate).round());
+
+  /// Formats a numeric value for prefilling a comma-formatted monetary/rate text field
+  /// (e.g. `150000` -> `150,000`, `1250.5` -> `1,250.5`, `1250.0` -> `1,250`).
+  static String formatInputNumber(
+    num value, {
+    bool allowDecimal = true,
+  }) {
+    if (!allowDecimal) {
+      return _sypFmt.format(value.round());
+    }
+    final fixed = value.toDouble().toStringAsFixed(2);
+    final parts = fixed.split('.');
+    final intFormatted = _sypFmt.format(int.parse(parts[0]));
+    final frac = parts[1].replaceFirst(RegExp(r'0+$'), '');
+    return frac.isEmpty ? intFormatted : '$intFormatted.$frac';
+  }
+
+  /// Parses a user-entered monetary/rate string that may include commas, spaces,
+  /// or Arabic-Indic numerals into a [double].
+  static double? parseFormattedNumber(String raw) {
+    final normalized = ThousandsSeparatorInputFormatter.normalizeDigits(raw)
+        .replaceAll(',', '')
+        .replaceAll(' ', '')
+        .trim();
+    if (normalized.isEmpty) return null;
+    return double.tryParse(normalized);
+  }
 
   static String formatCompactAxis(double value, {required bool isSyp}) {
     if (value == 0) return isSyp ? '0' : r'$0';
     return isSyp ? _compactFmt.format(value) : '\$${_compactFmt.format(value)}';
   }
 
+  static String formatAmountForCurrency({
+    required double usd,
+    required num syp,
+    required CurrencyCode currency,
+    required String languageCode,
+  }) {
+    if (currency == CurrencyCode.syp) {
+      return formatSyp(syp, languageCode: languageCode);
+    }
+    return formatUsd(usd);
+  }
+
   static FormattedDualAmount formatDualAmounts({
     required double usd,
     required double syp,
-    required DisplayCurrencyMode displayMode,
+    required CurrencyCode primaryCurrency,
     required String languageCode,
   }) {
-    if (displayMode == DisplayCurrencyMode.syp) {
+    if (primaryCurrency == CurrencyCode.syp) {
       return FormattedDualAmount(
         primary: formatSyp(syp, languageCode: languageCode),
         secondary: formatUsd(usd),

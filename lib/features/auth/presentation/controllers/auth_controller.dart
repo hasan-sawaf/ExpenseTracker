@@ -103,7 +103,6 @@ class AuthController extends GetxController {
 
   Future<bool> signInWithGoogle({
     double defaultDailyRate = AppConstants.defaultExchangeRate,
-    String displayCurrency = 'both',
   }) async {
     isBusy.value = true;
     errorCode.value = null;
@@ -114,7 +113,6 @@ class AuthController extends GetxController {
         displayName: signedInUser.displayName,
         email: signedInUser.email,
         defaultDailyRate: defaultDailyRate,
-        displayCurrency: displayCurrency,
       );
       _notifyRouter();
       return true;
@@ -136,7 +134,6 @@ class AuthController extends GetxController {
     required String email,
     required String password,
     double defaultDailyRate = AppConstants.defaultExchangeRate,
-    String displayCurrency = 'both',
   }) async {
     isBusy.value = true;
     errorCode.value = null;
@@ -151,7 +148,6 @@ class AuthController extends GetxController {
         displayName: createdUser.displayName,
         email: createdUser.email,
         defaultDailyRate: defaultDailyRate,
-        displayCurrency: displayCurrency,
         isInitialCreate: true,
       );
       _notifyRouter();

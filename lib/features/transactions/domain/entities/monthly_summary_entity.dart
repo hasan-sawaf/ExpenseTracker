@@ -3,21 +3,28 @@ import 'package:expense_tracker/features/transactions/domain/entities/cash_walle
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
 
-class CategoryTotalEntity extends Equatable {
-  const CategoryTotalEntity({
-    required this.category,
+/// Unified breakdown entry supporting both:
+/// - Income breakdown by [TransactionCategory] (`salary`, `gift`, `other`)
+/// - Expense breakdown by normalized expense [label] (title)
+class BreakdownItemEntity extends Equatable {
+  const BreakdownItemEntity({
+    required this.key,
+    required this.label,
+    this.category,
     required this.totalUSD,
     required this.totalSYP,
     required this.count,
   });
 
-  final TransactionCategory category;
+  final String key;
+  final String label;
+  final TransactionCategory? category;
   final double totalUSD;
   final int totalSYP;
   final int count;
 
   @override
-  List<Object?> get props => [category, totalUSD, totalSYP, count];
+  List<Object?> get props => [key, label, category, totalUSD, totalSYP, count];
 }
 
 class DailyFlowPointEntity extends Equatable {
@@ -41,7 +48,8 @@ class DailyFlowPointEntity extends Equatable {
   int get netSYP => incomeSYP - spentSYP;
 
   @override
-  List<Object?> get props => [day, isoDate, incomeUSD, spentUSD, incomeSYP, spentSYP];
+  List<Object?> get props =>
+      [day, isoDate, incomeUSD, spentUSD, incomeSYP, spentSYP];
 }
 
 class MonthlyTrendPointEntity extends Equatable {
@@ -78,7 +86,7 @@ class MonthlyTrendPointEntity extends Equatable {
       ];
 }
 
-/// Complete analytics payload for a single (year, month), mirroring GET /expenses/summary.
+/// Complete analytics payload for a single UTC (year, month) computed at the active rate.
 class MonthlySummaryEntity extends Equatable {
   const MonthlySummaryEntity({
     required this.year,
@@ -97,8 +105,8 @@ class MonthlySummaryEntity extends Equatable {
     required this.usdIncomes,
     required this.dailyFlow,
     required this.monthlyTrend,
-    required this.expenseByCategory,
-    required this.incomeByCategory,
+    required this.expenseBreakdown,
+    required this.incomeBreakdown,
   });
 
   final int year;
@@ -117,8 +125,8 @@ class MonthlySummaryEntity extends Equatable {
   final List<TransactionEntity> usdIncomes;
   final List<DailyFlowPointEntity> dailyFlow;
   final List<MonthlyTrendPointEntity> monthlyTrend;
-  final List<CategoryTotalEntity> expenseByCategory;
-  final List<CategoryTotalEntity> incomeByCategory;
+  final List<BreakdownItemEntity> expenseBreakdown;
+  final List<BreakdownItemEntity> incomeBreakdown;
 
   @override
   List<Object?> get props => [
@@ -138,7 +146,7 @@ class MonthlySummaryEntity extends Equatable {
         usdIncomes,
         dailyFlow,
         monthlyTrend,
-        expenseByCategory,
-        incomeByCategory,
+        expenseBreakdown,
+        incomeBreakdown,
       ];
 }

@@ -83,7 +83,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
     return Obx(() {
       final settings = settingsCtrl.settings.value;
       final lang = settings.locale.languageCode;
-      final displayCurrency = settings.displayCurrency;
+      final balanceCurrency = settings.balanceCurrency;
+      final dailyRate = settings.dailyRate;
       final filter = txCtrl.filter.value;
       final items = txCtrl.filteredTransactions;
       final summary = txCtrl.filteredSummary.value;
@@ -91,15 +92,17 @@ class _TransactionsPageState extends State<TransactionsPage> {
       final isSortedByDate = filter.sort == TransactionSort.dateDesc ||
           filter.sort == TransactionSort.dateAsc;
 
-      // Sync cleared search field when Reset Filters is triggered from sheet
-      if (txCtrl.searchText.value.isEmpty && _searchCtrl.text.isNotEmpty) {
-        _searchCtrl.clear();
+      // Keep search field synced when Reset Filters or Overview drill-down runs
+      if (txCtrl.searchText.value != _searchCtrl.text &&
+          !FocusScope.of(context).hasFocus) {
+        _searchCtrl.text = txCtrl.searchText.value;
       }
 
       return Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1120),
           child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 108),
             children: [
               // 1. Search Bar + Filters Bottom Sheet Trigger
@@ -226,7 +229,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
               // 3. Compact 3-Column Filtered Summary Card
               _FilteredSummaryBar(
                 summary: summary,
-                displayCurrency: displayCurrency,
+                balanceCurrency: balanceCurrency,
                 languageCode: lang,
                 l10n: l10n,
               ),
@@ -310,7 +313,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                 children: [
                                   _CleanTransactionRow(
                                     item: item,
-                                    displayCurrency: displayCurrency,
+                                    dailyRate: dailyRate,
                                     languageCode: lang,
                                     l10n: l10n,
                                     onTap: () => TransactionDetailSheet.show(
@@ -351,7 +354,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         children: [
                           _CleanTransactionRow(
                             item: item,
-                            displayCurrency: displayCurrency,
+                            dailyRate: dailyRate,
                             languageCode: lang,
                             l10n: l10n,
                             showDateInSubtitle: true,
@@ -401,13 +404,13 @@ class _DateGroup {
 class _FilteredSummaryBar extends StatelessWidget {
   const _FilteredSummaryBar({
     required this.summary,
-    required this.displayCurrency,
+    required this.balanceCurrency,
     required this.languageCode,
     required this.l10n,
   });
 
   final FilteredSummaryEntity summary;
-  final DisplayCurrencyMode displayCurrency;
+  final CurrencyCode balanceCurrency;
   final String languageCode;
   final AppLocalizations l10n;
 
@@ -416,13 +419,12 @@ class _FilteredSummaryBar extends StatelessWidget {
     final tokens = context.glass;
 
     String primaryVal(double usd, int syp) {
-      final dual = AppFormatters.formatDualAmounts(
+      return AppFormatters.formatAmountForCurrency(
         usd: usd,
-        syp: syp.toDouble(),
-        displayMode: displayCurrency,
+        syp: syp,
+        currency: balanceCurrency,
         languageCode: languageCode,
       );
-      return dual.primary;
     }
 
     final netSign = summary.netBalanceUSD > 0
@@ -513,7 +515,7 @@ class _SummaryColumn extends StatelessWidget {
 class _CleanTransactionRow extends StatelessWidget {
   const _CleanTransactionRow({
     required this.item,
-    required this.displayCurrency,
+    required this.dailyRate,
     required this.languageCode,
     required this.l10n,
     required this.onTap,
@@ -522,7 +524,7 @@ class _CleanTransactionRow extends StatelessWidget {
   });
 
   final TransactionEntity item;
-  final DisplayCurrencyMode displayCurrency;
+  final double dailyRate;
   final String languageCode;
   final AppLocalizations l10n;
   final VoidCallback onTap;
@@ -539,26 +541,20 @@ class _CleanTransactionRow extends StatelessWidget {
     final String subAmt;
     if (item.currency == CurrencyCode.syp) {
       mainAmt =
-          '$sign${AppFormatters.formatSyp(item.amountSYP, languageCode: languageCode)}';
-      subAmt = displayCurrency == DisplayCurrencyMode.syp
-          ? ''
-          : '≈ ${AppFormatters.formatUsd(item.amountUSD)}';
+          '$sign${AppFormatters.formatSyp(item.amount, languageCode: languageCode)}';
+      subAmt = '≈ ${AppFormatters.formatUsd(item.valueInUsd(dailyRate))}';
     } else {
-      mainAmt = '$sign${AppFormatters.formatUsd(item.amountUSD)}';
-      subAmt = displayCurrency == DisplayCurrencyMode.usd
-          ? ''
-          : '≈ ${AppFormatters.formatSyp(item.amountSYP, languageCode: languageCode)}';
+      mainAmt = '$sign${AppFormatters.formatUsd(item.amount)}';
+      subAmt =
+          '≈ ${AppFormatters.formatSyp(item.valueInSyp(dailyRate), languageCode: languageCode)}';
     }
 
     final displayTitle = CategoryStyles.displayTitle(item, l10n);
-    final catLabel = CategoryStyles.localizedLabel(item.category, l10n);
     final subtitleParts = <String>[
-      if (item.isExpense)
-        catLabel
-      else
-        l10n.rateTag(AppFormatters.formatRate(item.exchangeRate)),
+      item.currency.value,
       if (showDateInSubtitle)
         AppFormatters.formatUtcDate(item.date, languageCode: languageCode),
+      if (item.notes.trim().isNotEmpty) item.notes.trim(),
     ];
 
     return InkWell(
@@ -602,7 +598,9 @@ class _CleanTransactionRow extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (item.isUsdIncome && item.remainingUSD > 0 && onConvertTap != null) ...[
+                      if (item.isUsdIncome &&
+                          item.remainingUSD > 0 &&
+                          onConvertTap != null) ...[
                         const SizedBox(width: 7),
                         GestureDetector(
                           onTap: onConvertTap,

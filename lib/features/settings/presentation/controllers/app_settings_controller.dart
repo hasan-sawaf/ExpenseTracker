@@ -9,8 +9,8 @@ import 'package:expense_tracker/features/transactions/domain/entities/transactio
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// GetX ViewModel managing global theme, EN/AR locale, display currency mode,
-/// daily USD -> SYP exchange rate, and network connectivity status.
+/// GetX ViewModel managing global theme, EN/AR locale, Overview balance currency
+/// toggle (`USD` / `SYP`), daily USD -> SYP exchange rate, and network status.
 class AppSettingsController extends GetxController {
   AppSettingsController({
     required this.repository,
@@ -31,7 +31,7 @@ class AppSettingsController extends GetxController {
   String get languageCode => settings.value.locale.languageCode;
   bool get isArabic => settings.value.isArabic;
   ThemeMode get themeMode => settings.value.themeMode;
-  DisplayCurrencyMode get displayCurrency => settings.value.displayCurrency;
+  CurrencyCode get balanceCurrency => settings.value.balanceCurrency;
   double get dailyRate => settings.value.dailyRate;
 
   @override
@@ -67,10 +67,10 @@ class AppSettingsController extends GetxController {
     await setLocale(nextLocale);
   }
 
-  Future<void> setDisplayCurrency(DisplayCurrencyMode mode) async {
-    settings.value = settings.value.copyWith(displayCurrency: mode);
-    await repository.saveDisplayCurrency(mode);
-    _syncRemoteProfile();
+  Future<void> setBalanceCurrency(CurrencyCode currency) async {
+    if (balanceCurrency == currency) return;
+    settings.value = settings.value.copyWith(balanceCurrency: currency);
+    await repository.saveBalanceCurrency(currency);
   }
 
   Future<void> setDailyRate(double rate) async {
@@ -94,7 +94,6 @@ class AppSettingsController extends GetxController {
   void _syncRemoteProfile() {
     firestoreDataSource?.upsertUserProfile(
       defaultDailyRate: dailyRate,
-      displayCurrency: displayCurrency.value,
     );
   }
 

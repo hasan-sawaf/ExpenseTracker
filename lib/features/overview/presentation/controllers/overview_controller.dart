@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/monthly_summary_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
@@ -9,18 +10,21 @@ import 'package:expense_tracker/features/transactions/domain/usecases/transactio
 import 'package:get/get.dart';
 
 /// GetX ViewModel for Overview & Flow Charts.
-/// Subscribes to the signed-in user's 6-month reactive stream and clears
-/// state immediately upon sign-out so data never leaks across accounts.
+///
+/// Subscribes to the signed-in user's 6-month reactive stream AND recomputes
+/// live cross-currency summaries immediately whenever the active SYP/USD rate changes.
 class OverviewController extends GetxController {
   OverviewController({
     required this.watchTransactionsInRange,
     required this.computeMonthlySummary,
     required this.authController,
+    required this.settingsController,
   });
 
   final WatchTransactionsInRangeUseCase watchTransactionsInRange;
   final ComputeMonthlySummaryUseCase computeMonthlySummary;
   final AuthController authController;
+  final AppSettingsController settingsController;
 
   final RxInt year = DateTime.now().toUtc().year.obs;
   final RxInt month = DateTime.now().toUtc().month.obs;
@@ -31,14 +35,21 @@ class OverviewController extends GetxController {
   final Rxn<MonthlySummaryEntity> summary = Rxn<MonthlySummaryEntity>();
   final RxnString errorMessage = RxnString();
 
+  List<TransactionEntity> _latestTransactions = const [];
   StreamSubscription<List<TransactionEntity>>? _streamSub;
   Worker? _authWorker;
+  Worker? _rateWorker;
 
   @override
   void onInit() {
     super.onInit();
     _subscribeForSelectedMonth();
     _authWorker = ever(authController.user, (_) => _subscribeForSelectedMonth());
+    _rateWorker = ever(settingsController.settings, (_) {
+      if (authController.isAuthenticated) {
+        _recomputeSummary();
+      }
+    });
   }
 
   void selectMonth(int nextYear, int nextMonth) {
@@ -71,11 +82,21 @@ class OverviewController extends GetxController {
 
   void refreshStream() => _subscribeForSelectedMonth();
 
+  void _recomputeSummary() {
+    summary.value = computeMonthlySummary(
+      transactions: _latestTransactions,
+      year: year.value,
+      month: month.value,
+      currentRate: settingsController.dailyRate,
+    );
+  }
+
   void _subscribeForSelectedMonth() {
     _streamSub?.cancel();
     _streamSub = null;
 
     if (!authController.isAuthenticated) {
+      _latestTransactions = const [];
       summary.value = null;
       isLoading.value = false;
       errorMessage.value = null;
@@ -97,11 +118,8 @@ class OverviewController extends GetxController {
       endExclusive: window.endExclusive,
     ).listen(
       (transactions) {
-        summary.value = computeMonthlySummary(
-          transactions: transactions,
-          year: targetYear,
-          month: targetMonth,
-        );
+        _latestTransactions = transactions;
+        _recomputeSummary();
         isLoading.value = false;
         errorMessage.value = null;
       },
@@ -116,6 +134,7 @@ class OverviewController extends GetxController {
   void onClose() {
     _streamSub?.cancel();
     _authWorker?.dispose();
+    _rateWorker?.dispose();
     super.onClose();
   }
 }

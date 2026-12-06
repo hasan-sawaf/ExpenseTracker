@@ -87,7 +87,6 @@ class _LoginPageState extends State<LoginPage> {
 
     final ok = await auth.signInWithGoogle(
       defaultDailyRate: settings.dailyRate,
-      displayCurrency: settings.displayCurrency.value,
     );
     if (!mounted) return;
     if (ok) {

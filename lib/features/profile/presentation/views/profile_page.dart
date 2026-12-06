@@ -2,47 +2,32 @@ import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
+import 'package:expense_tracker/core/widgets/glass_confirm_dialog.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
 import 'package:expense_tracker/features/settings/presentation/widgets/exchange_rate_sheet.dart';
-import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Page 4: Dedicated Profile & Preferences page accessed from the bottom navigation bar.
-/// Uses a direction-locked, lag-free Language switch so LTR <-> RTL never jitters.
+/// Page 4: Clean Profile & Preferences page (Appearance, lag-free Language,
+/// Exchange Rate shortcut, and themed Liquid Glass Sign Out confirmation).
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
 
   Future<void> _confirmSignOut(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
-    final tokens = context.glass;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      useRootNavigator: true,
-      builder: (dialogCtx) => AlertDialog(
-        title: Text(l10n.authSignOutConfirmTitle),
-        content: Text(l10n.authSignOutConfirmMessage),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(true),
-            style: FilledButton.styleFrom(
-              backgroundColor: tokens.danger,
-              foregroundColor: Colors.white,
-            ),
-            child: Text(l10n.authSignOutBtn),
-          ),
-        ],
-      ),
+    final confirmed = await GlassConfirmDialog.show(
+      context,
+      title: l10n.authSignOutConfirmTitle,
+      message: l10n.authSignOutConfirmMessage,
+      confirmLabel: l10n.authSignOutBtn,
+      icon: LucideIcons.logOut,
+      isDestructive: true,
     );
-    if (confirmed != true || !context.mounted) return;
+    if (!confirmed || !context.mounted) return;
     await Get.find<AuthController>().signOut();
     if (!context.mounted) return;
     showAppToast(context, l10n.authSignedOutToast);
@@ -253,31 +238,13 @@ class ProfilePage extends StatelessWidget {
               ),
               const SizedBox(height: 14),
 
-              // 3. Preferences Card (Currency, Appearance, Lag-Free Language)
+              // 3. Preferences Card (Appearance + Lag-Free Language only)
               GlassCard(
                 padding: const EdgeInsets.all(20),
                 borderRadius: 24,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Display Currency
-                    _ProfileSectionHeader(
-                      icon: LucideIcons.coins,
-                      label: l10n.authDisplayCurrencyLabel,
-                    ),
-                    const SizedBox(height: 10),
-                    _CrispSegmentedControl<DisplayCurrencyMode>(
-                      selected: settings.displayCurrency,
-                      options: [
-                        (DisplayCurrencyMode.both, l10n.viewBoth),
-                        (DisplayCurrencyMode.usd, l10n.viewUSD),
-                        (DisplayCurrencyMode.syp, l10n.sypBtn),
-                      ],
-                      onSelected: settingsCtrl.setDisplayCurrency,
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Appearance (Light / Dark)
                     _ProfileSectionHeader(
                       icon: isDark ? LucideIcons.moon : LucideIcons.sun,
                       label: l10n.authAppearanceLabel,
@@ -295,8 +262,6 @@ class ProfilePage extends StatelessWidget {
                     ),
                     const SizedBox(height: 20),
 
-                    // Language — Direction-locked LTR + instant highlight so switching
-                    // English <-> Arabic never lags or jumps horizontally.
                     _ProfileSectionHeader(
                       icon: LucideIcons.globe,
                       label: l10n.authLanguageLabel,

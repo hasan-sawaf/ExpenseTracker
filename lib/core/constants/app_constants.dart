@@ -1,9 +1,9 @@
-/// Application-wide constants mirrored from the Money Tracker domain & UI specs.
+/// Application-wide constants for ExpenseTracker.
 abstract final class AppConstants {
   /// Default SYP per 1 USD exchange rate.
   static const double defaultExchangeRate = 15000;
 
-  /// Step increment/decrement for the topbar exchange rate stepper.
+  /// Step increment/decrement for the exchange rate stepper.
   static const double exchangeRateStep = 500;
 
   /// Minimum allowed exchange rate via stepper decrement.
@@ -16,12 +16,12 @@ abstract final class AppConstants {
   static const int maxTransactionNotesLength = 500;
   static const int maxConversionNotesLength = 200;
 
-  /// Responsive layout breakpoints matching the Liquid Glass web UI.
+  /// Responsive layout breakpoints matching the Liquid Glass UI.
   static const double desktopSidebarBreakpoint = 960;
   static const double tabletGridBreakpoint = 1120;
   static const double mobileSingleColBreakpoint = 640;
 
-  /// Search input debounce duration for TransactionsBloc.
+  /// Search input debounce duration for TransactionsController.
   static const Duration searchDebounce = Duration(milliseconds: 250);
 
   /// SharedPreferences storage keys.
@@ -29,7 +29,6 @@ abstract final class AppConstants {
   static const String prefThemeKey = 'expenseTracker_theme';
   static const String prefDailyRateKey = 'expenseTracker_dailyRate';
   static const String prefDisplayCurrencyKey = 'expenseTracker_displayCurrency';
-  static const String prefActivePageKey = 'expenseTracker_activePage';
   static const String prefHasSeenOnboardingKey =
       'expenseTracker_hasSeenOnboarding';
   static const String prefLocalTransactionsPrefix =

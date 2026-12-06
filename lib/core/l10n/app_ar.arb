@@ -57,9 +57,9 @@
   "remainingUsdLabel": "المتبقي بالدولار: {remaining}",
   "convertActionBtn": "تصريف $ ← ل.س",
   "convertModalTitle": "تصريف دخل الدولار إلى الليرة السورية",
-  "convertAvailableLabel": "المتبقي للتصريف:",
-  "convertUsdAmountLabel": "المبلغ المراد تصريفه ($)",
-  "convertRateLabel": "سعر الصرف وقتها (1 دولار = ل.س)",
+  "convertAvailableLabel": "المتبقي بالدولار:",
+  "convertUsdAmountLabel": "المبلغ المصرّف ($)",
+  "convertRateLabel": "سعر التصريف (1$ = ل.س)",
   "convertDateLabel": "تاريخ التصريف",
   "convertNotesLabel": "ملاحظة (اختياري)",
   "convertNotesPlaceholder": "مثال: صراف، تحويل جزء من الراتب",
@@ -84,7 +84,7 @@
   "titlePlaceholderIncome": "مثال: راتب شهري، عمل حر",
   "amountLabel": "المبلغ",
   "currencyLabel": "العملة",
-  "exchangeRateLabel": "سعر الصرف يومها (1 دولار = ل.س)",
+  "exchangeRateLabel": "سعر الصرف الحالي (1 دولار = ل.س)",
   "equivalentPrefix": "يعادل:",
   "categoryLabel": "الفئة",
   "dateLabel": "التاريخ",
@@ -96,8 +96,9 @@
 
   "initialConvertToggle": "هل صرّفت جزءاً من هذا الدخل إلى الليرة السورية؟",
   "initialConvertAmountLabel": "المبلغ المصرّف ($)",
-  "initialConvertRateLabel": "سعر التصريف (1 دولار = ل.س)",
-  "initialConvertSummary": "تم تصريف {usd} ← {syp} · المتبقي بالدولار: {rem}",
+  "initialConvertRateLabel": "سعر التصريف (1$ = ل.س)",
+  "initialConvertSummary": "بيدك الآن: {rem} + {syp} (تم تصريف {usd})",
+  "useAppRateChip": "سعر التطبيق ({rate})",
 
   "historyHeading": "سجل العمليات",
   "searchPlaceholder": "ابحث بالعنوان أو الملاحظات...",
@@ -142,11 +143,10 @@
   "toastAdded": "تمت إضافة العملية بنجاح",
   "toastUpdated": "تم تحديث العملية بنجاح",
   "toastDeleted": "تم حذف العملية",
-  "toastRateUpdated": "تم تحديث سعر الصرف الافتراضي",
+  "toastRateUpdated": "تم تحديث سعر الصرف",
   "validationClientAmount": "يرجى إدخال مبلغ أكبر من 0",
   "validationClientTitle": "يرجى إدخال العنوان",
   "validationClientRate": "سعر الصرف يجب أن يكون أكبر من 0",
-  "validationConvertExceeds": "المبلغ المصرّف لا يمكن أن يتجاوز إجمالي الدخل",
 
   "catFood": "طعام وشراب",
   "catTransport": "مواصلات",
@@ -169,7 +169,7 @@
   "onboardingSlide1Title": "تتبّع أموالك اليومية",
   "onboardingSlide1Desc": "سجّل مصاريفك ودخلك في ثوانٍ مع ملخص شهري واضح ورصيد الكاش الفعلي بيدك.",
   "onboardingSlide2Title": "الدولار والليرة ببساطة",
-  "onboardingSlide2Desc": "سجّل تصريف الدولار إلى الليرة بسعر الصرف الفعلي واعرف دائماً المتبقي بيدك.",
+  "onboardingSlide2Desc": "احفظ كل عملية بعملتها الأصلية بالدولار أو الليرة واعرض رصيدك الإجمالي فوراً حسب سعر الصرف الحالي.",
   "onboardingSlide3Title": "حسابك السحابي الخاص",
   "onboardingSlide3Desc": "أنشئ حسابك الشخصي لتبقى مسجّلاً بأمان وتحفظ سجلّك المالي بشكل خاص بك وحدك.",
 
@@ -227,7 +227,7 @@
   "authErrGeneric": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
 
   "exchangeRateSheetTitle": "سعر الصرف وعملة العرض",
-  "exchangeRateHelper": "سعر الصرف اليومي الافتراضي للعمليات والتحويلات الجديدة.",
+  "exchangeRateHelper": "سعر الصرف الحالي المستخدم لحساب وعرض المعادل بين الدولار والليرة.",
   "saveRateBtn": "تطبيق السعر",
   "pickDateBtn": "اختر تاريخاً",
   "editRateTapHint": "تعديل السعر",
@@ -245,8 +245,6 @@
   "hidePasswordTooltip": "إخفاء كلمة المرور",
   "clearFieldTooltip": "مسح",
   "entriesCountLabel": "{count} عملية",
-  "conversionBadgeLabel": "تم التصريف",
-  "remainingShortLabel": "متبقي",
   "noNotesLabel": "لا توجد ملاحظات",
 
   "authOrDivider": "أو",
@@ -265,5 +263,17 @@
   "sortOldestShort": "الأقدم",
   "sortHighestShort": "الأعلى",
   "sortLowestShort": "الأقل",
-  "searchSimplePlaceholder": "ابحث في العمليات..."
+  "searchSimplePlaceholder": "ابحث في العمليات...",
+
+  "currentUsdBalanceLabel": "الرصيد بالدولار",
+  "currentSypBalanceLabel": "الرصيد بالليرة",
+  "convertedAtRateHint": "الإجمالي بسعر 1$ = {rate} ل.س",
+  "tapChartHint": "اضغط على أي عمود أو قسم للتفاصيل",
+  "dayShortLabel": "يوم {day}",
+  "topSpendingTitle": "أكثر المصاريف",
+  "incomeSourcesTitle": "مصادر الدخل",
+  "deleteTransactionTitle": "حذف هذه العملية؟",
+  "deleteTransactionMessage": "سيتم حذف العملية نهائياً من السجل وتحديث أرصدتك فوراً.",
+  "deleteConversionTitle": "حذف عملية التصريف؟",
+  "deleteConversionMessage": "سيُعاد المبلغ المصرّف إلى رصيد الدولار بيدك."
 }

@@ -1,8 +1,8 @@
 import 'package:expense_tracker/features/transactions/domain/entities/conversion_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_entity.dart';
 
-/// Contract for remote persistence of transactions (implemented by Firebase Data Connect
-/// and an offline/local in-memory fallback).
+/// Contract for remote/local persistence of native-currency transactions
+/// and USD -> SYP cash exchanges on USD income entries.
 abstract interface class TransactionRemoteDataSource {
   Stream<List<TransactionEntity>> watchTransactions();
 

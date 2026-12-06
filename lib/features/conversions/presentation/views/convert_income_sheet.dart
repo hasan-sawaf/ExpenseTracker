@@ -3,9 +3,12 @@ import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/theme/category_styles.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
+import 'package:expense_tracker/core/utils/thousands_separator_input_formatter.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
+import 'package:expense_tracker/core/widgets/glass_confirm_dialog.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/glass_text_field.dart';
+import 'package:expense_tracker/core/widgets/keyboard_dismiss_scope.dart';
 import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
 import 'package:expense_tracker/features/conversions/presentation/controllers/conversion_controller.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
@@ -51,24 +54,37 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
     final settingsCtrl = Get.find<AppSettingsController>();
     _ctrl = ConversionController(
       initialIncome: widget.income,
-      defaultDailyRate: settingsCtrl.dailyRate,
+      appDailyRate: settingsCtrl.dailyRate,
       addIncomeConversion: Get.find<AddIncomeConversionUseCase>(),
       deleteIncomeConversion: Get.find<DeleteIncomeConversionUseCase>(),
     )..onInit();
 
     _usdCtrl = TextEditingController(
       text: widget.income.remainingUSD > 0
-          ? widget.income.remainingUSD.toString()
+          ? AppFormatters.formatInputNumber(
+              widget.income.remainingUSD,
+              allowDecimal: true,
+            )
           : '',
     );
-    _rateCtrl = TextEditingController(
-      text: settingsCtrl.dailyRate.round().toString(),
-    );
+    // Intentionally empty so the user explicitly enters the exchange rate used
+    // (or taps the quick-fill app-rate chip).
+    _rateCtrl = TextEditingController();
     _notesCtrl = TextEditingController();
 
     _syncWorker = ever(_ctrl.fieldSyncNonce, (_) {
-      _usdCtrl.text =
-          _ctrl.usdAmount.value > 0 ? _ctrl.usdAmount.value.toString() : '';
+      _usdCtrl.text = _ctrl.usdAmount.value > 0
+          ? AppFormatters.formatInputNumber(
+              _ctrl.usdAmount.value,
+              allowDecimal: true,
+            )
+          : '';
+      _rateCtrl.text = _ctrl.exchangeRate.value > 0
+          ? AppFormatters.formatInputNumber(
+              _ctrl.exchangeRate.value,
+              allowDecimal: false,
+            )
+          : '';
       _notesCtrl.text = _ctrl.notes.value;
     });
   }
@@ -111,6 +127,8 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
               final submitting = _ctrl.isSubmitting.value;
 
               return SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -191,7 +209,7 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
                     ),
                     const SizedBox(height: 14),
 
-                    // Quick Percentage Pills
+                    // Quick Percentage Pills + Quick-Fill App Rate Chip
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -211,6 +229,14 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
                           compact: true,
                           onTap: () => _ctrl.setPercentOfRemaining(1.0),
                         ),
+                        GlassPillButton(
+                          label: l10n.useAppRateChip(
+                            AppFormatters.formatRate(_ctrl.appDailyRate),
+                          ),
+                          icon: LucideIcons.arrowLeftRight,
+                          compact: true,
+                          onTap: _ctrl.useAppDailyRate,
+                        ),
                       ],
                     ),
                     const SizedBox(height: 14),
@@ -226,9 +252,14 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
                             keyboardType: const TextInputType.numberWithOptions(
                               decimal: true,
                             ),
+                            inputFormatters: const [
+                              ThousandsSeparatorInputFormatter(
+                                allowDecimal: true,
+                              ),
+                            ],
                             textDirection: TextDirection.ltr,
                             onChanged: (v) => _ctrl.usdAmount.value =
-                                double.tryParse(v.trim()) ?? 0,
+                                AppFormatters.parseFormattedNumber(v) ?? 0,
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -236,13 +267,18 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
                           child: GlassTextField(
                             controller: _rateCtrl,
                             label: l10n.convertRateLabel,
-                            hintText: '15000',
+                            hintText: '15,000',
                             keyboardType: const TextInputType.numberWithOptions(
                               decimal: false,
                             ),
+                            inputFormatters: const [
+                              ThousandsSeparatorInputFormatter(
+                                allowDecimal: false,
+                              ),
+                            ],
                             textDirection: TextDirection.ltr,
                             onChanged: (v) => _ctrl.exchangeRate.value =
-                                double.tryParse(v.trim()) ?? 0,
+                                AppFormatters.parseFormattedNumber(v) ?? 0,
                           ),
                         ),
                       ],
@@ -403,6 +439,7 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
                         onPressed: submitting
                             ? null
                             : () async {
+                                dismissKeyboard();
                                 final ok = await _ctrl.recordConversion();
                                 if (ok && context.mounted) {
                                   showAppToast(context, l10n.toastConverted);
@@ -496,6 +533,16 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
                                 onPressed: submitting
                                     ? null
                                     : () async {
+                                        final confirmed =
+                                            await GlassConfirmDialog.show(
+                                          context,
+                                          title: l10n.deleteConversionTitle,
+                                          message: l10n.deleteConversionMessage,
+                                          confirmLabel: l10n.deleteBtn,
+                                          icon: LucideIcons.trash2,
+                                          isDestructive: true,
+                                        );
+                                        if (!confirmed) return;
                                         final ok =
                                             await _ctrl.removeConversion(c.id);
                                         if (ok && context.mounted) {

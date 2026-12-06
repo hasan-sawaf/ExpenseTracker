@@ -103,7 +103,6 @@ class _RegisterPageState extends State<RegisterPage> {
       email: _emailCtrl.text.trim(),
       password: _passwordCtrl.text,
       defaultDailyRate: settings.dailyRate,
-      displayCurrency: settings.displayCurrency.value,
     );
     if (!mounted) return;
     if (ok) {
@@ -119,7 +118,6 @@ class _RegisterPageState extends State<RegisterPage> {
 
     final ok = await auth.signInWithGoogle(
       defaultDailyRate: settings.dailyRate,
-      displayCurrency: settings.displayCurrency.value,
     );
     if (!mounted) return;
     if (ok) {

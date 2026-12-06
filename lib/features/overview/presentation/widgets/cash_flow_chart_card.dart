@@ -3,19 +3,20 @@ import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
+import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/monthly_summary_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Interactive Cash Flow chart using `fl_chart`:
-/// - Daily mode: Smooth dual-area gradient lines (Income & Spent) + dashed Net line
-/// - 6-Month Trend mode: Grouped rounded bars (Income & Spent)
-class CashFlowChartCard extends StatelessWidget {
+/// Clean, interactive Cash Flow card with a live selection summary header above
+/// the chart (eliminating cramped floating tooltips on mobile screens).
+class CashFlowChartCard extends StatefulWidget {
   const CashFlowChartCard({
     required this.summary,
     required this.flowMode,
-    required this.displayCurrency,
+    required this.balanceCurrency,
     required this.languageCode,
     required this.onFlowModeChanged,
     super.key,
@@ -23,42 +24,128 @@ class CashFlowChartCard extends StatelessWidget {
 
   final MonthlySummaryEntity? summary;
   final CashFlowMode flowMode;
-  final DisplayCurrencyMode displayCurrency;
+  final CurrencyCode balanceCurrency;
   final String languageCode;
   final ValueChanged<CashFlowMode> onFlowModeChanged;
+
+  @override
+  State<CashFlowChartCard> createState() => _CashFlowChartCardState();
+}
+
+class _CashFlowChartCardState extends State<CashFlowChartCard> {
+  int? _selectedIndex;
+
+  @override
+  void didUpdateWidget(covariant CashFlowChartCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.flowMode != widget.flowMode ||
+        oldWidget.summary?.year != widget.summary?.year ||
+        oldWidget.summary?.month != widget.summary?.month) {
+      _selectedIndex = null;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final tokens = context.glass;
-    final useSyp = displayCurrency == DisplayCurrencyMode.syp;
+    final useSyp = widget.balanceCurrency == CurrencyCode.syp;
+    final summary = widget.summary;
 
-    final hasData = summary != null &&
-        (flowMode == CashFlowMode.daily
-            ? summary!.dailyFlow.any((d) => d.incomeUSD > 0 || d.spentUSD > 0)
-            : summary!.monthlyTrend
-                .any((m) => m.incomeUSD > 0 || m.spentUSD > 0));
+    final activeDays = summary?.dailyFlow
+            .where(
+              (d) =>
+                  d.incomeSYP > 0 ||
+                  d.spentSYP > 0 ||
+                  d.incomeUSD > 0 ||
+                  d.spentUSD > 0,
+            )
+            .toList() ??
+        const <DailyFlowPointEntity>[];
+    final monthlyPoints =
+        summary?.monthlyTrend ?? const <MonthlyTrendPointEntity>[];
+
+    final hasData = widget.flowMode == CashFlowMode.daily
+        ? activeDays.isNotEmpty
+        : monthlyPoints.any(
+            (m) =>
+                m.incomeSYP > 0 ||
+                m.spentSYP > 0 ||
+                m.incomeUSD > 0 ||
+                m.spentUSD > 0,
+          );
+
+    // Clamp selected index safely if underlying list shrunk
+    final maxLen = widget.flowMode == CashFlowMode.daily
+        ? activeDays.length
+        : monthlyPoints.length;
+    final safeIdx =
+        _selectedIndex != null && _selectedIndex! >= 0 && _selectedIndex! < maxLen
+            ? _selectedIndex
+            : null;
+
+    // Resolve live selection header metrics
+    String? selectedTitle;
+    double selIncUsd = summary?.totalIncomeUSD ?? 0;
+    int selIncSyp = summary?.totalIncomeSYP ?? 0;
+    double selExpUsd = summary?.totalSpentUSD ?? 0;
+    int selExpSyp = summary?.totalSpentSYP ?? 0;
+
+    if (safeIdx != null) {
+      if (widget.flowMode == CashFlowMode.daily) {
+        final d = activeDays[safeIdx];
+        selectedTitle = l10n.dayShortLabel(d.day);
+        selIncUsd = d.incomeUSD;
+        selIncSyp = d.incomeSYP;
+        selExpUsd = d.spentUSD;
+        selExpSyp = d.spentSYP;
+      } else {
+        final m = monthlyPoints[safeIdx];
+        selectedTitle =
+            '${AppFormatters.monthShortName(m.month, languageCode: widget.languageCode)} ${m.year}';
+        selIncUsd = m.incomeUSD;
+        selIncSyp = m.incomeSYP;
+        selExpUsd = m.spentUSD;
+        selExpSyp = m.spentSYP;
+      }
+    }
+
+    final incText = AppFormatters.formatAmountForCurrency(
+      usd: selIncUsd,
+      syp: selIncSyp,
+      currency: widget.balanceCurrency,
+      languageCode: widget.languageCode,
+    );
+    final expText = AppFormatters.formatAmountForCurrency(
+      usd: selExpUsd,
+      syp: selExpSyp,
+      currency: widget.balanceCurrency,
+      languageCode: widget.languageCode,
+    );
 
     return GlassCard(
+      padding: const EdgeInsets.all(18),
+      borderRadius: 22,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          // Header + Clean Mode Toggle
+          Row(
             children: [
-              Text(
-                l10n.cashFlowTitle,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: tokens.textPrimary,
-                    ),
+              Expanded(
+                child: Text(
+                  l10n.cashFlowTitle,
+                  style: TextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w800,
+                    color: tokens.textPrimary,
+                  ),
+                ),
               ),
+              const SizedBox(width: 8),
               GlassSegmentedControl<CashFlowMode>(
-                selected: flowMode,
-                onChanged: onFlowModeChanged,
+                selected: widget.flowMode,
+                onChanged: widget.onFlowModeChanged,
                 segments: [
                   GlassSegment(
                     value: CashFlowMode.daily,
@@ -73,268 +160,201 @@ class CashFlowChartCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          // Legend
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              _LegendDot(color: tokens.income, label: l10n.flowIncomeLegend),
-              const SizedBox(width: 12),
-              _LegendDot(color: tokens.expense, label: l10n.flowSpentLegend),
-              if (flowMode == CashFlowMode.daily) ...[
-                const SizedBox(width: 12),
-                _LegendDot(color: tokens.primary, label: l10n.flowNetLabel),
-              ],
-            ],
-          ),
-          const SizedBox(height: 12),
+
+          // Live Tapped-Period Summary Strip (always crisp and readable!)
+          if (hasData) ...[
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: safeIdx != null ? tokens.primarySoft : tokens.inputFill,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: safeIdx != null
+                      ? tokens.primary.withValues(alpha: 0.35)
+                      : tokens.glassBorderSubtle,
+                ),
+              ),
+              child: Row(
+                children: [
+                  if (selectedTitle != null) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tokens.primary,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        selectedTitle,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: Wrap(
+                      spacing: 14,
+                      runSpacing: 4,
+                      children: [
+                        _InlineLegendValue(
+                          color: tokens.income,
+                          label: l10n.flowIncomeLegend,
+                          value: incText,
+                        ),
+                        _InlineLegendValue(
+                          color: tokens.expense,
+                          label: l10n.flowSpentLegend,
+                          value: expText,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (safeIdx != null)
+                    GestureDetector(
+                      onTap: () => setState(() => _selectedIndex = null),
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Icon(
+                          LucideIcons.x,
+                          size: 14,
+                          color: tokens.primary,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+
+          // Chart Area
           SizedBox(
-            height: 250,
+            height: 215,
             child: RepaintBoundary(
               child: !hasData
                   ? Center(
-                      child: Text(
-                        l10n.noChartData,
-                        style: TextStyle(color: tokens.textMuted),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            LucideIcons.chartColumn,
+                            size: 32,
+                            color: tokens.hintColor.withValues(alpha: 0.7),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            l10n.noChartData,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              color: tokens.textMuted,
+                            ),
+                          ),
+                        ],
                       ),
                     )
-                  : flowMode == CashFlowMode.daily
-                      ? _DailyAreaLineChart(
-                          points: summary!.dailyFlow,
-                          useSyp: useSyp,
-                          displayCurrency: displayCurrency,
-                          languageCode: languageCode,
-                          l10n: l10n,
-                        )
-                      : _MonthlyGroupedBarChart(
-                          points: summary!.monthlyTrend,
-                          useSyp: useSyp,
-                          displayCurrency: displayCurrency,
-                          languageCode: languageCode,
-                          l10n: l10n,
-                        ),
+                  : _InteractiveBarChart(
+                      entries: widget.flowMode == CashFlowMode.daily
+                          ? activeDays
+                              .map(
+                                (d) => _BarEntry(
+                                  label: '${d.day}',
+                                  income: useSyp
+                                      ? d.incomeSYP.toDouble()
+                                      : d.incomeUSD,
+                                  spent: useSyp
+                                      ? d.spentSYP.toDouble()
+                                      : d.spentUSD,
+                                ),
+                              )
+                              .toList()
+                          : monthlyPoints
+                              .map(
+                                (m) => _BarEntry(
+                                  label: AppFormatters.monthShortName(
+                                    m.month,
+                                    languageCode: widget.languageCode,
+                                  ),
+                                  income: useSyp
+                                      ? m.incomeSYP.toDouble()
+                                      : m.incomeUSD,
+                                  spent: useSyp
+                                      ? m.spentSYP.toDouble()
+                                      : m.spentUSD,
+                                ),
+                              )
+                              .toList(),
+                      useSyp: useSyp,
+                      selectedIndex: safeIdx,
+                      onSelect: (idx) {
+                        setState(() {
+                          _selectedIndex = _selectedIndex == idx ? null : idx;
+                        });
+                      },
+                    ),
             ),
           ),
+
+          if (hasData && safeIdx == null) ...[
+            const SizedBox(height: 8),
+            Text(
+              l10n.tapChartHint,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11.5,
+                color: tokens.hintColor,
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
-class _DailyAreaLineChart extends StatelessWidget {
-  const _DailyAreaLineChart({
-    required this.points,
-    required this.useSyp,
-    required this.displayCurrency,
-    required this.languageCode,
-    required this.l10n,
+class _BarEntry {
+  const _BarEntry({
+    required this.label,
+    required this.income,
+    required this.spent,
   });
 
-  final List<DailyFlowPointEntity> points;
-  final bool useSyp;
-  final DisplayCurrencyMode displayCurrency;
-  final String languageCode;
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.glass;
-    final incomeSpots = <FlSpot>[];
-    final spentSpots = <FlSpot>[];
-    final netSpots = <FlSpot>[];
-
-    for (var i = 0; i < points.length; i++) {
-      final p = points[i];
-      final x = p.day.toDouble();
-      incomeSpots.add(FlSpot(x, useSyp ? p.incomeSYP.toDouble() : p.incomeUSD));
-      spentSpots.add(FlSpot(x, useSyp ? p.spentSYP.toDouble() : p.spentUSD));
-      netSpots.add(FlSpot(x, useSyp ? p.netSYP.toDouble() : p.netUSD));
-    }
-
-    return LineChart(
-      LineChartData(
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: false,
-          getDrawingHorizontalLine: (_) => FlLine(
-            color: tokens.glassBorderSubtle,
-            strokeWidth: 1,
-            dashArray: const [4, 4],
-          ),
-        ),
-        borderData: FlBorderData(show: false),
-        titlesData: FlTitlesData(
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles:
-              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              interval: (points.length / 6).ceilToDouble().clamp(1, 10),
-              getTitlesWidget: (val, _) => Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  val.toInt().toString(),
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: tokens.textMuted,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 48,
-              getTitlesWidget: (val, _) => Text(
-                AppFormatters.formatCompactAxis(val, isSyp: useSyp),
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                  color: tokens.textMuted,
-                ),
-              ),
-            ),
-          ),
-        ),
-        lineTouchData: LineTouchData(
-          touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => const Color(0xEB0F172A),
-            getTooltipItems: (touchedSpots) {
-              return touchedSpots.map((spot) {
-                final idx = (spot.x.toInt() - 1).clamp(0, points.length - 1);
-                final p = points[idx];
-                if (spot.barIndex == 0) {
-                  return LineTooltipItem(
-                    '${l10n.flowIncomeLegend}: ${_fmtVal(p.incomeUSD, p.incomeSYP)}',
-                    const TextStyle(
-                      color: Color(0xFF34D399),
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  );
-                }
-                if (spot.barIndex == 1) {
-                  return LineTooltipItem(
-                    '${l10n.flowSpentLegend}: ${_fmtVal(p.spentUSD, p.spentSYP)}',
-                    const TextStyle(
-                      color: Color(0xFFFB7185),
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  );
-                }
-                return LineTooltipItem(
-                  '${l10n.flowNetLabel}: ${_fmtVal(p.netUSD, p.netSYP)}',
-                  const TextStyle(
-                    color: Color(0xFF93C5FD),
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                );
-              }).toList();
-            },
-          ),
-        ),
-        lineBarsData: [
-          LineChartBarData(
-            spots: incomeSpots,
-            isCurved: true,
-            curveSmoothness: 0.35,
-            color: const Color(0xFF059669),
-            barWidth: 2.5,
-            dotData: FlDotData(
-              show: true,
-              checkToShowDot: (spot, _) => spot.y > 0,
-              getDotPainter: (_, _, _, _) => FlDotCirclePainter(
-                radius: 3.5,
-                color: const Color(0xFF059669),
-                strokeWidth: 0,
-              ),
-            ),
-            belowBarData: BarAreaData(
-              show: true,
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  const Color(0xFF059669).withValues(alpha: 0.24),
-                  const Color(0xFF059669).withValues(alpha: 0.01),
-                ],
-              ),
-            ),
-          ),
-          LineChartBarData(
-            spots: spentSpots,
-            isCurved: true,
-            curveSmoothness: 0.35,
-            color: const Color(0xFFE11D48),
-            barWidth: 2.5,
-            dotData: FlDotData(
-              show: true,
-              checkToShowDot: (spot, _) => spot.y > 0,
-              getDotPainter: (_, _, _, _) => FlDotCirclePainter(
-                radius: 3.5,
-                color: const Color(0xFFE11D48),
-                strokeWidth: 0,
-              ),
-            ),
-            belowBarData: BarAreaData(
-              show: true,
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  const Color(0xFFE11D48).withValues(alpha: 0.22),
-                  const Color(0xFFE11D48).withValues(alpha: 0.01),
-                ],
-              ),
-            ),
-          ),
-          LineChartBarData(
-            spots: netSpots,
-            isCurved: true,
-            curveSmoothness: 0.35,
-            color: const Color(0xFF2563EB),
-            barWidth: 2,
-            dashArray: const [5, 4],
-            dotData: const FlDotData(show: false),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _fmtVal(double usd, int syp) {
-    if (displayCurrency == DisplayCurrencyMode.syp) {
-      return AppFormatters.formatSyp(syp, languageCode: languageCode);
-    }
-    return AppFormatters.formatUsd(usd);
-  }
+  final String label;
+  final double income;
+  final double spent;
 }
 
-class _MonthlyGroupedBarChart extends StatelessWidget {
-  const _MonthlyGroupedBarChart({
-    required this.points,
+class _InteractiveBarChart extends StatelessWidget {
+  const _InteractiveBarChart({
+    required this.entries,
     required this.useSyp,
-    required this.displayCurrency,
-    required this.languageCode,
-    required this.l10n,
+    required this.selectedIndex,
+    required this.onSelect,
   });
 
-  final List<MonthlyTrendPointEntity> points;
+  final List<_BarEntry> entries;
   final bool useSyp;
-  final DisplayCurrencyMode displayCurrency;
-  final String languageCode;
-  final AppLocalizations l10n;
+  final int? selectedIndex;
+  final ValueChanged<int> onSelect;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.glass;
+    final barWidth = entries.length <= 6
+        ? 14.0
+        : entries.length <= 12
+            ? 10.0
+            : 6.5;
 
     return BarChart(
       BarChartData(
+        alignment: BarChartAlignment.spaceAround,
         gridData: FlGridData(
           show: true,
           drawVerticalLine: false,
@@ -346,29 +366,28 @@ class _MonthlyGroupedBarChart extends StatelessWidget {
         ),
         borderData: FlBorderData(show: false),
         titlesData: FlTitlesData(
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          topTitles:
+              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           rightTitles:
               const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
+              reservedSize: 28,
               getTitlesWidget: (val, _) {
                 final idx = val.toInt();
-                if (idx < 0 || idx >= points.length) {
+                if (idx < 0 || idx >= entries.length) {
                   return const SizedBox.shrink();
                 }
-                final m = points[idx];
+                final isSel = selectedIndex == idx;
                 return Padding(
-                  padding: const EdgeInsets.only(top: 6),
+                  padding: const EdgeInsets.only(top: 7),
                   child: Text(
-                    AppFormatters.monthShortName(
-                      m.month,
-                      languageCode: languageCode,
-                    ),
+                    entries[idx].label,
                     style: TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: tokens.textMuted,
+                      fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
+                      color: isSel ? tokens.primary : tokens.textMuted,
                     ),
                   ),
                 );
@@ -378,7 +397,7 @@ class _MonthlyGroupedBarChart extends StatelessWidget {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 48,
+              reservedSize: 44,
               getTitlesWidget: (val, _) => Text(
                 AppFormatters.formatCompactAxis(val, isSyp: useSyp),
                 style: TextStyle(
@@ -391,52 +410,38 @@ class _MonthlyGroupedBarChart extends StatelessWidget {
           ),
         ),
         barTouchData: BarTouchData(
+          enabled: true,
           touchTooltipData: BarTouchTooltipData(
-            getTooltipColor: (_) => const Color(0xEB0F172A),
-            getTooltipItem: (group, _, rod, rodIdx) {
-              final p = points[group.x];
-              final label = rodIdx == 0
-                  ? l10n.flowIncomeLegend
-                  : l10n.flowSpentLegend;
-              final formatted = useSyp
-                  ? AppFormatters.formatSyp(
-                      rodIdx == 0 ? p.incomeSYP : p.spentSYP,
-                      languageCode: languageCode,
-                    )
-                  : AppFormatters.formatUsd(
-                      rodIdx == 0 ? p.incomeUSD : p.spentUSD,
-                    );
-              return BarTooltipItem(
-                '$label: $formatted',
-                TextStyle(
-                  color: rodIdx == 0
-                      ? const Color(0xFF34D399)
-                      : const Color(0xFFFB7185),
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              );
-            },
+            getTooltipColor: (_) => Colors.transparent,
+            tooltipPadding: EdgeInsets.zero,
+            tooltipMargin: 0,
+            getTooltipItem: (_, _, _, _) => null,
           ),
+          touchCallback: (event, response) {
+            if (event is FlTapUpEvent && response?.spot != null) {
+              onSelect(response!.spot!.touchedBarGroupIndex);
+            }
+          },
         ),
-        barGroups: List.generate(points.length, (i) {
-          final m = points[i];
+        barGroups: List.generate(entries.length, (i) {
+          final e = entries[i];
+          final dimmed = selectedIndex != null && selectedIndex != i;
           return BarChartGroupData(
             x: i,
-            barsSpace: 4,
+            barsSpace: 3,
             barRods: [
               BarChartRodData(
-                toY: useSyp ? m.incomeSYP.toDouble() : m.incomeUSD,
-                color: const Color(0xD9059669),
-                width: 14,
+                toY: e.income,
+                color: tokens.income.withValues(alpha: dimmed ? 0.32 : 0.92),
+                width: barWidth,
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(6),
                 ),
               ),
               BarChartRodData(
-                toY: useSyp ? m.spentSYP.toDouble() : m.spentUSD,
-                color: const Color(0xD9E11D48),
-                width: 14,
+                toY: e.spent,
+                color: tokens.expense.withValues(alpha: dimmed ? 0.32 : 0.92),
+                width: barWidth,
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(6),
                 ),
@@ -449,11 +454,16 @@ class _MonthlyGroupedBarChart extends StatelessWidget {
   }
 }
 
-class _LegendDot extends StatelessWidget {
-  const _LegendDot({required this.color, required this.label});
+class _InlineLegendValue extends StatelessWidget {
+  const _InlineLegendValue({
+    required this.color,
+    required this.label,
+    required this.value,
+  });
 
   final Color color;
   final String label;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
@@ -467,11 +477,19 @@ class _LegendDot extends StatelessWidget {
         ),
         const SizedBox(width: 5),
         Text(
-          label,
+          '$label ',
           style: TextStyle(
-            fontSize: 11.5,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
             color: context.glass.textMuted,
+          ),
+        ),
+        LtrNumberText(
+          value,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w800,
+            color: color,
           ),
         ),
       ],

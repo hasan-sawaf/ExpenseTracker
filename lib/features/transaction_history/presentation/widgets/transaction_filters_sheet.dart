@@ -341,32 +341,33 @@ class _TransactionFiltersSheetState extends State<TransactionFiltersSheet> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 18),
-
-                      // 4. Categories (Clean wrapped chips)
-                      _SheetSectionLabel(l10n.categoryLabel),
-                      const SizedBox(height: 9),
-                      Wrap(
-                        spacing: 7,
-                        runSpacing: 7,
-                        children: [
-                          GlassPillButton(
-                            label: l10n.filterQuickAll,
-                            compact: true,
-                            selected: filter.categories.isEmpty,
-                            onTap: txCtrl.clearCategoriesFilter,
-                          ),
-                          ...TransactionCategory.values.map(
-                            (cat) => GlassPillButton(
-                              label: CategoryStyles.localizedLabel(cat, l10n),
-                              icon: CategoryStyles.of(cat).icon,
+                      // 4. Income Sources Filter (only when not filtered exclusively to Expenses)
+                      if (filter.type != TransactionType.expense) ...[
+                        const SizedBox(height: 18),
+                        _SheetSectionLabel(l10n.incomeSourcesTitle),
+                        const SizedBox(height: 9),
+                        Wrap(
+                          spacing: 7,
+                          runSpacing: 7,
+                          children: [
+                            GlassPillButton(
+                              label: l10n.filterQuickAll,
                               compact: true,
-                              selected: filter.categories.contains(cat),
-                              onTap: () => txCtrl.toggleCategoryFilter(cat),
+                              selected: filter.categories.isEmpty,
+                              onTap: txCtrl.clearCategoriesFilter,
                             ),
-                          ),
-                        ],
-                      ),
+                            ...TransactionCategory.incomeCategories.map(
+                              (cat) => GlassPillButton(
+                                label: CategoryStyles.localizedLabel(cat, l10n),
+                                icon: CategoryStyles.of(cat).icon,
+                                compact: true,
+                                selected: filter.categories.contains(cat),
+                                onTap: () => txCtrl.toggleCategoryFilter(cat),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: 22),
 
                       SizedBox(

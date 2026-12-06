@@ -2,16 +2,9 @@
   "firestore": {
     "rules": "firestore.rules"
   },
-  "dataconnect": {
-    "source": "dataconnect"
-  },
   "emulators": {
     "auth": {
       "port": 9099
-    },
-    "dataconnect": {
-      "port": 9399,
-      "dataDir": "dataconnect/.dataconnect/pgliteData"
     },
     "ui": {
       "enabled": true

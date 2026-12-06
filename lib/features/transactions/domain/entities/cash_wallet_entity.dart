@@ -1,6 +1,10 @@
 import 'package:equatable/equatable.dart';
+import 'package:expense_tracker/core/constants/app_constants.dart';
+import 'package:expense_tracker/core/utils/currency_calculator.dart';
 
-/// Tracks real physical cash remaining in hand per currency after USD -> SYP exchanges.
+/// Tracks actual cash balances in hand per currency (`USD` and `SYP`) after
+/// any recorded USD -> SYP exchanges, and computes live combined totals using
+/// the active SYP/USD exchange rate.
 class CashWalletEntity extends Equatable {
   const CashWalletEntity({
     required this.usdIncomeTotal,
@@ -34,11 +38,27 @@ class CashWalletEntity extends Equatable {
   final double usdExpensesTotal;
   final int sypExpensesTotal;
 
-  /// Actual USD cash remaining: usdIncomeTotal - convertedUSD - usdExpensesTotal.
+  /// Current USD cash in hand: `usdIncomeTotal - convertedUSD - usdExpensesTotal`.
   final double walletUSD;
 
-  /// Actual SYP cash remaining: sypIncomeTotal + convertedSYP - sypExpensesTotal.
+  /// Current SYP cash in hand: `sypIncomeTotal + convertedSYP - sypExpensesTotal`.
   final int walletSYP;
+
+  /// Combined net balance expressed in USD using [currentRate] (SYP per 1 USD):
+  /// `currentUSD + (currentSYP / currentRate)`.
+  double combinedBalanceInUsd(double currentRate) {
+    final rate =
+        currentRate > 0 ? currentRate : AppConstants.defaultExchangeRate;
+    return CurrencyCalculator.round2(walletUSD + (walletSYP / rate));
+  }
+
+  /// Combined net balance expressed in SYP using [currentRate] (SYP per 1 USD):
+  /// `currentSYP + (currentUSD * currentRate)`.
+  int combinedBalanceInSyp(double currentRate) {
+    final rate =
+        currentRate > 0 ? currentRate : AppConstants.defaultExchangeRate;
+    return (walletSYP + (walletUSD * rate)).round();
+  }
 
   @override
   List<Object?> get props => [

@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/error/exceptions.dart';
+import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/features/transactions/data/datasources/transaction_remote_datasource.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/conversion_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_entity.dart';
@@ -11,10 +12,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 /// Per-user persistent local data source backed by [SharedPreferences].
-///
-/// Used automatically on platforms without cloud credentials (e.g., Windows
-/// desktop previews or `--dart-define=USE_LOCAL_MEMORY=true`), while preserving
-/// strict per-user data isolation across accounts and restarts.
 class LocalUserTransactionDataSource implements TransactionRemoteDataSource {
   LocalUserTransactionDataSource({
     required this.prefs,
@@ -129,7 +126,7 @@ class LocalUserTransactionDataSource implements TransactionRemoteDataSource {
       throw const NotFoundException('Transaction not found');
     }
     final updated = transaction.copyWith(
-      conversions: items[idx].conversions,
+      conversions: transaction.isUsdIncome ? items[idx].conversions : const [],
       createdAt: items[idx].createdAt,
       updatedAt: DateTime.now().toUtc(),
     );
@@ -160,8 +157,8 @@ class LocalUserTransactionDataSource implements TransactionRemoteDataSource {
     if (income.convertedUSD + conversion.usdAmount >
         income.amount + AppConstants.conversionTolerance) {
       throw ValidationException(
-        'Cannot convert \$${conversion.usdAmount}. '
-        'Remaining unconverted balance is \$${income.remainingUSD}',
+        'Cannot convert ${AppFormatters.formatUsd(conversion.usdAmount)}. '
+        'Remaining unconverted balance is ${AppFormatters.formatUsd(income.remainingUSD)}',
       );
     }
     final entry = conversion.id.isEmpty
@@ -201,13 +198,10 @@ class LocalUserTransactionDataSource implements TransactionRemoteDataSource {
   static Map<String, dynamic> _toJson(TransactionEntity tx) => {
         'id': tx.id,
         if (tx.isExpense) 'title': tx.title,
+        if (tx.isIncome) 'category': tx.incomeCategory.value,
         'type': tx.type.value,
         'amount': tx.amount,
         'currency': tx.currency.value,
-        'exchangeRate': tx.exchangeRate,
-        'amountUSD': tx.amountUSD,
-        'amountSYP': tx.amountSYP,
-        'category': tx.category.value,
         'date': tx.date.toUtc().toIso8601String(),
         'notes': tx.notes,
         'createdAt': tx.createdAt?.toUtc().toIso8601String(),
@@ -228,17 +222,18 @@ class LocalUserTransactionDataSource implements TransactionRemoteDataSource {
 
   static TransactionEntity _fromJson(Map<String, dynamic> map) {
     final rawConversions = (map['conversions'] as List<dynamic>?) ?? const [];
+    final type = TransactionType.fromValue(map['type'] as String?);
+    final isExpense = type == TransactionType.expense;
+
     return TransactionEntity(
       id: (map['id'] as String?) ?? '',
-      title: (map['title'] as String?) ?? '',
-      type: TransactionType.fromValue(map['type'] as String?),
+      title: isExpense ? ((map['title'] as String?) ?? '') : '',
+      type: type,
       amount: (map['amount'] as num?)?.toDouble() ?? 0,
       currency: CurrencyCode.fromValue(map['currency'] as String?),
-      exchangeRate: (map['exchangeRate'] as num?)?.toDouble() ??
-          AppConstants.defaultExchangeRate,
-      amountUSD: (map['amountUSD'] as num?)?.toDouble() ?? 0,
-      amountSYP: (map['amountSYP'] as num?)?.toDouble() ?? 0,
-      category: TransactionCategory.fromValue(map['category'] as String?),
+      category: isExpense
+          ? null
+          : TransactionCategory.fromValue(map['category'] as String?),
       date: DateTime.tryParse((map['date'] as String?) ?? '')?.toUtc() ??
           DateTime.now().toUtc(),
       notes: (map['notes'] as String?) ?? '',

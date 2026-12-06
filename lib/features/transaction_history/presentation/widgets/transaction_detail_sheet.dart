@@ -3,6 +3,7 @@ import 'package:expense_tracker/core/theme/category_styles.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
+import 'package:expense_tracker/core/widgets/glass_confirm_dialog.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
 import 'package:expense_tracker/features/add_edit_transaction/presentation/views/edit_transaction_sheet.dart';
@@ -35,30 +36,20 @@ class TransactionDetailSheet extends StatelessWidget {
     );
   }
 
-  Future<bool> _confirmDialog(BuildContext context, String message) async {
+  Future<bool> _confirmDeleteDialog(
+    BuildContext context, {
+    required String title,
+    required String message,
+  }) {
     final l10n = AppLocalizations.of(context);
-    final res = await showDialog<bool>(
-      context: context,
-      useRootNavigator: true,
-      builder: (ctx) => AlertDialog(
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: context.glass.danger,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.deleteBtn),
-          ),
-        ],
-      ),
+    return GlassConfirmDialog.show(
+      context,
+      title: title,
+      message: message,
+      confirmLabel: l10n.deleteBtn,
+      icon: LucideIcons.trash2,
+      isDestructive: true,
     );
-    return res ?? false;
   }
 
   @override
@@ -85,16 +76,18 @@ class TransactionDetailSheet extends StatelessWidget {
           child: Obx(() {
             final item =
                 txCtrl.findById(initialTransaction.id) ?? initialTransaction;
-            final lang = settingsCtrl.languageCode;
+            final settings = settingsCtrl.settings.value;
+            final lang = settings.locale.languageCode;
+            final dailyRate = settings.dailyRate;
             final accent = item.isIncome ? tokens.income : tokens.expense;
             final sign = item.isIncome ? '+' : '−';
 
             final primaryAmt = item.currency == CurrencyCode.syp
-                ? '$sign${AppFormatters.formatSyp(item.amountSYP, languageCode: lang)}'
-                : '$sign${AppFormatters.formatUsd(item.amountUSD)}';
+                ? '$sign${AppFormatters.formatSyp(item.amount, languageCode: lang)}'
+                : '$sign${AppFormatters.formatUsd(item.amount)}';
             final secondaryAmt = item.currency == CurrencyCode.syp
-                ? '≈ ${AppFormatters.formatUsd(item.amountUSD)}'
-                : '≈ ${AppFormatters.formatSyp(item.amountSYP, languageCode: lang)}';
+                ? '≈ ${AppFormatters.formatUsd(item.valueInUsd(dailyRate))}'
+                : '≈ ${AppFormatters.formatSyp(item.valueInSyp(dailyRate), languageCode: lang)}';
 
             return SingleChildScrollView(
               child: Column(
@@ -198,13 +191,17 @@ class TransactionDetailSheet extends StatelessWidget {
                     ),
                     child: Column(
                       children: [
-                        _DetailRow(
-                          icon: LucideIcons.tag,
-                          label: l10n.categoryLabel,
-                          value:
-                              CategoryStyles.localizedLabel(item.category, l10n),
-                        ),
-                        Divider(height: 1, color: tokens.glassBorderSubtle),
+                        if (item.isIncome) ...[
+                          _DetailRow(
+                            icon: LucideIcons.tag,
+                            label: l10n.categoryLabel,
+                            value: CategoryStyles.localizedLabel(
+                              item.incomeCategory,
+                              l10n,
+                            ),
+                          ),
+                          Divider(height: 1, color: tokens.glassBorderSubtle),
+                        ],
                         _DetailRow(
                           icon: LucideIcons.calendar,
                           label: l10n.dateLabel,
@@ -215,11 +212,17 @@ class TransactionDetailSheet extends StatelessWidget {
                         ),
                         Divider(height: 1, color: tokens.glassBorderSubtle),
                         _DetailRow(
+                          icon: LucideIcons.coins,
+                          label: l10n.currencyLabel,
+                          value: item.currency.value,
+                        ),
+                        Divider(height: 1, color: tokens.glassBorderSubtle),
+                        _DetailRow(
                           icon: LucideIcons.arrowLeftRight,
                           label: l10n.exchangeRateLabel,
                           valueWidget: LtrNumberText(
                             l10n.rateTag(
-                              AppFormatters.formatRate(item.exchangeRate),
+                              AppFormatters.formatRate(dailyRate),
                             ),
                             style: TextStyle(
                               fontSize: 13.5,
@@ -241,7 +244,7 @@ class TransactionDetailSheet extends StatelessWidget {
                     ),
                   ),
 
-                  // USD Income Conversions Section
+                  // USD Income Exchanges Section
                   if (item.isUsdIncome) ...[
                     const SizedBox(height: 16),
                     Container(
@@ -334,9 +337,11 @@ class TransactionDetailSheet extends StatelessWidget {
                                     ),
                                     InkWell(
                                       onTap: () async {
-                                        final confirmed = await _confirmDialog(
+                                        final confirmed =
+                                            await _confirmDeleteDialog(
                                           context,
-                                          l10n.confirmDeleteConversion,
+                                          title: l10n.deleteConversionTitle,
+                                          message: l10n.deleteConversionMessage,
                                         );
                                         if (!confirmed) return;
                                         final ok =
@@ -437,9 +442,10 @@ class TransactionDetailSheet extends StatelessWidget {
                           height: 48,
                           child: OutlinedButton.icon(
                             onPressed: () async {
-                              final confirmed = await _confirmDialog(
+                              final confirmed = await _confirmDeleteDialog(
                                 context,
-                                l10n.confirmDelete,
+                                title: l10n.deleteTransactionTitle,
+                                message: l10n.deleteTransactionMessage,
                               );
                               if (!confirmed || !context.mounted) return;
                               final ok =

@@ -39,13 +39,6 @@ abstract final class EnvConfig {
   static String get googleServerClientId => _read('GOOGLE_SERVER_CLIENT_ID');
   static String get googleIosClientId => _read('GOOGLE_IOS_CLIENT_ID');
 
-  static String get dataConnectLocation =>
-      _read('DATACONNECT_LOCATION', fallback: 'us-central1');
-  static String get dataConnectServiceId =>
-      _read('DATACONNECT_SERVICE_ID', fallback: 'expense-tracker-service');
-  static String get dataConnectConnectorId =>
-      _read('DATACONNECT_CONNECTOR_ID', fallback: 'expense-tracker');
-
   static bool get useFirebaseEmulator {
     const fromDefine = bool.fromEnvironment('USE_FIREBASE_EMULATOR');
     if (fromDefine) return true;
@@ -61,10 +54,6 @@ abstract final class EnvConfig {
 
   static int get authEmulatorPort =>
       int.tryParse(_read('AUTH_EMULATOR_PORT', fallback: '9099')) ?? 9099;
-
-  static int get dataConnectEmulatorPort =>
-      int.tryParse(_read('DATACONNECT_EMULATOR_PORT', fallback: '9399')) ??
-      9399;
 
   static bool get hasAndroidFirebaseConfig =>
       firebaseProjectId.isNotEmpty &&

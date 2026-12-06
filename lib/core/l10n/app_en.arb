@@ -56,9 +56,9 @@
   "breakdownIncome": "Income",
   "noBreakdownData": "No matching records for this month.",
 
-  "usdConversionsTitle": "USD Income Conversions (USD → SYP)",
+  "usdConversionsTitle": "USD Income Exchanges (USD → SYP)",
   "noUsdIncomes": "No USD income entries for this month.",
-  "convertedSummary": "Converted {converted} / {total} → {syp}",
+  "convertedSummary": "Exchanged {converted} / {total} → {syp}",
   "@convertedSummary": {
     "placeholders": {
       "converted": { "type": "String" },
@@ -72,11 +72,11 @@
       "remaining": { "type": "String" }
     }
   },
-  "convertActionBtn": "Convert $ → SYP",
-  "convertModalTitle": "Convert USD Income to SYP",
-  "convertAvailableLabel": "Available to convert:",
-  "convertUsdAmountLabel": "Amount in USD ($)",
-  "convertRateLabel": "Exchange Rate Used (1 $ = SYP)",
+  "convertActionBtn": "Exchange $ → SYP",
+  "convertModalTitle": "Exchange USD Income to SYP",
+  "convertAvailableLabel": "Available in USD:",
+  "convertUsdAmountLabel": "Exchanged USD ($)",
+  "convertRateLabel": "Exchange Rate (1$ = SYP)",
   "convertDateLabel": "Exchange Date",
   "convertNotesLabel": "Note (optional)",
   "convertNotesPlaceholder": "e.g. Exchange office",
@@ -86,12 +86,12 @@
       "syp": { "type": "String" }
     }
   },
-  "convertSubmitBtn": "Record Conversion",
-  "convertHistoryLabel": "Recorded Conversions",
+  "convertSubmitBtn": "Record Exchange",
+  "convertHistoryLabel": "Recorded Exchanges",
   "convertAllBtn": "All Remaining",
-  "removeConversionAria": "Remove conversion",
-  "toastConverted": "USD → SYP conversion recorded",
-  "toastConversionDeleted": "Conversion removed",
+  "removeConversionAria": "Remove exchange",
+  "toastConverted": "USD → SYP exchange recorded",
+  "toastConversionDeleted": "Exchange removed",
 
   "addTransaction": "Add Transaction",
   "addPageSubtitle": "Record a daily expense or new income in USD or SYP",
@@ -106,7 +106,7 @@
   "titlePlaceholderIncome": "e.g. Monthly Salary, Freelance Project",
   "amountLabel": "Amount",
   "currencyLabel": "Currency",
-  "exchangeRateLabel": "Day’s Rate (1$ = SYP)",
+  "exchangeRateLabel": "Current Rate (1$ = SYP)",
   "equivalentPrefix": "Equivalent:",
   "categoryLabel": "Category",
   "dateLabel": "Date",
@@ -117,14 +117,20 @@
   "saveIncomeBtn": "Add Income",
 
   "initialConvertToggle": "Did you exchange part of this USD income to SYP?",
-  "initialConvertAmountLabel": "Converted USD ($)",
-  "initialConvertRateLabel": "Rate Used (1$ = SYP)",
-  "initialConvertSummary": "Exchanged {usd} → {syp} · Kept in USD: {rem}",
+  "initialConvertAmountLabel": "Exchanged USD ($)",
+  "initialConvertRateLabel": "Exchange Rate (1$ = SYP)",
+  "initialConvertSummary": "In hand: {rem} USD + {syp} (exchanged {usd})",
   "@initialConvertSummary": {
     "placeholders": {
       "usd": { "type": "String" },
       "syp": { "type": "String" },
       "rem": { "type": "String" }
+    }
+  },
+  "useAppRateChip": "Use app rate ({rate})",
+  "@useAppRateChip": {
+    "placeholders": {
+      "rate": { "type": "String" }
     }
   },
 
@@ -181,11 +187,10 @@
   "toastAdded": "Transaction added successfully",
   "toastUpdated": "Transaction updated successfully",
   "toastDeleted": "Transaction deleted",
-  "toastRateUpdated": "Default daily rate updated",
+  "toastRateUpdated": "Exchange rate updated",
   "validationClientAmount": "Please enter an amount greater than 0",
   "validationClientTitle": "Please enter a title",
   "validationClientRate": "Exchange rate must be greater than 0",
-  "validationConvertExceeds": "Converted USD cannot exceed the income amount",
 
   "catFood": "Food",
   "catTransport": "Transport",
@@ -208,7 +213,7 @@
   "onboardingSlide1Title": "Track Your Daily Money",
   "onboardingSlide1Desc": "Log expenses and income in seconds with clear monthly summaries and live cash balances.",
   "onboardingSlide2Title": "USD ⇄ SYP Made Simple",
-  "onboardingSlide2Desc": "Record partial dollar-to-lira exchanges at the exact rate you used and always know what is in your hand.",
+  "onboardingSlide2Desc": "Store each entry in USD or SYP and switch your combined balance anytime using today’s live exchange rate.",
   "onboardingSlide3Title": "Your Private Cloud Account",
   "onboardingSlide3Desc": "Create your personal account to stay signed in securely and keep your financial history private.",
 
@@ -271,7 +276,7 @@
   "authErrGeneric": "Something went wrong. Please try again.",
 
   "exchangeRateSheetTitle": "Exchange Rate & Currency",
-  "exchangeRateHelper": "Default daily rate applied to new entries and conversions.",
+  "exchangeRateHelper": "Current rate used for live USD ⇄ SYP display and conversions.",
   "saveRateBtn": "Apply Rate",
   "pickDateBtn": "Pick Date",
   "editRateTapHint": "Edit rate",
@@ -304,8 +309,6 @@
       "count": { "type": "int" }
     }
   },
-  "conversionBadgeLabel": "Converted",
-  "remainingShortLabel": "Left",
   "noNotesLabel": "No notes added",
 
   "authOrDivider": "or",
@@ -324,5 +327,27 @@
   "sortOldestShort": "Oldest",
   "sortHighestShort": "Highest",
   "sortLowestShort": "Lowest",
-  "searchSimplePlaceholder": "Search transactions..."
+  "searchSimplePlaceholder": "Search transactions...",
+
+  "currentUsdBalanceLabel": "Current USD",
+  "currentSypBalanceLabel": "Current SYP",
+  "convertedAtRateHint": "Combined at 1$ = {rate} SYP",
+  "@convertedAtRateHint": {
+    "placeholders": {
+      "rate": { "type": "String" }
+    }
+  },
+  "tapChartHint": "Tap any bar or slice for details",
+  "dayShortLabel": "Day {day}",
+  "@dayShortLabel": {
+    "placeholders": {
+      "day": { "type": "int" }
+    }
+  },
+  "topSpendingTitle": "Top Spending",
+  "incomeSourcesTitle": "Income Sources",
+  "deleteTransactionTitle": "Delete this entry?",
+  "deleteTransactionMessage": "This transaction will be permanently removed from your history and balances.",
+  "deleteConversionTitle": "Remove this exchange?",
+  "deleteConversionMessage": "The exchanged amount will be returned to your USD balance in hand."
 }

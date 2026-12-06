@@ -1,17 +1,20 @@
+import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/utils/currency_calculator.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_filter.dart';
 
-/// Pure Dart port of `getExpenses` filtering, search, sorting, and filtered summary
-/// from backend/src/controllers/expense.controller.js.
+/// Pure domain filtering, search, sorting, and live-rate filtered summary.
 class FilterTransactionsUseCase {
   const FilterTransactionsUseCase();
 
   FilteredTransactionsResult call({
     required List<TransactionEntity> transactions,
     required TransactionFilter filter,
+    double currentRate = AppConstants.defaultExchangeRate,
   }) {
+    final rate =
+        currentRate > 0 ? currentRate : AppConstants.defaultExchangeRate;
     final query = filter.search.trim().toLowerCase();
     final startUtc = filter.startDate != null
         ? DateTime.utc(
@@ -37,7 +40,7 @@ class FilterTransactionsUseCase {
         return false;
       }
       if (filter.categories.isNotEmpty &&
-          !filter.categories.contains(tx.category)) {
+          (tx.category == null || !filter.categories.contains(tx.category))) {
         return false;
       }
       if (filter.currency != null && tx.currency != filter.currency) {
@@ -46,7 +49,8 @@ class FilterTransactionsUseCase {
       if (query.isNotEmpty) {
         final inTitle = tx.title.toLowerCase().contains(query);
         final inNotes = tx.notes.toLowerCase().contains(query);
-        final inCategory = tx.category.value.toLowerCase().contains(query);
+        final inCategory =
+            tx.category?.value.toLowerCase().contains(query) ?? false;
         if (!inTitle && !inNotes && !inCategory) return false;
       }
       final txDate = tx.date.toUtc();
@@ -56,16 +60,17 @@ class FilterTransactionsUseCase {
       if (endUtc != null && txDate.isAfter(endUtc)) {
         return false;
       }
-      if (filter.minAmountUSD != null && tx.amountUSD < filter.minAmountUSD!) {
+      final liveUsd = tx.valueInUsd(rate);
+      if (filter.minAmountUSD != null && liveUsd < filter.minAmountUSD!) {
         return false;
       }
-      if (filter.maxAmountUSD != null && tx.amountUSD > filter.maxAmountUSD!) {
+      if (filter.maxAmountUSD != null && liveUsd > filter.maxAmountUSD!) {
         return false;
       }
       return true;
     }).toList();
 
-    filtered.sort((a, b) => _compare(a, b, filter.sort));
+    filtered.sort((a, b) => _compare(a, b, filter.sort, rate));
 
     double totalIncomeUSD = 0;
     double totalIncomeSYP = 0;
@@ -73,12 +78,14 @@ class FilterTransactionsUseCase {
     double totalSpentSYP = 0;
 
     for (final tx in filtered) {
+      final txUsd = tx.exactUsd(rate);
+      final txSyp = tx.exactSyp(rate);
       if (tx.isIncome) {
-        totalIncomeUSD += tx.amountUSD;
-        totalIncomeSYP += tx.amountSYP;
+        totalIncomeUSD += txUsd;
+        totalIncomeSYP += txSyp;
       } else {
-        totalSpentUSD += tx.amountUSD;
-        totalSpentSYP += tx.amountSYP;
+        totalSpentUSD += txUsd;
+        totalSpentSYP += txSyp;
       }
     }
 
@@ -94,8 +101,8 @@ class FilterTransactionsUseCase {
         totalIncomeSYP: incSYP,
         totalSpentUSD: expUSD,
         totalSpentSYP: expSYP,
-        netBalanceUSD: CurrencyCalculator.round2(incUSD - expUSD),
-        netBalanceSYP: incSYP - expSYP,
+        netBalanceUSD: CurrencyCalculator.round2(totalIncomeUSD - totalSpentUSD),
+        netBalanceSYP: (totalIncomeSYP - totalSpentSYP).round(),
       ),
     );
   }
@@ -104,12 +111,15 @@ class FilterTransactionsUseCase {
     TransactionEntity a,
     TransactionEntity b,
     TransactionSort sort,
+    double currentRate,
   ) {
     return switch (sort) {
       TransactionSort.dateDesc => _compareDateDesc(a, b),
       TransactionSort.dateAsc => _compareDateDesc(b, a),
-      TransactionSort.amountDesc => b.amountUSD.compareTo(a.amountUSD),
-      TransactionSort.amountAsc => a.amountUSD.compareTo(b.amountUSD),
+      TransactionSort.amountDesc =>
+        b.exactSyp(currentRate).compareTo(a.exactSyp(currentRate)),
+      TransactionSort.amountAsc =>
+        a.exactSyp(currentRate).compareTo(b.exactSyp(currentRate)),
     };
   }
 

@@ -2,19 +2,18 @@ import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
+import 'package:expense_tracker/core/utils/thousands_separator_input_formatter.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/glass_text_field.dart';
+import 'package:expense_tracker/core/widgets/keyboard_dismiss_scope.dart';
 import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
-import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Spacious bottom sheet for adjusting Today's Exchange Rate (+/- 500 or direct input)
-/// and switching Display Currency (USD + SYP, USD, SYP).
+/// Clean bottom sheet for adjusting Today's Exchange Rate (+/- 500 or direct input).
 class ExchangeRateSheet extends StatefulWidget {
   const ExchangeRateSheet({super.key});
 
@@ -40,7 +39,9 @@ class _ExchangeRateSheetState extends State<ExchangeRateSheet> {
   void initState() {
     super.initState();
     final current = Get.find<AppSettingsController>().dailyRate;
-    _rateCtrl = TextEditingController(text: current.round().toString());
+    _rateCtrl = TextEditingController(
+      text: AppFormatters.formatInputNumber(current, allowDecimal: false),
+    );
   }
 
   @override
@@ -50,16 +51,22 @@ class _ExchangeRateSheetState extends State<ExchangeRateSheet> {
   }
 
   void _step(double delta) {
-    final parsed = double.tryParse(_rateCtrl.text.trim()) ??
+    dismissKeyboard();
+    final parsed = AppFormatters.parseFormattedNumber(_rateCtrl.text) ??
         Get.find<AppSettingsController>().dailyRate;
     final next = (parsed + delta).clamp(AppConstants.minStepperRate, 1e11);
-    _rateCtrl.text = next.round().toString();
+    final formatted = AppFormatters.formatInputNumber(next, allowDecimal: false);
+    _rateCtrl.value = TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
     setState(() => _rateError = null);
   }
 
   Future<void> _save() async {
+    dismissKeyboard();
     final l10n = AppLocalizations.of(context);
-    final parsed = double.tryParse(_rateCtrl.text.trim());
+    final parsed = AppFormatters.parseFormattedNumber(_rateCtrl.text);
     if (parsed == null || parsed <= 0) {
       setState(() => _rateError = l10n.validationClientRate);
       return;
@@ -75,28 +82,26 @@ class _ExchangeRateSheetState extends State<ExchangeRateSheet> {
     final tokens = context.glass;
     final l10n = AppLocalizations.of(context);
     final settingsCtrl = Get.find<AppSettingsController>();
+    final previewVal = AppFormatters.parseFormattedNumber(_rateCtrl.text) ??
+        settingsCtrl.dailyRate;
 
     return SafeArea(
       top: false,
       child: Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: Center(
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: GlassCard(
-            enableBlur: true,
-            blurSigma: 14,
-            borderRadius: GlassThemeTokens.modalRadius,
-            padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
-            child: SingleChildScrollView(
-              child: Obx(() {
-                final displayCurrency =
-                    settingsCtrl.settings.value.displayCurrency;
-                final previewVal = double.tryParse(_rateCtrl.text.trim()) ??
-                    settingsCtrl.dailyRate;
-
-                return Column(
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: GlassCard(
+              enableBlur: true,
+              blurSigma: 14,
+              borderRadius: GlassThemeTokens.modalRadius,
+              padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -132,7 +137,7 @@ class _ExchangeRateSheetState extends State<ExchangeRateSheet> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                l10n.exchangeRateSheetTitle,
+                                l10n.todayRateLabel,
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w800,
@@ -157,7 +162,6 @@ class _ExchangeRateSheetState extends State<ExchangeRateSheet> {
                     ),
                     const SizedBox(height: 18),
 
-                    // Spacious -500 | Rate Field | +500 Control
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -171,13 +175,15 @@ class _ExchangeRateSheetState extends State<ExchangeRateSheet> {
                         Expanded(
                           child: GlassTextField(
                             controller: _rateCtrl,
-                            hintText: '15000',
+                            hintText: '15,000',
                             errorText: _rateError,
                             keyboardType: TextInputType.number,
                             textDirection: TextDirection.ltr,
                             textAlign: TextAlign.center,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
+                            inputFormatters: const [
+                              ThousandsSeparatorInputFormatter(
+                                allowDecimal: false,
+                              ),
                             ],
                             style: TextStyle(
                               fontSize: 20,
@@ -202,72 +208,14 @@ class _ExchangeRateSheetState extends State<ExchangeRateSheet> {
                       child: LtrNumberText(
                         '1 \$ = ${AppFormatters.formatRate(previewVal > 0 ? previewVal : settingsCtrl.dailyRate)} ${l10n.rateUnitSuffix}',
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w700,
                           color: tokens.primary,
                         ),
                       ),
                     ),
-
-                    const SizedBox(height: 20),
-
-                    // Display Currency Selector
-                    Text(
-                      l10n.authDisplayCurrencyLabel,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: tokens.textMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: tokens.glassSoft,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: tokens.glassBorderSubtle),
-                      ),
-                      child: Row(
-                        children: [
-                          (DisplayCurrencyMode.both, l10n.viewBoth),
-                          (DisplayCurrencyMode.usd, l10n.viewUSD),
-                          (DisplayCurrencyMode.syp, l10n.sypBtn),
-                        ].map((opt) {
-                          final selected = opt.$1 == displayCurrency;
-                          return Expanded(
-                            child: GestureDetector(
-                              onTap: () =>
-                                  settingsCtrl.setDisplayCurrency(opt.$1),
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 10),
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: selected
-                                      ? tokens.primary
-                                      : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(11),
-                                ),
-                                child: Text(
-                                  opt.$2,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: selected
-                                        ? Colors.white
-                                        : tokens.textMuted,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-
                     const SizedBox(height: 22),
+
                     SizedBox(
                       height: 52,
                       child: FilledButton(
@@ -290,12 +238,11 @@ class _ExchangeRateSheetState extends State<ExchangeRateSheet> {
                       ),
                     ),
                   ],
-                );
-              }),
+                ),
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }

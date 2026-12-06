@@ -377,7 +377,7 @@ abstract class AppLocalizations {
   /// No description provided for @usdConversionsTitle.
   ///
   /// In en, this message translates to:
-  /// **'USD Income Conversions (USD → SYP)'**
+  /// **'USD Income Exchanges (USD → SYP)'**
   String get usdConversionsTitle;
 
   /// No description provided for @noUsdIncomes.
@@ -389,7 +389,7 @@ abstract class AppLocalizations {
   /// No description provided for @convertedSummary.
   ///
   /// In en, this message translates to:
-  /// **'Converted {converted} / {total} → {syp}'**
+  /// **'Exchanged {converted} / {total} → {syp}'**
   String convertedSummary(String converted, String total, String syp);
 
   /// No description provided for @remainingUsdLabel.
@@ -401,31 +401,31 @@ abstract class AppLocalizations {
   /// No description provided for @convertActionBtn.
   ///
   /// In en, this message translates to:
-  /// **'Convert \$ → SYP'**
+  /// **'Exchange \$ → SYP'**
   String get convertActionBtn;
 
   /// No description provided for @convertModalTitle.
   ///
   /// In en, this message translates to:
-  /// **'Convert USD Income to SYP'**
+  /// **'Exchange USD Income to SYP'**
   String get convertModalTitle;
 
   /// No description provided for @convertAvailableLabel.
   ///
   /// In en, this message translates to:
-  /// **'Available to convert:'**
+  /// **'Available in USD:'**
   String get convertAvailableLabel;
 
   /// No description provided for @convertUsdAmountLabel.
   ///
   /// In en, this message translates to:
-  /// **'Amount in USD (\$)'**
+  /// **'Exchanged USD (\$)'**
   String get convertUsdAmountLabel;
 
   /// No description provided for @convertRateLabel.
   ///
   /// In en, this message translates to:
-  /// **'Exchange Rate Used (1 \$ = SYP)'**
+  /// **'Exchange Rate (1\$ = SYP)'**
   String get convertRateLabel;
 
   /// No description provided for @convertDateLabel.
@@ -455,13 +455,13 @@ abstract class AppLocalizations {
   /// No description provided for @convertSubmitBtn.
   ///
   /// In en, this message translates to:
-  /// **'Record Conversion'**
+  /// **'Record Exchange'**
   String get convertSubmitBtn;
 
   /// No description provided for @convertHistoryLabel.
   ///
   /// In en, this message translates to:
-  /// **'Recorded Conversions'**
+  /// **'Recorded Exchanges'**
   String get convertHistoryLabel;
 
   /// No description provided for @convertAllBtn.
@@ -473,19 +473,19 @@ abstract class AppLocalizations {
   /// No description provided for @removeConversionAria.
   ///
   /// In en, this message translates to:
-  /// **'Remove conversion'**
+  /// **'Remove exchange'**
   String get removeConversionAria;
 
   /// No description provided for @toastConverted.
   ///
   /// In en, this message translates to:
-  /// **'USD → SYP conversion recorded'**
+  /// **'USD → SYP exchange recorded'**
   String get toastConverted;
 
   /// No description provided for @toastConversionDeleted.
   ///
   /// In en, this message translates to:
-  /// **'Conversion removed'**
+  /// **'Exchange removed'**
   String get toastConversionDeleted;
 
   /// No description provided for @addTransaction.
@@ -569,7 +569,7 @@ abstract class AppLocalizations {
   /// No description provided for @exchangeRateLabel.
   ///
   /// In en, this message translates to:
-  /// **'Day’s Rate (1\$ = SYP)'**
+  /// **'Current Rate (1\$ = SYP)'**
   String get exchangeRateLabel;
 
   /// No description provided for @equivalentPrefix.
@@ -629,20 +629,26 @@ abstract class AppLocalizations {
   /// No description provided for @initialConvertAmountLabel.
   ///
   /// In en, this message translates to:
-  /// **'Converted USD (\$)'**
+  /// **'Exchanged USD (\$)'**
   String get initialConvertAmountLabel;
 
   /// No description provided for @initialConvertRateLabel.
   ///
   /// In en, this message translates to:
-  /// **'Rate Used (1\$ = SYP)'**
+  /// **'Exchange Rate (1\$ = SYP)'**
   String get initialConvertRateLabel;
 
   /// No description provided for @initialConvertSummary.
   ///
   /// In en, this message translates to:
-  /// **'Exchanged {usd} → {syp} · Kept in USD: {rem}'**
+  /// **'In hand: {rem} USD + {syp} (exchanged {usd})'**
   String initialConvertSummary(String usd, String syp, String rem);
+
+  /// No description provided for @useAppRateChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Use app rate ({rate})'**
+  String useAppRateChip(String rate);
 
   /// No description provided for @historyHeading.
   ///
@@ -893,7 +899,7 @@ abstract class AppLocalizations {
   /// No description provided for @toastRateUpdated.
   ///
   /// In en, this message translates to:
-  /// **'Default daily rate updated'**
+  /// **'Exchange rate updated'**
   String get toastRateUpdated;
 
   /// No description provided for @validationClientAmount.
@@ -913,12 +919,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Exchange rate must be greater than 0'**
   String get validationClientRate;
-
-  /// No description provided for @validationConvertExceeds.
-  ///
-  /// In en, this message translates to:
-  /// **'Converted USD cannot exceed the income amount'**
-  String get validationConvertExceeds;
 
   /// No description provided for @catFood.
   ///
@@ -1043,7 +1043,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingSlide2Desc.
   ///
   /// In en, this message translates to:
-  /// **'Record partial dollar-to-lira exchanges at the exact rate you used and always know what is in your hand.'**
+  /// **'Store each entry in USD or SYP and switch your combined balance anytime using today’s live exchange rate.'**
   String get onboardingSlide2Desc;
 
   /// No description provided for @onboardingSlide3Title.
@@ -1373,7 +1373,7 @@ abstract class AppLocalizations {
   /// No description provided for @exchangeRateHelper.
   ///
   /// In en, this message translates to:
-  /// **'Default daily rate applied to new entries and conversions.'**
+  /// **'Current rate used for live USD ⇄ SYP display and conversions.'**
   String get exchangeRateHelper;
 
   /// No description provided for @saveRateBtn.
@@ -1477,18 +1477,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} entries'**
   String entriesCountLabel(int count);
-
-  /// No description provided for @conversionBadgeLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Converted'**
-  String get conversionBadgeLabel;
-
-  /// No description provided for @remainingShortLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Left'**
-  String get remainingShortLabel;
 
   /// No description provided for @noNotesLabel.
   ///
@@ -1597,6 +1585,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search transactions...'**
   String get searchSimplePlaceholder;
+
+  /// No description provided for @currentUsdBalanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Current USD'**
+  String get currentUsdBalanceLabel;
+
+  /// No description provided for @currentSypBalanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Current SYP'**
+  String get currentSypBalanceLabel;
+
+  /// No description provided for @convertedAtRateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Combined at 1\$ = {rate} SYP'**
+  String convertedAtRateHint(String rate);
+
+  /// No description provided for @tapChartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap any bar or slice for details'**
+  String get tapChartHint;
+
+  /// No description provided for @dayShortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day}'**
+  String dayShortLabel(int day);
+
+  /// No description provided for @topSpendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Top Spending'**
+  String get topSpendingTitle;
+
+  /// No description provided for @incomeSourcesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Income Sources'**
+  String get incomeSourcesTitle;
+
+  /// No description provided for @deleteTransactionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this entry?'**
+  String get deleteTransactionTitle;
+
+  /// No description provided for @deleteTransactionMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This transaction will be permanently removed from your history and balances.'**
+  String get deleteTransactionMessage;
+
+  /// No description provided for @deleteConversionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this exchange?'**
+  String get deleteConversionTitle;
+
+  /// No description provided for @deleteConversionMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The exchanged amount will be returned to your USD balance in hand.'**
+  String get deleteConversionMessage;
 }
 
 class _AppLocalizationsDelegate

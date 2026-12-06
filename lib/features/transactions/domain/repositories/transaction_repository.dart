@@ -1,7 +1,7 @@
 import 'package:expense_tracker/features/transactions/domain/entities/conversion_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_entity.dart';
 
-/// Pure domain repository contract implemented by the Firebase Data layer.
+/// Pure domain repository contract implemented by the Cloud Firestore & Local Data layers.
 abstract interface class TransactionRepository {
   /// Streams all transactions for the active user ordered by date descending.
   Stream<List<TransactionEntity>> watchTransactions();
@@ -12,16 +12,16 @@ abstract interface class TransactionRepository {
     required DateTime endExclusive,
   });
 
-  /// Creates a new expense or income transaction (optionally with initial conversions).
+  /// Creates a new expense or income transaction (with optional USD -> SYP conversions).
   Future<TransactionEntity> createTransaction(TransactionEntity transaction);
 
-  /// Updates an existing transaction and persists recomputed dual-currency snapshots.
+  /// Updates an existing transaction in its native currency.
   Future<TransactionEntity> updateTransaction(TransactionEntity transaction);
 
   /// Deletes a transaction by ID.
   Future<void> deleteTransaction(String id);
 
-  /// Atomically appends a USD -> SYP conversion after verifying balance cap.
+  /// Atomically appends a USD -> SYP cash exchange after verifying remaining USD balance.
   Future<TransactionEntity> addIncomeConversion({
     required String transactionId,
     required ConversionEntity conversion,

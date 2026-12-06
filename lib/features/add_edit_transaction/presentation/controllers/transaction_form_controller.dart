@@ -8,6 +8,12 @@ import 'package:expense_tracker/features/transactions/domain/usecases/transactio
 import 'package:get/get.dart';
 
 /// GetX ViewModel for Create Transaction (Add Entry page) and Edit Transaction sheet.
+///
+/// - **Expenses**: require [title], store `category: null`.
+/// - **Incomes**: omit [title], require [category] (`salary`, `gift`, or `other`).
+/// - **USD Income Partial Exchange**: when adding USD income, the user can optionally
+///   record how many USD were exchanged to SYP AND MUST enter the actual USD <-> SYP
+///   exchange rate used (which may differ from the app's global rate).
 class TransactionFormController extends GetxController {
   TransactionFormController({
     required this.createTransaction,
@@ -24,15 +30,16 @@ class TransactionFormController extends GetxController {
   final RxString title = ''.obs;
   final RxDouble amount = 0.0.obs;
   final Rx<CurrencyCode> currency = CurrencyCode.usd.obs;
-  final RxDouble exchangeRate = 15000.0.obs;
-  final Rx<TransactionCategory> category = TransactionCategory.food.obs;
+  final Rx<TransactionCategory> category = TransactionCategory.salary.obs;
   final Rx<DateTime> date = DateTime.now().toUtc().obs;
   final RxString notes = ''.obs;
 
-  // Conditional Immediate USD -> SYP Conversion (Create USD Income only)
+  // Conditional Immediate USD -> SYP Exchange (Create USD Income only)
+  // initialConvertRate starts at 0 so the user explicitly enters the exchange rate used
+  // (or taps the quick-fill app-rate chip).
   final RxBool initialConvertEnabled = false.obs;
   final RxDouble initialConvertUsd = 0.0.obs;
-  final RxDouble initialConvertRate = 15000.0.obs;
+  final RxDouble initialConvertRate = 0.0.obs;
 
   final RxBool isSubmitting = false.obs;
   final RxnString errorMessage = RxnString();
@@ -40,24 +47,12 @@ class TransactionFormController extends GetxController {
   /// Incremented when the form is programmatically reset/preloaded so TextEditingControllers sync.
   final RxInt formResetNonce = 0.obs;
 
-  Worker? _rateSyncWorker;
-
   bool get isEditing => editingId.value != null;
 
   bool get showInitialConvertBox =>
       !isEditing &&
       type.value == TransactionType.income &&
       currency.value == CurrencyCode.usd;
-
-  double? get equivalentPreviewValue {
-    if (amount.value <= 0 || exchangeRate.value <= 0) return null;
-    final res = CurrencyCalculator.calculate(
-      amount: amount.value,
-      currency: currency.value,
-      exchangeRate: exchangeRate.value,
-    );
-    return currency.value == CurrencyCode.syp ? res.amountUSD : res.amountSYP;
-  }
 
   int? get initialConvertSypPreview {
     if (!initialConvertEnabled.value ||
@@ -75,22 +70,6 @@ class TransactionFormController extends GetxController {
         (amount.value - initialConvertUsd.value).clamp(0, amount.value),
       );
 
-  @override
-  void onInit() {
-    super.onInit();
-    final rate = settingsController.dailyRate;
-    exchangeRate.value = rate;
-    initialConvertRate.value = rate;
-
-    _rateSyncWorker = ever(settingsController.settings, (s) {
-      if (!isEditing) {
-        exchangeRate.value = s.dailyRate;
-        initialConvertRate.value = s.dailyRate;
-        formResetNonce.value++;
-      }
-    });
-  }
-
   void prepareQuickAdd(TransactionType targetType) {
     editingId.value = null;
     setType(targetType);
@@ -100,39 +79,41 @@ class TransactionFormController extends GetxController {
   void loadForEdit(TransactionEntity tx) {
     editingId.value = tx.id;
     type.value = tx.type;
-    title.value = tx.title;
+    title.value = tx.isExpense ? tx.title : '';
     amount.value = tx.amount;
     currency.value = tx.currency;
-    exchangeRate.value = tx.exchangeRate;
-    category.value = tx.category;
+    category.value = tx.incomeCategory;
     date.value = tx.date.toUtc();
     notes.value = tx.notes;
     initialConvertEnabled.value = false;
     initialConvertUsd.value = 0;
+    initialConvertRate.value = 0;
     errorMessage.value = null;
     formResetNonce.value++;
   }
 
   void setType(TransactionType nextType) {
     type.value = nextType;
-    final valid = TransactionCategory.forType(nextType);
-    if (!valid.contains(category.value)) {
-      category.value = valid.first;
-    }
     if (nextType == TransactionType.income) {
       title.value = '';
+      if (!TransactionCategory.incomeCategories.contains(category.value)) {
+        category.value = TransactionCategory.salary;
+      }
     } else {
       initialConvertEnabled.value = false;
       initialConvertUsd.value = 0;
+      initialConvertRate.value = 0;
     }
     errorMessage.value = null;
   }
 
   void setCurrency(CurrencyCode nextCurrency) {
     currency.value = nextCurrency;
-    if (nextCurrency != CurrencyCode.usd) {
+    if (nextCurrency == CurrencyCode.syp) {
+      amount.value = amount.value.roundToDouble();
       initialConvertEnabled.value = false;
       initialConvertUsd.value = 0;
+      initialConvertRate.value = 0;
     }
     errorMessage.value = null;
   }
@@ -144,16 +125,24 @@ class TransactionFormController extends GetxController {
 
   void toggleInitialConvert(bool enabled) {
     initialConvertEnabled.value = enabled;
-    if (enabled) {
-      initialConvertRate.value = exchangeRate.value > 0
-          ? exchangeRate.value
-          : settingsController.dailyRate;
+    if (!enabled) {
+      initialConvertUsd.value = 0;
+      initialConvertRate.value = 0;
+      formResetNonce.value++;
     }
+    errorMessage.value = null;
   }
 
   void setInitialConvertPercent(double ratio) {
     if (amount.value <= 0) return;
     initialConvertUsd.value = CurrencyCalculator.round2(amount.value * ratio);
+    errorMessage.value = null;
+    formResetNonce.value++;
+  }
+
+  void applyAppRateToInitialConvert() {
+    initialConvertRate.value = settingsController.dailyRate;
+    errorMessage.value = null;
     formResetNonce.value++;
   }
 
@@ -162,6 +151,7 @@ class TransactionFormController extends GetxController {
     errorMessage.value = null;
 
     try {
+      final isExpense = type.value == TransactionType.expense;
       final conversions = <ConversionEntity>[];
       if (showInitialConvertBox && initialConvertEnabled.value) {
         conversions.add(
@@ -178,22 +168,13 @@ class TransactionFormController extends GetxController {
         );
       }
 
-      final values = CurrencyCalculator.calculate(
-        amount: amount.value > 0 ? amount.value : 0,
-        currency: currency.value,
-        exchangeRate: exchangeRate.value > 0 ? exchangeRate.value : 1,
-      );
-
       final entity = TransactionEntity(
         id: editingId.value ?? '',
-        title: type.value == TransactionType.expense ? title.value : '',
+        title: isExpense ? title.value : '',
         type: type.value,
         amount: amount.value,
         currency: currency.value,
-        exchangeRate: exchangeRate.value,
-        amountUSD: values.amountUSD,
-        amountSYP: values.amountSYP,
-        category: category.value,
+        category: isExpense ? null : category.value,
         date: date.value,
         notes: notes.value,
         conversions: conversions,
@@ -204,13 +185,11 @@ class TransactionFormController extends GetxController {
       } else {
         await createTransaction(entity);
         // Preserve selected type and currency for rapid consecutive entries
-        final rate = settingsController.dailyRate;
         title.value = '';
         amount.value = 0;
-        exchangeRate.value = rate;
         initialConvertEnabled.value = false;
         initialConvertUsd.value = 0;
-        initialConvertRate.value = rate;
+        initialConvertRate.value = 0;
         date.value = DateTime.now().toUtc();
         notes.value = '';
         formResetNonce.value++;
@@ -226,11 +205,5 @@ class TransactionFormController extends GetxController {
     } finally {
       isSubmitting.value = false;
     }
-  }
-
-  @override
-  void onClose() {
-    _rateSyncWorker?.dispose();
-    super.onClose();
   }
 }

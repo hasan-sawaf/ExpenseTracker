@@ -12,6 +12,7 @@ import 'package:expense_tracker/features/overview/presentation/widgets/cash_flow
 import 'package:expense_tracker/features/overview/presentation/widgets/category_flow_card.dart';
 import 'package:expense_tracker/features/overview/presentation/widgets/usd_conversions_panel.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
+import 'package:expense_tracker/features/settings/presentation/widgets/exchange_rate_sheet.dart';
 import 'package:expense_tracker/features/transaction_history/presentation/controllers/transactions_controller.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/cash_wallet_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/monthly_summary_entity.dart';
@@ -22,8 +23,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Page 1: Daily-use Monthly Overview with centered Month Switcher,
-/// Unified Hero Balance Card (Net + Income/Spent split + Spent progress bar),
-/// Spacious Quick-Action Row, 2-Column Cash Wallets Strip, Charts, and Conversions.
+/// Unified Dual-Currency Net Balance Card (live USD | SYP conversion toggle +
+/// Current USD & Current SYP balances + Income/Spent split), Quick-Action Row,
+/// Interactive Cash Flow & Breakdown Charts, and USD Conversions.
 class OverviewPage extends StatelessWidget {
   const OverviewPage({super.key});
 
@@ -60,130 +62,130 @@ class OverviewPage extends StatelessWidget {
                     borderRadius: GlassThemeTokens.modalRadius,
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                     child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 4,
-                        margin: const EdgeInsets.only(bottom: 14),
-                        decoration: BoxDecoration(
-                          color: tokens.hintColor.withValues(alpha: 0.4),
-                          borderRadius: BorderRadius.circular(999),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 4,
+                          margin: const EdgeInsets.only(bottom: 14),
+                          decoration: BoxDecoration(
+                            color: tokens.hintColor.withValues(alpha: 0.4),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
                         ),
-                      ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            l10n.selectMonthTitle,
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              color: tokens.textPrimary,
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              l10n.selectMonthTitle,
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                                color: tokens.textPrimary,
+                              ),
                             ),
-                          ),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                onPressed: () =>
-                                    setModalState(() => pickerYear--),
-                                icon: Icon(
-                                  isRtl
-                                      ? LucideIcons.chevronRight
-                                      : LucideIcons.chevronLeft,
-                                  size: 18,
-                                  color: tokens.textPrimary,
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  onPressed: () =>
+                                      setModalState(() => pickerYear--),
+                                  icon: Icon(
+                                    isRtl
+                                        ? LucideIcons.chevronRight
+                                        : LucideIcons.chevronLeft,
+                                    size: 18,
+                                    color: tokens.textPrimary,
+                                  ),
                                 ),
-                              ),
-                              LtrNumberText(
-                                '$pickerYear',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                  color: tokens.primary,
+                                LtrNumberText(
+                                  '$pickerYear',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    color: tokens.primary,
+                                  ),
                                 ),
-                              ),
-                              IconButton(
-                                onPressed: () =>
-                                    setModalState(() => pickerYear++),
-                                icon: Icon(
-                                  isRtl
-                                      ? LucideIcons.chevronLeft
-                                      : LucideIcons.chevronRight,
-                                  size: 18,
-                                  color: tokens.textPrimary,
+                                IconButton(
+                                  onPressed: () =>
+                                      setModalState(() => pickerYear++),
+                                  icon: Icon(
+                                    isRtl
+                                        ? LucideIcons.chevronLeft
+                                        : LucideIcons.chevronRight,
+                                    size: 18,
+                                    color: tokens.textPrimary,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: 12,
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
-                          mainAxisSpacing: 8,
-                          crossAxisSpacing: 8,
-                          childAspectRatio: 2.35,
+                              ],
+                            ),
+                          ],
                         ),
-                        itemBuilder: (_, idx) {
-                          final m = idx + 1;
-                          final isSelected = m == month && pickerYear == year;
-                          return InkWell(
-                            borderRadius: BorderRadius.circular(12),
-                            onTap: () {
-                              onSelected(pickerYear, m);
-                              Navigator.of(ctx).pop();
-                            },
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 160),
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? tokens.primary
-                                    : tokens.glassSoft,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
+                        const SizedBox(height: 12),
+                        GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: 12,
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 3,
+                            mainAxisSpacing: 8,
+                            crossAxisSpacing: 8,
+                            childAspectRatio: 2.35,
+                          ),
+                          itemBuilder: (_, idx) {
+                            final m = idx + 1;
+                            final isSelected = m == month && pickerYear == year;
+                            return InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () {
+                                onSelected(pickerYear, m);
+                                Navigator.of(ctx).pop();
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 160),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
                                   color: isSelected
                                       ? tokens.primary
-                                      : tokens.glassBorderSubtle,
+                                      : tokens.glassSoft,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? tokens.primary
+                                        : tokens.glassBorderSubtle,
+                                  ),
                                 ),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                ),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    AppFormatters.monthShortName(
-                                      m,
-                                      languageCode: languageCode,
-                                    ),
-                                    softWrap: false,
-                                    style: TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: isSelected
-                                          ? Colors.white
-                                          : tokens.textPrimary,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      AppFormatters.monthShortName(
+                                        m,
+                                        languageCode: languageCode,
+                                      ),
+                                      softWrap: false,
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: isSelected
+                                            ? Colors.white
+                                            : tokens.textPrimary,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
               ),
             );
           },
@@ -203,7 +205,8 @@ class OverviewPage extends StatelessWidget {
     return Obx(() {
       final settings = settingsCtrl.settings.value;
       final lang = settings.locale.languageCode;
-      final displayCurrency = settings.displayCurrency;
+      final balanceCurrency = settings.balanceCurrency;
+      final dailyRate = settings.dailyRate;
       final summary = overviewCtrl.summary.value;
       final year = overviewCtrl.year.value;
       final month = overviewCtrl.month.value;
@@ -224,7 +227,7 @@ class OverviewPage extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 108),
                 children: [
-                  // 1. Clean Centered Month Switcher
+                  // 1. Centered Month Switcher
                   _MonthSwitcherBar(
                     year: year,
                     month: month,
@@ -244,12 +247,15 @@ class OverviewPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
 
-                  // 2. Unified Hero Balance Card (Net + Income/Spent + Progress)
-                  _HeroBalanceCard(
+                  // 2. Unified Dual-Currency Net Balance Card with Live USD | SYP Toggle
+                  _HeroNetBalanceCard(
                     summary: summary,
-                    displayCurrency: displayCurrency,
+                    balanceCurrency: balanceCurrency,
+                    dailyRate: dailyRate,
                     languageCode: lang,
                     l10n: l10n,
+                    onCurrencyChanged: settingsCtrl.setBalanceCurrency,
+                    onRateTap: () => ExchangeRateSheet.show(context),
                   ),
                   const SizedBox(height: 14),
 
@@ -259,7 +265,6 @@ class OverviewPage extends StatelessWidget {
                       Expanded(
                         child: _QuickActionButton(
                           label: l10n.quickAddExpense,
-                          icon: LucideIcons.arrowDownLeft,
                           color: context.glass.expense,
                           bgColor: context.glass.expenseBg,
                           borderColor: context.glass.expenseBorder,
@@ -273,7 +278,6 @@ class OverviewPage extends StatelessWidget {
                       Expanded(
                         child: _QuickActionButton(
                           label: l10n.quickAddIncome,
-                          icon: LucideIcons.arrowUpRight,
                           color: context.glass.income,
                           bgColor: context.glass.incomeBg,
                           borderColor: context.glass.incomeBorder,
@@ -287,15 +291,7 @@ class OverviewPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
 
-                  // 4. Clean 2-Column Physical Cash Wallets Strip
-                  _CashWalletsStrip(
-                    wallet: summary?.wallet ?? CashWalletEntity.empty,
-                    languageCode: lang,
-                    l10n: l10n,
-                  ),
-                  const SizedBox(height: 16),
-
-                  // 5. Flow Charts (Side-by-side on wide screens, stacked on mobile)
+                  // 4. Interactive Flow & Breakdown Charts
                   if (chartsSideBySide)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -305,7 +301,7 @@ class OverviewPage extends StatelessWidget {
                           child: CashFlowChartCard(
                             summary: summary,
                             flowMode: flowMode,
-                            displayCurrency: displayCurrency,
+                            balanceCurrency: balanceCurrency,
                             languageCode: lang,
                             onFlowModeChanged: overviewCtrl.setFlowMode,
                           ),
@@ -316,17 +312,26 @@ class OverviewPage extends StatelessWidget {
                           child: CategoryFlowCard(
                             summary: summary,
                             breakdownType: breakdownType,
-                            displayCurrency: displayCurrency,
+                            balanceCurrency: balanceCurrency,
                             languageCode: lang,
                             onBreakdownTypeChanged:
                                 overviewCtrl.setBreakdownType,
-                            onCategoryTap: (cat) {
-                              txCtrl.drillDownCategory(
-                                category: cat,
-                                type: breakdownType,
-                                year: year,
-                                month: month,
-                              );
+                            onItemTap: (item) {
+                              if (breakdownType == TransactionType.income &&
+                                  item.category != null) {
+                                txCtrl.drillDownCategory(
+                                  category: item.category!,
+                                  type: TransactionType.income,
+                                  year: year,
+                                  month: month,
+                                );
+                              } else {
+                                txCtrl.drillDownExpenseTitle(
+                                  title: item.label,
+                                  year: year,
+                                  month: month,
+                                );
+                              }
                               context.go(AppRoutes.transactions);
                             },
                           ),
@@ -337,7 +342,7 @@ class OverviewPage extends StatelessWidget {
                     CashFlowChartCard(
                       summary: summary,
                       flowMode: flowMode,
-                      displayCurrency: displayCurrency,
+                      balanceCurrency: balanceCurrency,
                       languageCode: lang,
                       onFlowModeChanged: overviewCtrl.setFlowMode,
                     ),
@@ -345,23 +350,32 @@ class OverviewPage extends StatelessWidget {
                     CategoryFlowCard(
                       summary: summary,
                       breakdownType: breakdownType,
-                      displayCurrency: displayCurrency,
+                      balanceCurrency: balanceCurrency,
                       languageCode: lang,
                       onBreakdownTypeChanged: overviewCtrl.setBreakdownType,
-                      onCategoryTap: (cat) {
-                        txCtrl.drillDownCategory(
-                          category: cat,
-                          type: breakdownType,
-                          year: year,
-                          month: month,
-                        );
+                      onItemTap: (item) {
+                        if (breakdownType == TransactionType.income &&
+                            item.category != null) {
+                          txCtrl.drillDownCategory(
+                            category: item.category!,
+                            type: TransactionType.income,
+                            year: year,
+                            month: month,
+                          );
+                        } else {
+                          txCtrl.drillDownExpenseTitle(
+                            title: item.label,
+                            year: year,
+                            month: month,
+                          );
+                        }
                         context.go(AppRoutes.transactions);
                       },
                     ),
                   ],
                   const SizedBox(height: 16),
 
-                  // 6. USD Income Conversions Panel
+                  // 5. USD Income Exchanges Panel
                   UsdConversionsPanel(
                     usdIncomes: summary?.usdIncomes ?? const [],
                     languageCode: lang,
@@ -442,14 +456,17 @@ class _MonthSwitcherBar extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: tokens.textPrimary,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: tokens.textPrimary,
+                          ),
                         ),
                       ),
                     ),
@@ -479,6 +496,7 @@ class _MonthSwitcherBar extends StatelessWidget {
               ),
               child: Text(
                 l10n.currentMonthBtn,
+                softWrap: false,
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
@@ -533,52 +551,81 @@ class _CircleStepBtn extends StatelessWidget {
   }
 }
 
-class _HeroBalanceCard extends StatelessWidget {
-  const _HeroBalanceCard({
+/// Unified Hero Net Balance Card showing:
+/// 1. Live combined Net Balance in USD or SYP (toggled with the clean USD | SYP pill)
+///    - SYP: currentSYP + (currentUSD * dailyRate)
+///    - USD: currentUSD + (currentSYP / dailyRate)
+/// 2. Both Current USD and Current SYP balances side-by-side
+/// 3. Monthly Income vs. Spent split and spent-ratio bar
+class _HeroNetBalanceCard extends StatelessWidget {
+  const _HeroNetBalanceCard({
     required this.summary,
-    required this.displayCurrency,
+    required this.balanceCurrency,
+    required this.dailyRate,
     required this.languageCode,
     required this.l10n,
+    required this.onCurrencyChanged,
+    required this.onRateTap,
   });
 
   final MonthlySummaryEntity? summary;
-  final DisplayCurrencyMode displayCurrency;
+  final CurrencyCode balanceCurrency;
+  final double dailyRate;
   final String languageCode;
   final AppLocalizations l10n;
+  final ValueChanged<CurrencyCode> onCurrencyChanged;
+  final VoidCallback onRateTap;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.glass;
+    final wallet = summary?.wallet ?? CashWalletEntity.empty;
     final incomeUsd = summary?.totalIncomeUSD ?? 0;
-    final incomeSyp = (summary?.totalIncomeSYP ?? 0).toDouble();
+    final incomeSyp = summary?.totalIncomeSYP ?? 0;
     final spentUsd = summary?.totalSpentUSD ?? 0;
-    final spentSyp = (summary?.totalSpentSYP ?? 0).toDouble();
-    final netUsd = summary?.netBalanceUSD ?? 0;
-    final netSyp = summary?.netBalanceSYP ?? 0;
+    final spentSyp = summary?.totalSpentSYP ?? 0;
     final spentPct = summary?.spentPercentage;
     final count = summary?.totalTransactions ?? 0;
 
-    final incFmt = AppFormatters.formatDualAmounts(
+    final isSypMode = balanceCurrency == CurrencyCode.syp;
+    final combinedUsd = wallet.combinedBalanceInUsd(dailyRate);
+    final combinedSyp = wallet.combinedBalanceInSyp(dailyRate);
+
+    final combinedNumeric = isSypMode ? combinedSyp.toDouble() : combinedUsd;
+    final combinedSign = combinedNumeric > 0
+        ? '+'
+        : combinedNumeric < 0
+            ? '−'
+            : '';
+    final heroAmountText = isSypMode
+        ? '$combinedSign${AppFormatters.formatSyp(combinedSyp.abs(), languageCode: languageCode)}'
+        : '$combinedSign${AppFormatters.formatUsd(combinedUsd.abs())}';
+
+    final currentUsdText =
+        '${wallet.walletUSD < 0 ? '−' : ''}${AppFormatters.formatUsd(wallet.walletUSD.abs())}';
+    final currentSypText =
+        '${wallet.walletSYP < 0 ? '−' : ''}${AppFormatters.formatSyp(wallet.walletSYP.abs(), languageCode: languageCode)}';
+    final safeRate =
+        dailyRate > 0 ? dailyRate : AppConstants.defaultExchangeRate;
+    final currentUsdEqText = wallet.walletUSD != 0
+        ? '≈ ${wallet.walletUSD < 0 ? '−' : ''}${AppFormatters.formatSyp((wallet.walletUSD.abs() * safeRate).round(), languageCode: languageCode)}'
+        : null;
+    final currentSypEqText = wallet.walletSYP != 0
+        ? '≈ ${wallet.walletSYP < 0 ? '−' : ''}${AppFormatters.formatUsd(wallet.walletSYP.abs() / safeRate)}'
+        : null;
+
+    final incomeDisplay = AppFormatters.formatAmountForCurrency(
       usd: incomeUsd,
       syp: incomeSyp,
-      displayMode: displayCurrency,
+      currency: balanceCurrency,
       languageCode: languageCode,
     );
-    final expFmt = AppFormatters.formatDualAmounts(
+    final spentDisplay = AppFormatters.formatAmountForCurrency(
       usd: spentUsd,
       syp: spentSyp,
-      displayMode: displayCurrency,
+      currency: balanceCurrency,
       languageCode: languageCode,
     );
-
-    final balSign = netUsd > 0 ? '+' : netUsd < 0 ? '−' : '';
-    final balFmt = AppFormatters.formatDualAmounts(
-      usd: netUsd.abs(),
-      syp: netSyp.abs().toDouble(),
-      displayMode: displayCurrency,
-      languageCode: languageCode,
-    );
-    final balColor = netUsd >= 0 ? tokens.textPrimary : tokens.danger;
 
     return GlassCard(
       padding: const EdgeInsets.all(20),
@@ -586,60 +633,159 @@ class _HeroBalanceCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Top Row: Net Balance label + Entries pill + USD | SYP Currency Toggle
           Row(
             children: [
-              Text(
-                l10n.netBalance,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: tokens.textMuted,
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      l10n.netBalance,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: tokens.textMuted,
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tokens.primarySoft,
+                        borderRadius:
+                            BorderRadius.circular(GlassThemeTokens.pillRadius),
+                      ),
+                      child: Text(
+                        l10n.entriesCountLabel(count),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: tokens.primary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const Spacer(),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: tokens.primarySoft,
-                  borderRadius:
-                      BorderRadius.circular(GlassThemeTokens.pillRadius),
-                ),
-                child: Text(
-                  l10n.entriesCountLabel(count),
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: tokens.primary,
+              const SizedBox(width: 8),
+              // Clean Direction-Locked USD | SYP Toggle Pill
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: tokens.inputFill,
+                    borderRadius:
+                        BorderRadius.circular(GlassThemeTokens.pillRadius),
+                    border: Border.all(color: tokens.glassBorderSubtle),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _CurrencySwitchChip(
+                        label: 'USD',
+                        selected: !isSypMode,
+                        onTap: () => onCurrencyChanged(CurrencyCode.usd),
+                      ),
+                      _CurrencySwitchChip(
+                        label: 'SYP',
+                        selected: isSypMode,
+                        onTap: () => onCurrencyChanged(CurrencyCode.syp),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          LtrNumberText(
-            '$balSign${balFmt.primary}',
-            style: TextStyle(
-              fontSize: 32,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.8,
-              color: balColor,
-            ),
-          ),
-          if (displayCurrency == DisplayCurrencyMode.both) ...[
-            const SizedBox(height: 2),
-            LtrNumberText(
-              '$balSign${balFmt.secondary}',
+          const SizedBox(height: 12),
+
+          // Hero Combined Balance Amount
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: LtrNumberText(
+              heroAmountText,
               style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: tokens.textMuted,
+                fontSize: 33,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.8,
+                color: combinedNumeric < 0 ? tokens.danger : tokens.textPrimary,
               ),
             ),
-          ],
+          ),
+          const SizedBox(height: 5),
+
+          // Tappable Conversion Rate Caption
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: InkWell(
+              onTap: onRateTap,
+              borderRadius: BorderRadius.circular(999),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      LucideIcons.arrowLeftRight,
+                      size: 12,
+                      color: tokens.primary,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      l10n.convertedAtRateHint(
+                        AppFormatters.formatRate(dailyRate),
+                      ),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: tokens.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 16),
 
-          // Income vs Spent Split Tiles
+          // Current USD & Current SYP Side-by-Side Balances
+          Row(
+            children: [
+              Expanded(
+                child: _CurrencyBalanceTile(
+                  badge: 'USD',
+                  badgeColor: tokens.primary,
+                  badgeBg: tokens.primarySoft,
+                  label: l10n.currentUsdBalanceLabel,
+                  amount: currentUsdText,
+                  equivalent: currentUsdEqText,
+                  isNegative: wallet.walletUSD < 0,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _CurrencyBalanceTile(
+                  badge: 'SYP',
+                  badgeColor: tokens.income,
+                  badgeBg: tokens.incomeBg,
+                  label: l10n.currentSypBalanceLabel,
+                  amount: currentSypText,
+                  equivalent: currentSypEqText,
+                  isNegative: wallet.walletSYP < 0,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // Compact Monthly Income vs. Spent Row
           Row(
             children: [
               Expanded(
@@ -649,10 +795,7 @@ class _HeroBalanceCard extends StatelessWidget {
                   accent: tokens.income,
                   bg: tokens.incomeBg,
                   border: tokens.incomeBorder,
-                  primary: incFmt.primary,
-                  secondary: displayCurrency == DisplayCurrencyMode.both
-                      ? incFmt.secondary
-                      : '',
+                  value: incomeDisplay,
                 ),
               ),
               const SizedBox(width: 10),
@@ -663,16 +806,14 @@ class _HeroBalanceCard extends StatelessWidget {
                   accent: tokens.expense,
                   bg: tokens.expenseBg,
                   border: tokens.expenseBorder,
-                  primary: expFmt.primary,
-                  secondary: displayCurrency == DisplayCurrencyMode.both
-                      ? expFmt.secondary
-                      : '',
+                  value: spentDisplay,
                 ),
               ),
             ],
           ),
-
           const SizedBox(height: 14),
+
+          // Spent Ratio Bar
           ClipRRect(
             borderRadius: BorderRadius.circular(999),
             child: LinearProgressIndicator(
@@ -701,77 +842,137 @@ class _HeroBalanceCard extends StatelessWidget {
   }
 }
 
-class _MiniFlowTile extends StatelessWidget {
-  const _MiniFlowTile({
+class _CurrencySwitchChip extends StatelessWidget {
+  const _CurrencySwitchChip({
     required this.label,
-    required this.icon,
-    required this.accent,
-    required this.bg,
-    required this.border,
-    required this.primary,
-    required this.secondary,
+    required this.selected,
+    required this.onTap,
   });
 
   final String label;
-  final IconData icon;
-  final Color accent;
-  final Color bg;
-  final Color border;
-  final String primary;
-  final String secondary;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.glass;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? tokens.primary : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          label,
+          softWrap: false,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            color: selected ? Colors.white : tokens.textMuted,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CurrencyBalanceTile extends StatelessWidget {
+  const _CurrencyBalanceTile({
+    required this.badge,
+    required this.badgeColor,
+    required this.badgeBg,
+    required this.label,
+    required this.amount,
+    required this.isNegative,
+    this.equivalent,
+  });
+
+  final String badge;
+  final Color badgeColor;
+  final Color badgeBg;
+  final String label;
+  final String amount;
+  final bool isNegative;
+  final String? equivalent;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.glass;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
-        color: bg,
+        color: tokens.inputFill,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: border),
+        border: Border.all(color: tokens.glassBorderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, size: 14, color: accent),
-              const SizedBox(width: 5),
-              Expanded(
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: badgeBg,
+                  borderRadius: BorderRadius.circular(7),
+                ),
                 child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  badge,
                   style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: tokens.textMuted,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: badgeColor,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    label,
+                    softWrap: false,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.textMuted,
+                    ),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          LtrNumberText(
-            primary,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 16.5,
-              fontWeight: FontWeight.w800,
-              color: accent,
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: LtrNumberText(
+              amount,
+              style: TextStyle(
+                fontSize: 16.5,
+                fontWeight: FontWeight.w800,
+                color: isNegative ? tokens.danger : tokens.textPrimary,
+              ),
             ),
           ),
-          if (secondary.isNotEmpty) ...[
+          if (equivalent != null) ...[
             const SizedBox(height: 2),
-            LtrNumberText(
-              secondary,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: tokens.textMuted,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: LtrNumberText(
+                equivalent!,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: tokens.textMuted,
+                ),
               ),
             ),
           ],
@@ -781,10 +982,79 @@ class _MiniFlowTile extends StatelessWidget {
   }
 }
 
+class _MiniFlowTile extends StatelessWidget {
+  const _MiniFlowTile({
+    required this.label,
+    required this.icon,
+    required this.accent,
+    required this.bg,
+    required this.border,
+    required this.value,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color accent;
+  final Color bg;
+  final Color border;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.glass;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 13.5, color: accent),
+              const SizedBox(width: 5),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    label,
+                    softWrap: false,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.textMuted,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: LtrNumberText(
+              value,
+              style: TextStyle(
+                fontSize: 15.5,
+                fontWeight: FontWeight.w800,
+                color: accent,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _QuickActionButton extends StatelessWidget {
   const _QuickActionButton({
     required this.label,
-    required this.icon,
     required this.color,
     required this.bgColor,
     required this.borderColor,
@@ -792,7 +1062,6 @@ class _QuickActionButton extends StatelessWidget {
   });
 
   final String label;
-  final IconData icon;
   final Color color;
   final Color bgColor;
   final Color borderColor;
@@ -837,173 +1106,6 @@ class _QuickActionButton extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _CashWalletsStrip extends StatelessWidget {
-  const _CashWalletsStrip({
-    required this.wallet,
-    required this.languageCode,
-    required this.l10n,
-  });
-
-  final CashWalletEntity wallet;
-  final String languageCode;
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.glass;
-    final usdText =
-        '${wallet.walletUSD < 0 ? '−' : ''}${AppFormatters.formatUsd(wallet.walletUSD.abs())}';
-    final sypText =
-        '${wallet.walletSYP < 0 ? '−' : ''}${AppFormatters.formatSyp(wallet.walletSYP.abs(), languageCode: languageCode)}';
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8, left: 2, right: 2),
-          child: Row(
-            children: [
-              Icon(LucideIcons.wallet, size: 15, color: tokens.primary),
-              const SizedBox(width: 6),
-              Text(
-                l10n.walletsLabel,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: tokens.textMuted,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Row(
-          children: [
-            Expanded(
-              child: GlassCard(
-                padding: const EdgeInsets.all(15),
-                borderRadius: 18,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: tokens.primarySoft,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            'USD',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              color: tokens.primary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            l10n.usdWalletLabel.replaceAll(':', ''),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: tokens.textMuted,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    LtrNumberText(
-                      usdText,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
-                        color: wallet.walletUSD < 0
-                            ? tokens.danger
-                            : tokens.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: GlassCard(
-                padding: const EdgeInsets.all(15),
-                borderRadius: 18,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: tokens.incomeBg,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            'SYP',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              color: tokens.income,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            l10n.sypWalletLabel.replaceAll(':', ''),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: tokens.textMuted,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    LtrNumberText(
-                      sypText,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: wallet.walletSYP < 0
-                            ? tokens.danger
-                            : tokens.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }

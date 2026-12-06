@@ -114,6 +114,7 @@ Future<void> initAppDependencies({
       watchTransactionsInRange: Get.find<WatchTransactionsInRangeUseCase>(),
       computeMonthlySummary: computeSummary,
       authController: authController,
+      settingsController: settingsController,
     ),
     permanent: true,
   );
@@ -125,6 +126,7 @@ Future<void> initAppDependencies({
       deleteTransaction: Get.find<DeleteTransactionUseCase>(),
       deleteIncomeConversion: Get.find<DeleteIncomeConversionUseCase>(),
       authController: authController,
+      settingsController: settingsController,
     ),
     permanent: true,
   );

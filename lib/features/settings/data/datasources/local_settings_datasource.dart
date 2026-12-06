@@ -11,7 +11,7 @@ class LocalSettingsDataSource {
   AppSettings load() {
     final lang = _prefs.getString(AppConstants.prefLangKey) ?? 'en';
     final themeStr = _prefs.getString(AppConstants.prefThemeKey);
-    final displayStr = _prefs.getString(AppConstants.prefDisplayCurrencyKey);
+    final currencyStr = _prefs.getString(AppConstants.prefDisplayCurrencyKey);
     final rate = _prefs.getDouble(AppConstants.prefDailyRateKey) ??
         AppConstants.defaultExchangeRate;
 
@@ -24,7 +24,7 @@ class LocalSettingsDataSource {
     return AppSettings(
       locale: Locale(lang == 'ar' ? 'ar' : 'en'),
       themeMode: themeMode,
-      displayCurrency: DisplayCurrencyMode.fromValue(displayStr),
+      balanceCurrency: CurrencyCode.fromValue(currencyStr),
       dailyRate: rate > 0 ? rate : AppConstants.defaultExchangeRate,
     );
   }
@@ -41,8 +41,8 @@ class LocalSettingsDataSource {
     return _prefs.setString(AppConstants.prefThemeKey, raw);
   }
 
-  Future<void> saveDisplayCurrency(DisplayCurrencyMode mode) =>
-      _prefs.setString(AppConstants.prefDisplayCurrencyKey, mode.value);
+  Future<void> saveBalanceCurrency(CurrencyCode currency) =>
+      _prefs.setString(AppConstants.prefDisplayCurrencyKey, currency.value);
 
   Future<void> saveDailyRate(double rate) =>
       _prefs.setDouble(AppConstants.prefDailyRateKey, rate);

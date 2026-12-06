@@ -430,7 +430,7 @@ class GlassSegment<T> {
   final Color? activeColor;
 }
 
-/// Colored square category icon badge mirroring `.cat-icon-pill`.
+/// Colored square icon badge for income categories or expenses (`category == null`).
 class CategoryIconBadge extends StatelessWidget {
   const CategoryIconBadge({
     required this.category,
@@ -439,7 +439,7 @@ class CategoryIconBadge extends StatelessWidget {
     super.key,
   });
 
-  final TransactionCategory category;
+  final TransactionCategory? category;
   final double size;
   final double iconSize;
 

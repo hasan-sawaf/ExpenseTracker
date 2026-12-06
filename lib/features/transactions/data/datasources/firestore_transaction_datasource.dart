@@ -1,16 +1,24 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/error/exceptions.dart';
+import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/features/transactions/data/datasources/transaction_remote_datasource.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/conversion_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
+import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
 /// Cloud Firestore implementation of [TransactionRemoteDataSource].
 ///
-/// Stores every user's financial data privately under `users/{uid}/transactions/{txId}`
-/// and their profile preferences under `users/{uid}`, matching `firestore.rules`.
+/// Stores every user's financial data privately under `users/{uid}/transactions/{txId}`:
+/// - **Expenses**: store required `title`, omit `category`.
+/// - **Incomes**: store required `category` (`salary`, `gift`, `other`), omit `title`.
+/// - **Amounts**: stored strictly in native `amount` + `currency` (`USD` or `SYP`) —
+///   zero per-transaction `exchangeRate`, `amountUSD`, or `amountSYP`.
+/// - **USD Income Conversions**: stored inside `conversions` only for USD income entries.
 class FirestoreTransactionDataSource implements TransactionRemoteDataSource {
   FirestoreTransactionDataSource({
     required this.currentUserId,
@@ -21,6 +29,7 @@ class FirestoreTransactionDataSource implements TransactionRemoteDataSource {
   final String Function() currentUserId;
   final FirebaseFirestore _firestore;
   final Uuid uuid;
+  final Set<String> _sanitizedUsers = <String>{};
 
   String _requireUid() {
     final uid = currentUserId().trim();
@@ -30,24 +39,49 @@ class FirestoreTransactionDataSource implements TransactionRemoteDataSource {
     return uid;
   }
 
+  FirestoreDataException _mapDataError(Object error, String fallbackMessage) {
+    if (error is FirebaseException) {
+      debugPrint('Cloud storage error [${error.code}]: ${error.message}');
+      switch (error.code) {
+        case 'unauthenticated':
+          return const FirestoreDataException(
+            'Your session expired. Please sign in again.',
+          );
+        case 'unavailable':
+        case 'deadline-exceeded':
+          return const FirestoreDataException(
+            'No internet connection. Please try again when online.',
+          );
+        case 'permission-denied':
+          return const FirestoreDataException(
+            'Permission denied while saving data. Please check your account and try again.',
+          );
+      }
+    } else {
+      debugPrint('Unexpected storage error: $error');
+    }
+    return FirestoreDataException(fallbackMessage);
+  }
+
   DocumentReference<Map<String, dynamic>> _userDoc(String uid) =>
       _firestore.collection('users').doc(uid);
 
   CollectionReference<Map<String, dynamic>> _txCollection(String uid) =>
       _userDoc(uid).collection('transactions');
 
-  /// Creates or merges the authenticated user's profile and preferences.
+  /// Creates or merges the authenticated user's profile and active rate preference,
+  /// while cleaning up any legacy `displayCurrency` field.
   Future<void> upsertUserProfile({
     String? displayName,
     String? email,
     double? defaultDailyRate,
-    String? displayCurrency,
     bool isInitialCreate = false,
   }) async {
     final uid = currentUserId().trim();
     if (uid.isEmpty) return;
     try {
       final data = <String, dynamic>{
+        'displayCurrency': FieldValue.delete(),
         'updatedAt': FieldValue.serverTimestamp(),
       };
       if (isInitialCreate) {
@@ -61,10 +95,6 @@ class FirestoreTransactionDataSource implements TransactionRemoteDataSource {
       }
       if (defaultDailyRate != null && defaultDailyRate > 0) {
         data['defaultDailyRate'] = defaultDailyRate;
-      }
-      if (displayCurrency != null &&
-          const ['both', 'USD', 'SYP'].contains(displayCurrency)) {
-        data['displayCurrency'] = displayCurrency;
       }
       await _userDoc(uid).set(data, SetOptions(merge: true));
     } catch (_) {
@@ -80,7 +110,10 @@ class FirestoreTransactionDataSource implements TransactionRemoteDataSource {
     return _txCollection(uid)
         .orderBy('date', descending: true)
         .snapshots()
-        .map((snap) => snap.docs.map(_fromDoc).toList());
+        .map((snap) {
+      unawaited(_maybeSanitizeLegacyDocs(uid, snap));
+      return snap.docs.map(_fromDoc).toList();
+    });
   }
 
   @override
@@ -129,35 +162,34 @@ class FirestoreTransactionDataSource implements TransactionRemoteDataSource {
         'type': transaction.type.value,
         'amount': transaction.amount,
         'currency': transaction.currency.value,
-        'exchangeRate': transaction.exchangeRate,
-        'amountUSD': transaction.amountUSD,
-        'amountSYP': transaction.amountSYP,
-        'category': transaction.category.value,
         'date': Timestamp.fromDate(transaction.date.toUtc()),
         'notes': transaction.notes.trim(),
         'conversions': conversions.map(_conversionToMap).toList(),
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       };
-      // Expense requires a title; income relies strictly on category (no title field stored).
+
       if (transaction.isExpense) {
         payload['title'] = transaction.title.trim();
+      } else {
+        payload['category'] = transaction.incomeCategory.value;
       }
+
       await docRef.set(payload);
 
       return transaction.copyWith(
         id: docRef.id,
         title: transaction.isExpense ? transaction.title.trim() : '',
+        category: () =>
+            transaction.isExpense ? null : transaction.incomeCategory,
         conversions: conversions,
         createdAt: now,
         updatedAt: now,
       );
     } on AppException {
       rethrow;
-    } catch (_) {
-      throw const FirestoreDataException(
-        'Could not save transaction. Please try again.',
-      );
+    } catch (e) {
+      throw _mapDataError(e, 'Could not save transaction. Please try again.');
     }
   }
 
@@ -176,23 +208,22 @@ class FirestoreTransactionDataSource implements TransactionRemoteDataSource {
         'type': transaction.type.value,
         'amount': transaction.amount,
         'currency': transaction.currency.value,
-        'exchangeRate': transaction.exchangeRate,
-        'amountUSD': transaction.amountUSD,
-        'amountSYP': transaction.amountSYP,
-        'category': transaction.category.value,
+        'exchangeRate': FieldValue.delete(),
+        'amountUSD': FieldValue.delete(),
+        'amountSYP': FieldValue.delete(),
         'date': Timestamp.fromDate(transaction.date.toUtc()),
         'notes': transaction.notes.trim(),
         'updatedAt': FieldValue.serverTimestamp(),
       };
 
-      // Expenses require title; incomes remove any title field from the backend document.
       if (transaction.isExpense) {
         payload['title'] = transaction.title.trim();
+        payload['category'] = FieldValue.delete();
       } else {
         payload['title'] = FieldValue.delete();
+        payload['category'] = transaction.incomeCategory.value;
       }
 
-      // Satisfy schema invariant if a USD income is converted to another type/currency.
       if (!isUsdIncome) {
         payload['conversions'] = const <Map<String, dynamic>>[];
       }
@@ -201,15 +232,15 @@ class FirestoreTransactionDataSource implements TransactionRemoteDataSource {
 
       return transaction.copyWith(
         title: transaction.isExpense ? transaction.title.trim() : '',
+        category: () =>
+            transaction.isExpense ? null : transaction.incomeCategory,
         conversions: isUsdIncome ? transaction.conversions : const [],
         updatedAt: DateTime.now().toUtc(),
       );
     } on AppException {
       rethrow;
-    } catch (_) {
-      throw const FirestoreDataException(
-        'Could not update transaction. Please try again.',
-      );
+    } catch (e) {
+      throw _mapDataError(e, 'Could not update transaction. Please try again.');
     }
   }
 
@@ -220,10 +251,8 @@ class FirestoreTransactionDataSource implements TransactionRemoteDataSource {
       await _txCollection(uid).doc(id).delete();
     } on AppException {
       rethrow;
-    } catch (_) {
-      throw const FirestoreDataException(
-        'Could not delete transaction. Please try again.',
-      );
+    } catch (e) {
+      throw _mapDataError(e, 'Could not delete transaction. Please try again.');
     }
   }
 
@@ -250,8 +279,8 @@ class FirestoreTransactionDataSource implements TransactionRemoteDataSource {
         if (current.convertedUSD + conversion.usdAmount >
             current.amount + AppConstants.conversionTolerance) {
           throw ValidationException(
-            'Cannot convert \$${conversion.usdAmount}. '
-            'Remaining unconverted balance is \$${current.remainingUSD}',
+            'Cannot convert ${AppFormatters.formatUsd(conversion.usdAmount)}. '
+            'Remaining unconverted balance is ${AppFormatters.formatUsd(current.remainingUSD)}',
           );
         }
 
@@ -262,22 +291,25 @@ class FirestoreTransactionDataSource implements TransactionRemoteDataSource {
 
         tx.update(docRef, {
           'title': FieldValue.delete(),
+          'category': current.incomeCategory.value,
+          'exchangeRate': FieldValue.delete(),
+          'amountUSD': FieldValue.delete(),
+          'amountSYP': FieldValue.delete(),
           'conversions': nextConversions.map(_conversionToMap).toList(),
           'updatedAt': FieldValue.serverTimestamp(),
         });
 
         return current.copyWith(
           title: '',
+          category: () => current.incomeCategory,
           conversions: nextConversions,
           updatedAt: DateTime.now().toUtc(),
         );
       });
     } on AppException {
       rethrow;
-    } catch (_) {
-      throw const FirestoreDataException(
-        'Could not record conversion. Please try again.',
-      );
+    } catch (e) {
+      throw _mapDataError(e, 'Could not record conversion. Please try again.');
     }
   }
 
@@ -301,22 +333,85 @@ class FirestoreTransactionDataSource implements TransactionRemoteDataSource {
 
         tx.update(docRef, {
           'title': FieldValue.delete(),
+          'category': current.incomeCategory.value,
+          'exchangeRate': FieldValue.delete(),
+          'amountUSD': FieldValue.delete(),
+          'amountSYP': FieldValue.delete(),
           'conversions': nextConversions.map(_conversionToMap).toList(),
           'updatedAt': FieldValue.serverTimestamp(),
         });
 
         return current.copyWith(
           title: '',
+          category: () => current.incomeCategory,
           conversions: nextConversions,
           updatedAt: DateTime.now().toUtc(),
         );
       });
     } on AppException {
       rethrow;
+    } catch (e) {
+      throw _mapDataError(e, 'Could not remove conversion. Please try again.');
+    }
+  }
+
+  /// Automatically strips deprecated entry-time rate/snapshot fields (`exchangeRate`,
+  /// `amountUSD`, `amountSYP`) and ensures `conversions` exists on older docs once per session.
+  Future<void> _maybeSanitizeLegacyDocs(
+    String uid,
+    QuerySnapshot<Map<String, dynamic>> snap,
+  ) async {
+    if (_sanitizedUsers.contains(uid) || snap.docs.isEmpty) return;
+    _sanitizedUsers.add(uid);
+
+    try {
+      final batch = _firestore.batch();
+      var dirtyCount = 0;
+
+      for (final doc in snap.docs) {
+        final data = doc.data();
+        final type = TransactionType.fromValue(data['type'] as String?);
+        final isExpense = type == TransactionType.expense;
+        final currency = CurrencyCode.fromValue(data['currency'] as String?);
+        final isUsdIncome = !isExpense && currency == CurrencyCode.usd;
+        final rawConvs = data['conversions'];
+        final hasInvalidConvs = rawConvs is! List ||
+            (!isUsdIncome && rawConvs.isNotEmpty);
+        final hasLegacyFields = data.containsKey('exchangeRate') ||
+            data.containsKey('amountUSD') ||
+            data.containsKey('amountSYP') ||
+            hasInvalidConvs ||
+            (isExpense && data.containsKey('category')) ||
+            (!isExpense && data.containsKey('title'));
+
+        if (!hasLegacyFields) continue;
+
+        final cleanPatch = <String, dynamic>{
+          'exchangeRate': FieldValue.delete(),
+          'amountUSD': FieldValue.delete(),
+          'amountSYP': FieldValue.delete(),
+          if (hasInvalidConvs) 'conversions': const <Map<String, dynamic>>[],
+          'updatedAt': FieldValue.serverTimestamp(),
+        };
+
+        if (isExpense) {
+          cleanPatch['category'] = FieldValue.delete();
+        } else {
+          cleanPatch['title'] = FieldValue.delete();
+          cleanPatch['category'] =
+              TransactionCategory.fromValue(data['category'] as String?).value;
+        }
+
+        batch.update(doc.reference, cleanPatch);
+        dirtyCount++;
+        if (dirtyCount >= 450) break;
+      }
+
+      if (dirtyCount > 0) {
+        await batch.commit();
+      }
     } catch (_) {
-      throw const FirestoreDataException(
-        'Could not remove conversion. Please try again.',
-      );
+      _sanitizedUsers.remove(uid);
     }
   }
 
@@ -334,18 +429,18 @@ class FirestoreTransactionDataSource implements TransactionRemoteDataSource {
   ) {
     final data = doc.data() ?? const <String, dynamic>{};
     final rawConversions = (data['conversions'] as List<dynamic>?) ?? const [];
+    final type = TransactionType.fromValue(data['type'] as String?);
+    final isExpense = type == TransactionType.expense;
 
     return TransactionEntity(
       id: doc.id,
-      title: (data['title'] as String?) ?? '',
-      type: TransactionType.fromValue(data['type'] as String?),
+      title: isExpense ? ((data['title'] as String?) ?? '') : '',
+      type: type,
       amount: (data['amount'] as num?)?.toDouble() ?? 0,
       currency: CurrencyCode.fromValue(data['currency'] as String?),
-      exchangeRate: (data['exchangeRate'] as num?)?.toDouble() ??
-          AppConstants.defaultExchangeRate,
-      amountUSD: (data['amountUSD'] as num?)?.toDouble() ?? 0,
-      amountSYP: (data['amountSYP'] as num?)?.toDouble() ?? 0,
-      category: TransactionCategory.fromValue(data['category'] as String?),
+      category: isExpense
+          ? null
+          : TransactionCategory.fromValue(data['category'] as String?),
       date: _parseTimestamp(data['date']) ?? DateTime.now().toUtc(),
       notes: (data['notes'] as String?) ?? '',
       createdAt: _parseTimestamp(data['createdAt']),
