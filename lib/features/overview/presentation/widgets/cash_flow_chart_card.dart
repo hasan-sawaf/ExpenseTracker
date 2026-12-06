@@ -1,17 +1,23 @@
+import 'dart:math' as math;
+
+import 'package:expense_tracker/core/constants/app_assets.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
+import 'package:expense_tracker/core/widgets/app_illustration.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/monthly_summary_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
-import 'package:fl_chart/fl_chart.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Clean, interactive Cash Flow card with a live selection summary header above
-/// the chart (eliminating cramped floating tooltips on mobile screens).
+/// Fluid `CustomPaint` Cubic Bézier Area Chart for dual-series (Income & Expense)
+/// Cash Flow analytics styled for ExpenseTracker's Liquid Glass theme:
+/// - `0.5px` horizontal hairline grid guides (no clunky axis clutter)
+/// - Silky S-curve cubic Bézier lines with soft vertical gradient area fills
+/// - Vertical dashed hairline drop indicator + glowing halo anchor dot
+/// - Floating pill data tag + interactive tap/scrub timeline labels
 class CashFlowChartCard extends StatefulWidget {
   const CashFlowChartCard({
     required this.summary,
@@ -33,6 +39,8 @@ class CashFlowChartCard extends StatefulWidget {
 }
 
 class _CashFlowChartCardState extends State<CashFlowChartCard> {
+  static const double _horizontalPad = 8.0;
+
   int? _selectedIndex;
 
   @override
@@ -45,83 +53,118 @@ class _CashFlowChartCardState extends State<CashFlowChartCard> {
     }
   }
 
+  int _defaultActiveIndex(List<_FlowPoint> points) {
+    for (var i = points.length - 1; i >= 0; i--) {
+      if (points[i].hasActivity) return i;
+    }
+    return math.max(0, points.length - 1);
+  }
+
+  void _handleTouch(
+    double localX,
+    double width,
+    int pointCount,
+    bool isRtl,
+  ) {
+    if (pointCount < 2 || width <= _horizontalPad * 2) return;
+    final usableWidth = width - (_horizontalPad * 2);
+    final clampedX = (localX - _horizontalPad).clamp(0.0, usableWidth);
+    final effectiveX = isRtl ? (usableWidth - clampedX) : clampedX;
+    final step = usableWidth / (pointCount - 1);
+    final idx = (effectiveX / step).round().clamp(0, pointCount - 1);
+    if (idx != _selectedIndex) {
+      setState(() => _selectedIndex = idx);
+    }
+  }
+
+  List<int> _visibleLabelIndices(int count, bool isDaily) {
+    if (count <= 0) return const [];
+    if (!isDaily || count <= 7) {
+      return List<int>.generate(count, (i) => i);
+    }
+    // 6–7 evenly spaced clean timeline markers for Daily mode (e.g., 1, 6, 11, 16, 21, 26, 31)
+    final result = <int>[0];
+    const step = 5;
+    for (var i = step; i < count - 1; i += step) {
+      if ((count - 1) - i >= 3) {
+        result.add(i);
+      }
+    }
+    result.add(count - 1);
+    return result;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final tokens = context.glass;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
     final useSyp = widget.balanceCurrency == CurrencyCode.syp;
     final summary = widget.summary;
+    final isDaily = widget.flowMode == CashFlowMode.daily;
 
-    final activeDays = summary?.dailyFlow
-            .where(
-              (d) =>
-                  d.incomeSYP > 0 ||
-                  d.spentSYP > 0 ||
-                  d.incomeUSD > 0 ||
-                  d.spentUSD > 0,
-            )
-            .toList() ??
-        const <DailyFlowPointEntity>[];
+    final dailyPoints = summary?.dailyFlow ?? const <DailyFlowPointEntity>[];
     final monthlyPoints =
         summary?.monthlyTrend ?? const <MonthlyTrendPointEntity>[];
 
-    final hasData = widget.flowMode == CashFlowMode.daily
-        ? activeDays.isNotEmpty
-        : monthlyPoints.any(
-            (m) =>
-                m.incomeSYP > 0 ||
-                m.spentSYP > 0 ||
-                m.incomeUSD > 0 ||
-                m.spentUSD > 0,
+    final points = isDaily
+        ? dailyPoints
+            .map(
+              (d) => _FlowPoint(
+                shortLabel: '${d.day}',
+                fullLabel: l10n.dayShortLabel(d.day),
+                incomeUsd: d.incomeUSD,
+                spentUsd: d.spentUSD,
+                incomeSyp: d.incomeSYP,
+                spentSyp: d.spentSYP,
+              ),
+            )
+            .toList()
+        : monthlyPoints
+            .map(
+              (m) => _FlowPoint(
+                shortLabel: AppFormatters.monthShortName(
+                  m.month,
+                  languageCode: widget.languageCode,
+                ),
+                fullLabel:
+                    '${AppFormatters.monthShortName(m.month, languageCode: widget.languageCode)} ${m.year}',
+                incomeUsd: m.incomeUSD,
+                spentUsd: m.spentUSD,
+                incomeSyp: m.incomeSYP,
+                spentSyp: m.spentSYP,
+              ),
+            )
+            .toList();
+
+    final hasData = points.any((p) => p.hasActivity);
+    final activeIndex = points.isEmpty
+        ? 0
+        : (_selectedIndex != null &&
+                _selectedIndex! >= 0 &&
+                _selectedIndex! < points.length)
+            ? _selectedIndex!
+            : _defaultActiveIndex(points);
+
+    final activePoint = points.isEmpty ? null : points[activeIndex];
+    final incText = activePoint == null
+        ? ''
+        : AppFormatters.formatAmountForCurrency(
+            usd: activePoint.incomeUsd,
+            syp: activePoint.incomeSyp,
+            currency: widget.balanceCurrency,
+            languageCode: widget.languageCode,
+          );
+    final expText = activePoint == null
+        ? ''
+        : AppFormatters.formatAmountForCurrency(
+            usd: activePoint.spentUsd,
+            syp: activePoint.spentSyp,
+            currency: widget.balanceCurrency,
+            languageCode: widget.languageCode,
           );
 
-    // Clamp selected index safely if underlying list shrunk
-    final maxLen = widget.flowMode == CashFlowMode.daily
-        ? activeDays.length
-        : monthlyPoints.length;
-    final safeIdx =
-        _selectedIndex != null && _selectedIndex! >= 0 && _selectedIndex! < maxLen
-            ? _selectedIndex
-            : null;
-
-    // Resolve live selection header metrics
-    String? selectedTitle;
-    double selIncUsd = summary?.totalIncomeUSD ?? 0;
-    int selIncSyp = summary?.totalIncomeSYP ?? 0;
-    double selExpUsd = summary?.totalSpentUSD ?? 0;
-    int selExpSyp = summary?.totalSpentSYP ?? 0;
-
-    if (safeIdx != null) {
-      if (widget.flowMode == CashFlowMode.daily) {
-        final d = activeDays[safeIdx];
-        selectedTitle = l10n.dayShortLabel(d.day);
-        selIncUsd = d.incomeUSD;
-        selIncSyp = d.incomeSYP;
-        selExpUsd = d.spentUSD;
-        selExpSyp = d.spentSYP;
-      } else {
-        final m = monthlyPoints[safeIdx];
-        selectedTitle =
-            '${AppFormatters.monthShortName(m.month, languageCode: widget.languageCode)} ${m.year}';
-        selIncUsd = m.incomeUSD;
-        selIncSyp = m.incomeSYP;
-        selExpUsd = m.spentUSD;
-        selExpSyp = m.spentSYP;
-      }
-    }
-
-    final incText = AppFormatters.formatAmountForCurrency(
-      usd: selIncUsd,
-      syp: selIncSyp,
-      currency: widget.balanceCurrency,
-      languageCode: widget.languageCode,
-    );
-    final expText = AppFormatters.formatAmountForCurrency(
-      usd: selExpUsd,
-      syp: selExpSyp,
-      currency: widget.balanceCurrency,
-      languageCode: widget.languageCode,
-    );
+    final labelIndices = _visibleLabelIndices(points.length, isDaily);
 
     return GlassCard(
       padding: const EdgeInsets.all(18),
@@ -129,7 +172,7 @@ class _CashFlowChartCardState extends State<CashFlowChartCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header + Clean Mode Toggle
+          // Header Row + Daily / 6-Month Segmented Switch
           Row(
             children: [
               Expanded(
@@ -159,156 +202,197 @@ class _CashFlowChartCardState extends State<CashFlowChartCard> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
 
-          // Live Tapped-Period Summary Strip (always crisp and readable!)
-          if (hasData) ...[
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: safeIdx != null ? tokens.primarySoft : tokens.inputFill,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: safeIdx != null
-                      ? tokens.primary.withValues(alpha: 0.35)
-                      : tokens.glassBorderSubtle,
-                ),
-              ),
-              child: Row(
+          if (!hasData || activePoint == null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (selectedTitle != null) ...[
-                    Container(
+                  AppIllustration(
+                    assetPath: AppAssets.emptyCashFlow,
+                    size: 112,
+                    haloColor: tokens.income,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.noChartData,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      color: tokens.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            // Floating legend & active-period pill tag row
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Subtle Legend Dots on Start
+                _CompactLegendDot(
+                  color: tokens.income,
+                  label: l10n.flowIncomeLegend,
+                ),
+                const SizedBox(width: 10),
+                _CompactLegendDot(
+                  color: tokens.expense,
+                  label: l10n.flowSpentLegend,
+                ),
+                const SizedBox(width: 10),
+                // Active Period Floating Pill Badge on End
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
+                        horizontal: 11,
+                        vertical: 5,
                       ),
                       decoration: BoxDecoration(
                         color: tokens.primary,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        selectedTitle,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                  ],
-                  Expanded(
-                    child: Wrap(
-                      spacing: 14,
-                      runSpacing: 4,
-                      children: [
-                        _InlineLegendValue(
-                          color: tokens.income,
-                          label: l10n.flowIncomeLegend,
-                          value: incText,
-                        ),
-                        _InlineLegendValue(
-                          color: tokens.expense,
-                          label: l10n.flowSpentLegend,
-                          value: expText,
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (safeIdx != null)
-                    GestureDetector(
-                      onTap: () => setState(() => _selectedIndex = null),
-                      child: Padding(
-                        padding: const EdgeInsets.all(4),
-                        child: Icon(
-                          LucideIcons.x,
-                          size: 14,
-                          color: tokens.primary,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-          ],
-
-          // Chart Area
-          SizedBox(
-            height: 215,
-            child: RepaintBoundary(
-              child: !hasData
-                  ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            LucideIcons.chartColumn,
-                            size: 32,
-                            color: tokens.hintColor.withValues(alpha: 0.7),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            l10n.noChartData,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              color: tokens.textMuted,
-                            ),
+                        borderRadius: BorderRadius.circular(9999),
+                        boxShadow: [
+                          BoxShadow(
+                            color: tokens.primary.withValues(alpha: 0.22),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
                           ),
                         ],
                       ),
-                    )
-                  : _InteractiveBarChart(
-                      entries: widget.flowMode == CashFlowMode.daily
-                          ? activeDays
-                              .map(
-                                (d) => _BarEntry(
-                                  label: '${d.day}',
-                                  income: useSyp
-                                      ? d.incomeSYP.toDouble()
-                                      : d.incomeUSD,
-                                  spent: useSyp
-                                      ? d.spentSYP.toDouble()
-                                      : d.spentUSD,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${activePoint.fullLabel}:',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            LtrNumberText(
+                              '+$incText',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF6EE7B7),
+                              ),
+                            ),
+                            const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 5),
+                              child: Text(
+                                '·',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.white70,
                                 ),
-                              )
-                              .toList()
-                          : monthlyPoints
-                              .map(
-                                (m) => _BarEntry(
-                                  label: AppFormatters.monthShortName(
-                                    m.month,
-                                    languageCode: widget.languageCode,
-                                  ),
-                                  income: useSyp
-                                      ? m.incomeSYP.toDouble()
-                                      : m.incomeUSD,
-                                  spent: useSyp
-                                      ? m.spentSYP.toDouble()
-                                      : m.spentUSD,
-                                ),
-                              )
-                              .toList(),
-                      useSyp: useSyp,
-                      selectedIndex: safeIdx,
-                      onSelect: (idx) {
-                        setState(() {
-                          _selectedIndex = _selectedIndex == idx ? null : idx;
-                        });
-                      },
+                              ),
+                            ),
+                            LtrNumberText(
+                              '−$expText',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFFFDA4AF),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
+                  ),
+                ),
+              ],
             ),
-          ),
+            const SizedBox(height: 14),
 
-          if (hasData && safeIdx == null) ...[
-            const SizedBox(height: 8),
-            Text(
-              l10n.tapChartHint,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11.5,
-                color: tokens.hintColor,
+            // Fluid CustomPaint Cubic Bézier Area Canvas
+            SizedBox(
+              height: 142,
+              width: double.infinity,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final width = constraints.maxWidth;
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapDown: (d) => _handleTouch(
+                      d.localPosition.dx,
+                      width,
+                      points.length,
+                      isRtl,
+                    ),
+                    onPanDown: (d) => _handleTouch(
+                      d.localPosition.dx,
+                      width,
+                      points.length,
+                      isRtl,
+                    ),
+                    onPanUpdate: (d) => _handleTouch(
+                      d.localPosition.dx,
+                      width,
+                      points.length,
+                      isRtl,
+                    ),
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        size: Size(width, 142),
+                        painter: _CashFlowBezierPainter(
+                          points: points,
+                          useSyp: useSyp,
+                          isDaily: isDaily,
+                          incomeColor: tokens.income,
+                          expenseColor: tokens.expense,
+                          indicatorColor: tokens.primary,
+                          gridColor: tokens.glassBorderSubtle,
+                          selectedIndex: activeIndex,
+                          isRtl: isRtl,
+                          horizontalPad: _horizontalPad,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            // Clean Tappable Timeline Axis Labels
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: labelIndices.map((idx) {
+                  final pt = points[idx];
+                  final isCurrent = idx == activeIndex;
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => setState(() => _selectedIndex = idx),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 3,
+                        vertical: 2,
+                      ),
+                      child: Text(
+                        pt.shortLabel,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight:
+                              isCurrent ? FontWeight.w700 : FontWeight.w500,
+                          color: isCurrent
+                              ? tokens.textPrimary
+                              : tokens.textMuted,
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
               ),
             ),
           ],
@@ -318,152 +402,258 @@ class _CashFlowChartCardState extends State<CashFlowChartCard> {
   }
 }
 
-class _BarEntry {
-  const _BarEntry({
-    required this.label,
-    required this.income,
-    required this.spent,
+class _FlowPoint {
+  const _FlowPoint({
+    required this.shortLabel,
+    required this.fullLabel,
+    required this.incomeUsd,
+    required this.spentUsd,
+    required this.incomeSyp,
+    required this.spentSyp,
   });
 
-  final String label;
-  final double income;
-  final double spent;
+  final String shortLabel;
+  final String fullLabel;
+  final double incomeUsd;
+  final double spentUsd;
+  final int incomeSyp;
+  final int spentSyp;
+
+  bool get hasActivity =>
+      incomeSyp > 0 || spentSyp > 0 || incomeUsd > 0 || spentUsd > 0;
+
+  double incomeVal(bool useSyp) => useSyp ? incomeSyp.toDouble() : incomeUsd;
+  double spentVal(bool useSyp) => useSyp ? spentSyp.toDouble() : spentUsd;
 }
 
-class _InteractiveBarChart extends StatelessWidget {
-  const _InteractiveBarChart({
-    required this.entries,
+class _CashFlowBezierPainter extends CustomPainter {
+  const _CashFlowBezierPainter({
+    required this.points,
     required this.useSyp,
+    required this.isDaily,
+    required this.incomeColor,
+    required this.expenseColor,
+    required this.indicatorColor,
+    required this.gridColor,
     required this.selectedIndex,
-    required this.onSelect,
+    required this.isRtl,
+    required this.horizontalPad,
   });
 
-  final List<_BarEntry> entries;
+  final List<_FlowPoint> points;
   final bool useSyp;
-  final int? selectedIndex;
-  final ValueChanged<int> onSelect;
+  final bool isDaily;
+  final Color incomeColor;
+  final Color expenseColor;
+  final Color indicatorColor;
+  final Color gridColor;
+  final int selectedIndex;
+  final bool isRtl;
+  final double horizontalPad;
 
   @override
-  Widget build(BuildContext context) {
-    final tokens = context.glass;
-    final barWidth = entries.length <= 6
-        ? 14.0
-        : entries.length <= 12
-            ? 10.0
-            : 6.5;
+  void paint(Canvas canvas, Size size) {
+    if (points.isEmpty) return;
 
-    return BarChart(
-      BarChartData(
-        alignment: BarChartAlignment.spaceAround,
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: false,
-          getDrawingHorizontalLine: (_) => FlLine(
-            color: tokens.glassBorderSubtle,
-            strokeWidth: 1,
-            dashArray: const [4, 4],
-          ),
-        ),
-        borderData: FlBorderData(show: false),
-        titlesData: FlTitlesData(
-          topTitles:
-              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles:
-              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 28,
-              getTitlesWidget: (val, _) {
-                final idx = val.toInt();
-                if (idx < 0 || idx >= entries.length) {
-                  return const SizedBox.shrink();
-                }
-                final isSel = selectedIndex == idx;
-                return Padding(
-                  padding: const EdgeInsets.only(top: 7),
-                  child: Text(
-                    entries[idx].label,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
-                      color: isSel ? tokens.primary : tokens.textMuted,
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 44,
-              getTitlesWidget: (val, _) => Text(
-                AppFormatters.formatCompactAxis(val, isSyp: useSyp),
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                  color: tokens.textMuted,
-                ),
-              ),
-            ),
-          ),
-        ),
-        barTouchData: BarTouchData(
-          enabled: true,
-          touchTooltipData: BarTouchTooltipData(
-            getTooltipColor: (_) => Colors.transparent,
-            tooltipPadding: EdgeInsets.zero,
-            tooltipMargin: 0,
-            getTooltipItem: (_, _, _, _) => null,
-          ),
-          touchCallback: (event, response) {
-            if (event is FlTapUpEvent && response?.spot != null) {
-              onSelect(response!.spot!.touchedBarGroupIndex);
-            }
-          },
-        ),
-        barGroups: List.generate(entries.length, (i) {
-          final e = entries[i];
-          final dimmed = selectedIndex != null && selectedIndex != i;
-          return BarChartGroupData(
-            x: i,
-            barsSpace: 3,
-            barRods: [
-              BarChartRodData(
-                toY: e.income,
-                color: tokens.income.withValues(alpha: dimmed ? 0.32 : 0.92),
-                width: barWidth,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(6),
-                ),
-              ),
-              BarChartRodData(
-                toY: e.spent,
-                color: tokens.expense.withValues(alpha: dimmed ? 0.32 : 0.92),
-                width: barWidth,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(6),
-                ),
-              ),
-            ],
-          );
-        }),
-      ),
+    // 1. Minimalist 0.5px horizontal hairline grid guides (20%, 55%, 90%)
+    final gridPaint = Paint()
+      ..color = gridColor
+      ..strokeWidth = 0.7
+      ..style = PaintingStyle.stroke;
+
+    canvas.drawLine(
+      Offset(0, size.height * 0.16),
+      Offset(size.width, size.height * 0.16),
+      gridPaint,
     );
+    canvas.drawLine(
+      Offset(0, size.height * 0.54),
+      Offset(size.width, size.height * 0.54),
+      gridPaint,
+    );
+    canvas.drawLine(
+      Offset(0, size.height * 0.92),
+      Offset(size.width, size.height * 0.92),
+      gridPaint,
+    );
+
+    // 2. Compute shared peak scale across both Income & Expense
+    double maxVal = 0.0;
+    for (final p in points) {
+      final inc = p.incomeVal(useSyp);
+      final exp = p.spentVal(useSyp);
+      if (inc > maxVal) maxVal = inc;
+      if (exp > maxVal) maxVal = exp;
+    }
+    final effectiveMax = maxVal > 0 ? maxVal * 1.15 : 100.0;
+
+    final usableWidth = math.max(1.0, size.width - (horizontalPad * 2));
+    final stepX = points.length > 1 ? usableWidth / (points.length - 1) : 0.0;
+    final baselineY = size.height * 0.92;
+    final drawableHeight = size.height * 0.80;
+
+    List<Offset> buildOffsets(double Function(_FlowPoint) selector) {
+      return List<Offset>.generate(points.length, (i) {
+        final rawX = points.length > 1
+            ? horizontalPad + (i * stepX)
+            : size.width / 2;
+        final x = isRtl ? (size.width - rawX) : rawX;
+        final ratio = (selector(points[i]) / effectiveMax).clamp(0.0, 1.0);
+        final y = baselineY - (ratio * drawableHeight);
+        return Offset(x, y);
+      });
+    }
+
+    final incomeOffsets = buildOffsets((p) => p.incomeVal(useSyp));
+    final expenseOffsets = buildOffsets((p) => p.spentVal(useSyp));
+
+    // 3. Draw smooth cubic Bézier area + stroke (Expense behind, Income in front)
+    _drawSeries(
+      canvas: canvas,
+      size: size,
+      offsets: expenseOffsets,
+      baselineY: baselineY,
+      color: expenseColor,
+      fillAlpha: 0.12,
+    );
+    _drawSeries(
+      canvas: canvas,
+      size: size,
+      offsets: incomeOffsets,
+      baselineY: baselineY,
+      color: incomeColor,
+      fillAlpha: 0.14,
+    );
+
+    // 4. Vertical dashed hairline indicator at the active selected index
+    final safeIdx = selectedIndex.clamp(0, points.length - 1);
+    final selInc = incomeOffsets[safeIdx];
+    final selExp = expenseOffsets[safeIdx];
+    final topY = math.min(selInc.dy, selExp.dy);
+
+    final dashPaint = Paint()
+      ..color = indicatorColor.withValues(alpha: 0.30)
+      ..strokeWidth = 1.1;
+    var curY = topY;
+    while (curY < baselineY) {
+      canvas.drawLine(
+        Offset(selInc.dx, curY),
+        Offset(selInc.dx, math.min(curY + 3.5, baselineY)),
+        dashPaint,
+      );
+      curY += 6.5;
+    }
+
+    // 5. Draw subtle anchor points + glowing halo dots on the active point
+    _drawAnchorDots(
+      canvas: canvas,
+      offsets: expenseOffsets,
+      values: points.map((p) => p.spentVal(useSyp)).toList(),
+      color: expenseColor,
+      safeSelectedIdx: safeIdx,
+    );
+    _drawAnchorDots(
+      canvas: canvas,
+      offsets: incomeOffsets,
+      values: points.map((p) => p.incomeVal(useSyp)).toList(),
+      color: incomeColor,
+      safeSelectedIdx: safeIdx,
+    );
+  }
+
+  void _drawSeries({
+    required Canvas canvas,
+    required Size size,
+    required List<Offset> offsets,
+    required double baselineY,
+    required Color color,
+    required double fillAlpha,
+  }) {
+    if (offsets.isEmpty) return;
+
+    final path = Path()..moveTo(offsets.first.dx, offsets.first.dy);
+    for (var i = 0; i < offsets.length - 1; i++) {
+      final p0 = offsets[i];
+      final p1 = offsets[i + 1];
+      final midX = p0.dx + (p1.dx - p0.dx) / 2;
+      path.cubicTo(midX, p0.dy, midX, p1.dy, p1.dx, p1.dy);
+    }
+
+    // Translucent gradient area fill
+    final fillPath = Path.from(path)
+      ..lineTo(offsets.last.dx, baselineY)
+      ..lineTo(offsets.first.dx, baselineY)
+      ..close();
+
+    final fillPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          color.withValues(alpha: fillAlpha),
+          color.withValues(alpha: 0.0),
+        ],
+      ).createShader(Rect.fromLTWH(0, 0, size.width, baselineY))
+      ..style = PaintingStyle.fill;
+
+    canvas.drawPath(fillPath, fillPaint);
+
+    // Crisp smooth stroke
+    final strokePaint = Paint()
+      ..color = color
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+
+    canvas.drawPath(path, strokePaint);
+  }
+
+  void _drawAnchorDots({
+    required Canvas canvas,
+    required List<Offset> offsets,
+    required List<double> values,
+    required Color color,
+    required int safeSelectedIdx,
+  }) {
+    final dotPaint = Paint()..style = PaintingStyle.fill;
+
+    for (var i = 0; i < offsets.length; i++) {
+      final isSelected = i == safeSelectedIdx;
+      final val = values[i];
+
+      if (isSelected) {
+        // Outer glowing halo + crisp center dot (matches SmRevenueTrendChart)
+        dotPaint.color = color.withValues(alpha: 0.20);
+        canvas.drawCircle(offsets[i], 7.5, dotPaint);
+
+        dotPaint.color = color;
+        canvas.drawCircle(offsets[i], 3.8, dotPaint);
+      } else if (!isDaily || val > 0) {
+        dotPaint.color = color.withValues(alpha: 0.42);
+        canvas.drawCircle(offsets[i], 2.4, dotPaint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CashFlowBezierPainter oldDelegate) {
+    return oldDelegate.selectedIndex != selectedIndex ||
+        oldDelegate.points != points ||
+        oldDelegate.useSyp != useSyp ||
+        oldDelegate.isDaily != isDaily ||
+        oldDelegate.isRtl != isRtl ||
+        oldDelegate.incomeColor != incomeColor ||
+        oldDelegate.expenseColor != expenseColor ||
+        oldDelegate.gridColor != gridColor;
   }
 }
 
-class _InlineLegendValue extends StatelessWidget {
-  const _InlineLegendValue({
-    required this.color,
-    required this.label,
-    required this.value,
-  });
+class _CompactLegendDot extends StatelessWidget {
+  const _CompactLegendDot({required this.color, required this.label});
 
   final Color color;
   final String label;
-  final String value;
 
   @override
   Widget build(BuildContext context) {
@@ -471,25 +661,17 @@ class _InlineLegendValue extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 8,
-          height: 8,
+          width: 7,
+          height: 7,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 5),
         Text(
-          '$label ',
+          label,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: 11.5,
             fontWeight: FontWeight.w600,
             color: context.glass.textMuted,
-          ),
-        ),
-        LtrNumberText(
-          value,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w800,
-            color: color,
           ),
         ),
       ],

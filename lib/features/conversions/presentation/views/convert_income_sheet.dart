@@ -1,9 +1,11 @@
+import 'package:expense_tracker/core/constants/app_assets.dart';
 import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/theme/category_styles.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/utils/thousands_separator_input_formatter.dart';
+import 'package:expense_tracker/core/widgets/app_illustration.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_confirm_dialog.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
@@ -478,13 +480,23 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
                     if (income.conversions.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Text(
-                          l10n.noBreakdownData,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: tokens.textMuted,
-                          ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const AppIllustration(
+                              assetPath: AppAssets.emptyExchanges,
+                              size: 92,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              l10n.noBreakdownData,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: tokens.textMuted,
+                              ),
+                            ),
+                          ],
                         ),
                       )
                     else

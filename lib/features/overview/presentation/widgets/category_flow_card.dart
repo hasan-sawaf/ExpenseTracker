@@ -1,7 +1,9 @@
+import 'package:expense_tracker/core/constants/app_assets.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/theme/category_styles.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
+import 'package:expense_tracker/core/widgets/app_illustration.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
@@ -152,14 +154,14 @@ class _CategoryFlowCardState extends State<CategoryFlowCard> {
           const SizedBox(height: 16),
           if (items.isEmpty || totalSyp <= 0)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 34),
+              padding: const EdgeInsets.symmetric(vertical: 16),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    LucideIcons.chartPie,
-                    size: 32,
-                    color: tokens.hintColor.withValues(alpha: 0.7),
+                  AppIllustration(
+                    assetPath: AppAssets.emptyBreakdown,
+                    size: 116,
+                    haloColor: tokens.primary,
                   ),
                   const SizedBox(height: 8),
                   Text(

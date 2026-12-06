@@ -56,7 +56,7 @@ flutter_launcher_icons:
   ios: true
   remove_alpha_ios: true
   image_path: "assets/icons/app_icon.png"
-  adaptive_icon_background: "#2563EB"
+  adaptive_icon_background: "assets/icons/app_icon_background.png"
   adaptive_icon_foreground: "assets/icons/app_icon_foreground.png"
   web:
     generate: true
@@ -76,7 +76,7 @@ flutter:
   generate: true
   assets:
     - .env
-    - assets/icons/app_icon.png
-    - assets/onboarding/slide_1.png
-    - assets/onboarding/slide_2.png
-    - assets/onboarding/slide_3.png
+    - assets/icons/
+    - assets/illustrations/onboarding/
+    - assets/illustrations/empty_states/
+    - assets/illustrations/auth/

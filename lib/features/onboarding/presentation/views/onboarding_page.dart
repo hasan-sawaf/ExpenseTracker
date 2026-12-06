@@ -1,3 +1,4 @@
+import 'package:expense_tracker/core/constants/app_assets.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/widgets/ambient_background.dart';
@@ -48,19 +49,19 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
     final slides = [
       _OnboardingSlideData(
-        imageAsset: 'assets/onboarding/slide_1.png',
+        imageAsset: AppAssets.onboardingTrackDaily,
         title: l10n.onboardingSlide1Title,
         description: l10n.onboardingSlide1Desc,
         haloColor: tokens.primary,
       ),
       _OnboardingSlideData(
-        imageAsset: 'assets/onboarding/slide_2.png',
+        imageAsset: AppAssets.onboardingDualCurrency,
         title: l10n.onboardingSlide2Title,
         description: l10n.onboardingSlide2Desc,
         haloColor: tokens.income,
       ),
       _OnboardingSlideData(
-        imageAsset: 'assets/onboarding/slide_3.png',
+        imageAsset: AppAssets.onboardingPrivateSync,
         title: l10n.onboardingSlide3Title,
         description: l10n.onboardingSlide3Desc,
         haloColor: tokens.primary,

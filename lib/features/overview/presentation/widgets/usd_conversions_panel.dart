@@ -1,7 +1,9 @@
+import 'package:expense_tracker/core/constants/app_assets.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/theme/category_styles.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
+import 'package:expense_tracker/core/widgets/app_illustration.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
@@ -50,11 +52,22 @@ class UsdConversionsPanel extends StatelessWidget {
           const SizedBox(height: 14),
           if (usdIncomes.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 22),
-              child: Text(
-                l10n.noUsdIncomes,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: tokens.textMuted),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppIllustration(
+                    assetPath: AppAssets.emptyExchanges,
+                    size: 108,
+                    haloColor: tokens.income,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.noUsdIncomes,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13.5, color: tokens.textMuted),
+                  ),
+                ],
               ),
             )
           else

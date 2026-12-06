@@ -1,6 +1,8 @@
+import 'package:expense_tracker/core/constants/app_assets.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/widgets/ambient_background.dart';
+import 'package:expense_tracker/core/widgets/app_illustration.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
 import 'package:get/get.dart';
@@ -16,6 +18,7 @@ class AuthScaffold extends StatelessWidget {
     this.footer,
     this.errorBannerText,
     this.successBannerText,
+    this.headerIllustrationAsset,
     this.onBack,
     super.key,
   });
@@ -26,6 +29,7 @@ class AuthScaffold extends StatelessWidget {
   final Widget? footer;
   final String? errorBannerText;
   final String? successBannerText;
+  final String? headerIllustrationAsset;
   final VoidCallback? onBack;
 
   @override
@@ -116,28 +120,36 @@ class AuthScaffold extends StatelessWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          // Brand Icon with luminous royal-blue halo
-                          Container(
-                            width: 68,
-                            height: 68,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(20),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: tokens.primary.withValues(alpha: 0.28),
-                                  blurRadius: 24,
-                                  offset: const Offset(0, 10),
+                          // Optional custom illustration or luminous brand icon
+                          if (headerIllustrationAsset != null)
+                            AppIllustration(
+                              assetPath: headerIllustrationAsset!,
+                              size: 112,
+                              haloColor: tokens.primary,
+                            )
+                          else
+                            Container(
+                              width: 68,
+                              height: 68,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(20),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color:
+                                        tokens.primary.withValues(alpha: 0.28),
+                                    blurRadius: 24,
+                                    offset: const Offset(0, 10),
+                                  ),
+                                ],
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(20),
+                                child: Image.asset(
+                                  AppAssets.appIcon,
+                                  fit: BoxFit.cover,
                                 ),
-                              ],
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(20),
-                              child: Image.asset(
-                                'assets/icons/app_icon.png',
-                                fit: BoxFit.cover,
                               ),
                             ),
-                          ),
                           const SizedBox(height: 18),
                           Text(
                             title,

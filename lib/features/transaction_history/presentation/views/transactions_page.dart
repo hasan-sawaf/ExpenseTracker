@@ -1,7 +1,9 @@
+import 'package:expense_tracker/core/constants/app_assets.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/theme/category_styles.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
+import 'package:expense_tracker/core/widgets/app_illustration.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/glass_text_field.dart';
@@ -259,14 +261,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
                 GlassCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 24,
-                    vertical: 38,
+                    vertical: 30,
                   ),
                   child: Column(
                     children: [
-                      Icon(
-                        LucideIcons.receiptText,
-                        size: 36,
-                        color: tokens.hintColor,
+                      AppIllustration(
+                        assetPath: AppAssets.emptyTransactions,
+                        size: 132,
+                        haloColor: tokens.primary,
                       ),
                       const SizedBox(height: 12),
                       Text(
