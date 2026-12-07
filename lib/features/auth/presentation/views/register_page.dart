@@ -1,6 +1,7 @@
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/router/app_router.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
+import 'package:expense_tracker/core/widgets/app_glass_button.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/glass_text_field.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
@@ -230,35 +231,14 @@ class _RegisterPageState extends State<RegisterPage> {
                 onSubmitted: (_) => _submit(),
               ),
               const SizedBox(height: 22),
-              SizedBox(
+              AppGlassButton(
+                label: l10n.authCreateAccountBtn,
+                variant: AppGlassButtonVariant.prominent,
+                tint: tokens.primary,
                 height: 54,
-                child: FilledButton(
-                  onPressed: isBusy ? null : _submit,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: tokens.primary,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: isBusy
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.4,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(
-                          l10n.authCreateAccountBtn,
-                          style: const TextStyle(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                ),
+                fontSize: 15.5,
+                isLoading: isBusy,
+                onPressed: _submit,
               ),
               GoogleAuthSection(
                 isBusy: isBusy,
@@ -276,19 +256,15 @@ class _RegisterPageState extends State<RegisterPage> {
               l10n.authHaveAccountPrompt,
               style: TextStyle(fontSize: 14, color: tokens.textMuted),
             ),
-            TextButton(
+            AppGlassButton(
+              label: l10n.authSignInBtn,
+              variant: AppGlassButtonVariant.plain,
+              tint: tokens.primary,
+              height: 34,
+              expand: false,
+              fontSize: 14,
+              horizontalPadding: 6,
               onPressed: isBusy ? null : _goBackToLogin,
-              style: TextButton.styleFrom(
-                foregroundColor: tokens.primary,
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              ),
-              child: Text(
-                l10n.authSignInBtn,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
             ),
           ],
         ),

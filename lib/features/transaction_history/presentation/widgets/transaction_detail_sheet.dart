@@ -1,7 +1,9 @@
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
+import 'package:expense_tracker/core/platform/native_backdrop_freeze.dart';
 import 'package:expense_tracker/core/theme/category_styles.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
+import 'package:expense_tracker/core/widgets/app_glass_button.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_confirm_dialog.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
@@ -32,12 +34,17 @@ class TransactionDetailSheet extends StatelessWidget {
     BuildContext context, {
     required TransactionEntity transaction,
   }) {
-    return showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => TransactionDetailSheet(initialTransaction: transaction),
+    return NativeBackdropFreeze.runWithFrozenBackdrop<void>(
+      context,
+      () => showModalBottomSheet<void>(
+        context: context,
+        useRootNavigator: true,
+        useSafeArea: true,
+        isScrollControlled: true,
+        enableDrag: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => TransactionDetailSheet(initialTransaction: transaction),
+      ),
     );
   }
 
@@ -60,21 +67,11 @@ class TransactionDetailSheet extends StatelessWidget {
     final txCtrl = Get.find<TransactionsController>();
     final settingsCtrl = Get.find<AppSettingsController>();
 
-    return SafeArea(
-      top: false,
-      child: Center(
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: 480,
-            maxHeight: MediaQuery.sizeOf(context).height * 0.85,
-          ),
-          child: GlassCard(
-            enableBlur: true,
-            blurSigma: 14,
-            borderRadius: GlassThemeTokens.modalRadius,
-            padding: const EdgeInsets.fromLTRB(22, 12, 22, 26),
-            child: Obx(() {
+    return GlassSheetSurface(
+      maxWidth: 480,
+      maxHeightFactor: 0.85,
+      padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
+      child: Obx(() {
               final item =
                   txCtrl.findById(initialTransaction.id) ?? initialTransaction;
               final lang = settingsCtrl.settings.value.locale.languageCode;
@@ -91,19 +88,6 @@ class TransactionDetailSheet extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Drag handle
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        margin: const EdgeInsets.only(bottom: 14),
-                        decoration: BoxDecoration(
-                          color: tokens.hintColor.withValues(alpha: 0.4),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                      ),
-                    ),
-
                     // Header Row
                     Row(
                       children: [
@@ -117,9 +101,13 @@ class TransactionDetailSheet extends StatelessWidget {
                             ),
                           ),
                         ),
-                        IconButton(
+                        AppGlassIconButton(
                           onPressed: () => Navigator.of(context).pop(),
-                          icon: Icon(LucideIcons.x, color: tokens.textMuted),
+                          icon: LucideIcons.x,
+                          sfSymbol: 'xmark',
+                          tint: tokens.textMuted,
+                          size: 36,
+                          iconSize: 15,
                         ),
                       ],
                     ),
@@ -275,74 +263,43 @@ class TransactionDetailSheet extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: SizedBox(
+                          child: AppGlassButton(
+                            label: l10n.editBtn,
+                            icon: LucideIcons.pencil,
+                            variant: AppGlassButtonVariant.tinted,
+                            tint: tokens.primary,
                             height: 52,
-                            child: FilledButton.tonalIcon(
-                              onPressed: () {
-                                Navigator.of(context).pop();
-                                EditTransactionSheet.show(
-                                  context,
-                                  transaction: item,
-                                );
-                              },
-                              icon: const Icon(LucideIcons.pencil, size: 18),
-                              label: Text(
-                                l10n.editBtn,
-                                style: const TextStyle(
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: tokens.primarySoft,
-                                foregroundColor: tokens.primary,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(15),
-                                ),
-                              ),
-                            ),
+                            fontSize: 15.5,
+                            borderRadius: 15,
+                            onPressed: () {
+                              Navigator.of(context).pop();
+                              EditTransactionSheet.show(
+                                context,
+                                transaction: item,
+                              );
+                            },
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: SizedBox(
+                          child: AppGlassButton(
+                            label: l10n.deleteBtn,
+                            icon: LucideIcons.trash2,
+                            variant: AppGlassButtonVariant.destructive,
                             height: 52,
-                            child: OutlinedButton.icon(
-                              onPressed: () async {
-                                final confirmed =
-                                    await _confirmDeleteDialog(context);
-                                if (!confirmed || !context.mounted) return;
-                                final ok =
-                                    await txCtrl.removeTransaction(item.id);
-                                if (ok && context.mounted) {
-                                  Navigator.of(context).pop();
-                                  showAppToast(context, l10n.toastDeleted);
-                                }
-                              },
-                              icon: Icon(
-                                LucideIcons.trash2,
-                                size: 18,
-                                color: tokens.danger,
-                              ),
-                              label: Text(
-                                l10n.deleteBtn,
-                                style: TextStyle(
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: tokens.danger,
-                                ),
-                              ),
-                              style: OutlinedButton.styleFrom(
-                                backgroundColor:
-                                    tokens.dangerBg.withValues(alpha: 0.45),
-                                side: BorderSide(
-                                  color: tokens.danger.withValues(alpha: 0.35),
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(15),
-                                ),
-                              ),
-                            ),
+                            fontSize: 15.5,
+                            borderRadius: 15,
+                            onPressed: () async {
+                              final confirmed =
+                                  await _confirmDeleteDialog(context);
+                              if (!confirmed || !context.mounted) return;
+                              final ok =
+                                  await txCtrl.removeTransaction(item.id);
+                              if (ok && context.mounted) {
+                                Navigator.of(context).pop();
+                                showAppToast(context, l10n.toastDeleted);
+                              }
+                            },
                           ),
                         ),
                       ],
@@ -351,9 +308,6 @@ class TransactionDetailSheet extends StatelessWidget {
                 ),
               );
             }),
-          ),
-        ),
-      ),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/sync/offline_sync_engine.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
+import 'package:expense_tracker/core/widgets/app_glass_button.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_confirm_dialog.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
@@ -46,7 +47,7 @@ class ProfilePage extends StatelessWidget {
     final auth = Get.find<AuthController>();
     final settingsCtrl = Get.find<AppSettingsController>();
     final syncEngine = Get.find<OfflineSyncEngine>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final platformBrightness = MediaQuery.platformBrightnessOf(context);
     final isRtl = Directionality.of(context) == TextDirection.rtl;
 
     return Center(
@@ -55,6 +56,9 @@ class ProfilePage extends StatelessWidget {
         child: Obx(() {
           final user = auth.user.value;
           final settings = settingsCtrl.settings.value;
+          final isDark = settings.themeMode == ThemeMode.dark ||
+              (settings.themeMode == ThemeMode.system &&
+                  platformBrightness == Brightness.dark);
           final isOnline = settingsCtrl.isOnline.value;
           final isCloud = user?.isCloudAccount ?? false;
           final syncStatus = syncEngine.status.value;
@@ -204,46 +208,17 @@ class ProfilePage extends StatelessWidget {
                                     ),
                                   ),
                                   if (showSyncNow)
-                                    InkWell(
-                                      onTap: () => syncEngine.syncNow(),
-                                      borderRadius: BorderRadius.circular(
-                                        GlassThemeTokens.pillRadius,
-                                      ),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: tokens.primarySoft,
-                                          borderRadius: BorderRadius.circular(
-                                            GlassThemeTokens.pillRadius,
-                                          ),
-                                          border: Border.all(
-                                            color: tokens.primary
-                                                .withValues(alpha: 0.3),
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              LucideIcons.refreshCw,
-                                              size: 11,
-                                              color: tokens.primary,
-                                            ),
-                                            const SizedBox(width: 5),
-                                            Text(
-                                              l10n.syncNowBtn,
-                                              style: TextStyle(
-                                                fontSize: 11.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: tokens.primary,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
+                                    AppGlassButton(
+                                      label: l10n.syncNowBtn,
+                                      icon: LucideIcons.refreshCw,
+                                      variant: AppGlassButtonVariant.tinted,
+                                      tint: tokens.primary,
+                                      height: 30,
+                                      expand: false,
+                                      fontSize: 11.5,
+                                      borderRadius: GlassThemeTokens.pillRadius,
+                                      horizontalPadding: 10,
+                                      onPressed: () => syncEngine.syncNow(),
                                     ),
                                 ],
                               ),
@@ -340,15 +315,22 @@ class ProfilePage extends StatelessWidget {
                       label: l10n.authAppearanceLabel,
                     ),
                     const SizedBox(height: 10),
-                    _CrispSegmentedControl<bool>(
+                    GlassSegmentedControl<bool>(
+                      expand: true,
                       selected: isDark,
-                      options: [
-                        (false, l10n.authLightMode),
-                        (true, l10n.authDarkMode),
-                      ],
-                      onSelected: (dark) => settingsCtrl.setThemeMode(
+                      onChanged: (dark) => settingsCtrl.setThemeMode(
                         dark ? ThemeMode.dark : ThemeMode.light,
                       ),
+                      segments: [
+                        GlassSegment(
+                          value: false,
+                          label: l10n.authLightMode,
+                        ),
+                        GlassSegment(
+                          value: true,
+                          label: l10n.authDarkMode,
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 20),
 
@@ -357,19 +339,23 @@ class ProfilePage extends StatelessWidget {
                       label: l10n.authLanguageLabel,
                     ),
                     const SizedBox(height: 10),
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: _CrispSegmentedControl<bool>(
-                        selected: settings.isArabic,
-                        animate: false,
-                        options: [
-                          (false, l10n.authLanguageEnglish),
-                          (true, l10n.authLanguageArabic),
-                        ],
-                        onSelected: (ar) => settingsCtrl.setLocale(
-                          ar ? const Locale('ar') : const Locale('en'),
-                        ),
+                    GlassSegmentedControl<bool>(
+                      expand: true,
+                      directionLocked: true,
+                      selected: settings.isArabic,
+                      onChanged: (ar) => settingsCtrl.setLocale(
+                        ar ? const Locale('ar') : const Locale('en'),
                       ),
+                      segments: [
+                        GlassSegment(
+                          value: false,
+                          label: l10n.authLanguageEnglish,
+                        ),
+                        GlassSegment(
+                          value: true,
+                          label: l10n.authLanguageArabic,
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -377,35 +363,14 @@ class ProfilePage extends StatelessWidget {
               const SizedBox(height: 18),
 
               // 4. Sign Out Button
-              SizedBox(
+              AppGlassButton(
+                label: l10n.authSignOutBtn,
+                icon: LucideIcons.logOut,
+                variant: AppGlassButtonVariant.destructive,
                 height: 52,
-                child: OutlinedButton.icon(
-                  onPressed: auth.isBusy.value
-                      ? null
-                      : () => _confirmSignOut(context),
-                  icon: Icon(
-                    LucideIcons.logOut,
-                    size: 18,
-                    color: tokens.danger,
-                  ),
-                  label: Text(
-                    l10n.authSignOutBtn,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: tokens.danger,
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: tokens.dangerBg.withValues(alpha: 0.45),
-                    side: BorderSide(
-                      color: tokens.danger.withValues(alpha: 0.35),
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                ),
+                onPressed: auth.isBusy.value
+                    ? null
+                    : () => _confirmSignOut(context),
               ),
             ],
           );
@@ -440,81 +405,6 @@ class _ProfileSectionHeader extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _CrispSegmentedControl<T> extends StatelessWidget {
-  const _CrispSegmentedControl({
-    required this.selected,
-    required this.options,
-    required this.onSelected,
-    this.animate = true,
-  });
-
-  final T selected;
-  final List<(T, String)> options;
-  final ValueChanged<T> onSelected;
-  final bool animate;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.glass;
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: tokens.inputFill,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: tokens.glassBorderSubtle),
-      ),
-      child: Row(
-        children: options.map((entry) {
-          final isSelected = entry.$1 == selected;
-          final child = Text(
-            entry.$2,
-            softWrap: false,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: isSelected ? Colors.white : tokens.textMuted,
-            ),
-          );
-
-          return Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onSelected(entry.$1),
-              child: animate
-                  ? AnimatedContainer(
-                      duration: const Duration(milliseconds: 160),
-                      curve: Curves.easeOut,
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 10,
-                        horizontal: 6,
-                      ),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: isSelected ? tokens.primary : Colors.transparent,
-                        borderRadius: BorderRadius.circular(11),
-                      ),
-                      child: child,
-                    )
-                  : Container(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 10,
-                        horizontal: 6,
-                      ),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: isSelected ? tokens.primary : Colors.transparent,
-                        borderRadius: BorderRadius.circular(11),
-                      ),
-                      child: child,
-                    ),
-            ),
-          );
-        }).toList(),
-      ),
     );
   }
 }

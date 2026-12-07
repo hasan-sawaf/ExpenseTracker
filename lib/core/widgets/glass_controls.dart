@@ -1,13 +1,18 @@
 import 'dart:ui';
 
+import 'package:expense_tracker/core/platform/native_glass_scope.dart';
+import 'package:expense_tracker/core/platform/platform_liquid_glass.dart';
 import 'package:expense_tracker/core/theme/category_styles.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
+import 'package:expense_tracker/core/widgets/app_glass_button.dart';
+import 'package:expense_tracker/core/widgets/native_liquid_glass_controls.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Shows a sleek frosted Liquid Glass floating pill toast in the standard
-/// bottom SnackBar placement (clearing the floating bottom navigation bar).
+/// bottom SnackBar placement (clearing the bottom navigation bar).
 void showAppToast(
   BuildContext context,
   String message, {
@@ -27,7 +32,12 @@ void showAppToast(
       elevation: 0,
       padding: EdgeInsets.zero,
       duration: const Duration(milliseconds: 2600),
-      margin: const EdgeInsets.fromLTRB(20, 0, 20, 88),
+      margin: EdgeInsets.fromLTRB(
+        20,
+        0,
+        20,
+        AppBottomNavClearance.snackBarBottomMargin(context),
+      ),
       content: Center(
         heightFactor: 1,
         child: ConstrainedBox(
@@ -319,13 +329,19 @@ class AnimatedLangToggle extends StatelessWidget {
   }
 }
 
-/// Silky Apple Liquid Glass sliding-thumb segmented switch
-/// (`USD / SYP`, `Daily / 6-Month`, `Expenses / Income`, etc.).
+/// Interactive 120 FPS iOS 26/27+ Liquid Glass sliding-lens segmented control
+/// (`USD / SYP`, `Expense / Income`, `Daily / 6-Month`, `Expenses / Income`,
+/// `All / Available / Completed`, `Light / Dark`, `English / العربية`, etc.).
 ///
-/// Uses a single continuous sliding pill thumb (`AnimatedAlign` + equal-width
-/// slots) so switching tabs never flickers shadows, double-lights segments, or
-/// jumps horizontally when adjacent header titles change length.
-class GlassSegmentedControl<T> extends StatelessWidget {
+/// Features:
+/// - **Tap OR smooth drag-and-hold-and-move** across segments at 120 FPS.
+/// - **Liquid Glass lens droplet** that subtly lifts & illuminates its specular
+///   rim while pressed/dragged, then spring-snaps cleanly into place on release.
+/// - **Haptic selection clicks** (`HapticFeedback.selectionClick()`) on every
+///   segment transition while tapping or sliding.
+/// - **Zero `UiKitView` PlatformView glitches**: no lag, no mid-screen overlay
+///   cut lines, and instant smooth switching on `AddEntryPage` and modal sheets.
+class GlassSegmentedControl<T> extends StatefulWidget {
   const GlassSegmentedControl({
     required this.segments,
     required this.selected,
@@ -348,126 +364,307 @@ class GlassSegmentedControl<T> extends StatelessWidget {
   final bool directionLocked;
 
   @override
+  State<GlassSegmentedControl<T>> createState() =>
+      _GlassSegmentedControlState<T>();
+}
+
+class _GlassSegmentedControlState<T> extends State<GlassSegmentedControl<T>> {
+  /// Continuous visual thumb position in `0.0 .. (count - 1).toDouble()` while
+  /// the user is actively holding & dragging horizontally (`null` when resting).
+  double? _dragVisualSlot;
+  int? _lastHapticLogicalIdx;
+  bool _isHolding = false;
+
+  int get _selectedLogicalIndex {
+    final idx = widget.segments.indexWhere((s) => s.value == widget.selected);
+    return idx < 0 ? 0 : idx;
+  }
+
+  int _visualToLogical(int visualIdx, int count, bool isRtl) {
+    if (isRtl) return (count - 1 - visualIdx).clamp(0, count - 1);
+    return visualIdx.clamp(0, count - 1);
+  }
+
+  int _logicalToVisual(int logicalIdx, int count, bool isRtl) {
+    if (isRtl) return (count - 1 - logicalIdx).clamp(0, count - 1);
+    return logicalIdx.clamp(0, count - 1);
+  }
+
+  double _localDxToVisualSlot(double dx, double innerWidth, int count) {
+    if (count <= 1 || innerWidth <= 0) return 0.0;
+    final slotWidth = innerWidth / count;
+    return ((dx / slotWidth) - 0.5).clamp(0.0, (count - 1).toDouble());
+  }
+
+  void _updateDrag(
+    double localDx,
+    double innerWidth,
+    int count,
+    bool isRtl,
+  ) {
+    final visualSlot = _localDxToVisualSlot(localDx, innerWidth, count);
+    final nearestVisual = visualSlot.round().clamp(0, count - 1);
+    final nearestLogical = _visualToLogical(nearestVisual, count, isRtl);
+
+    if (_lastHapticLogicalIdx != nearestLogical) {
+      _lastHapticLogicalIdx = nearestLogical;
+      HapticFeedback.selectionClick();
+    }
+
+    setState(() {
+      _isHolding = true;
+      _dragVisualSlot = visualSlot;
+    });
+  }
+
+  void _commitDrag(int count, bool isRtl) {
+    final slot = _dragVisualSlot;
+    setState(() {
+      _isHolding = false;
+      _dragVisualSlot = null;
+      _lastHapticLogicalIdx = null;
+    });
+    if (slot == null) return;
+    final targetVisual = slot.round().clamp(0, count - 1);
+    final targetLogical = _visualToLogical(targetVisual, count, isRtl);
+    if (targetLogical != _selectedLogicalIndex) {
+      widget.onChanged(widget.segments[targetLogical].value);
+    }
+  }
+
+  void _cancelDrag() {
+    if (_dragVisualSlot != null || _isHolding) {
+      setState(() {
+        _isHolding = false;
+        _dragVisualSlot = null;
+        _lastHapticLogicalIdx = null;
+      });
+    }
+  }
+
+  void _handleTap(int logicalIdx) {
+    if (logicalIdx != _selectedLogicalIndex) {
+      HapticFeedback.selectionClick();
+      widget.onChanged(widget.segments[logicalIdx].value);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final tokens = context.glass;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final count = segments.length;
+    final count = widget.segments.length;
     if (count == 0) return const SizedBox.shrink();
 
-    var selectedIdx = segments.indexWhere((s) => s.value == selected);
-    if (selectedIdx < 0) selectedIdx = 0;
+    final effectiveRtl = !widget.directionLocked &&
+        Directionality.of(context) == TextDirection.rtl;
 
-    final activeSeg = segments[selectedIdx];
-    final effectiveAccent = activeSeg.activeColor ?? selectedColor;
-    final thumbBg = effectiveAccent ??
-        (isDark ? const Color(0xFF334155) : Colors.white);
-    final activeFg = effectiveAccent != null
+    final selectedLogicalIdx = _selectedLogicalIndex;
+    final restingVisualSlot =
+        _logicalToVisual(selectedLogicalIdx, count, effectiveRtl).toDouble();
+    final visualSlot = _dragVisualSlot ?? restingVisualSlot;
+    final activeVisualIdx = visualSlot.round().clamp(0, count - 1);
+    final activeLogicalIdx = _visualToLogical(
+      activeVisualIdx,
+      count,
+      effectiveRtl,
+    );
+
+    final activeSeg = widget.segments[activeLogicalIdx];
+    final effectiveAccent = activeSeg.activeColor ?? widget.selectedColor;
+    final isAccentFilled = effectiveAccent != null;
+
+    final activeFg = isAccentFilled
         ? Colors.white
         : (isDark ? const Color(0xFFF8FAFC) : tokens.textPrimary);
 
-    final trackHeight = compact ? 36.0 : 42.0;
-    final fontSize = compact ? 12.0 : 13.0;
-    final alignX = count <= 1 ? 0.0 : -1.0 + (2.0 * selectedIdx / (count - 1));
+    final trackHeight = widget.compact ? 36.0 : 42.0;
+    final fontSize = widget.compact ? 12.5 : 13.5;
 
-    final control = Container(
+    // Authentic native Apple iOS 26 / iOS 27 Liquid Glass segmented switch
+    // (UIGlassEffect track + settled pill + crystal-clear interactive drag lens)
+    // matching UITabBar's smooth hold-and-swipe physics and smooth color crossfade.
+    if (NativeGlassScope.canUseNative(context)) {
+      final nativeTint = widget.segments[selectedLogicalIdx].activeColor ??
+          widget.selectedColor;
+      final segmentTints = [
+        for (final seg in widget.segments)
+          seg.activeColor ?? widget.selectedColor,
+      ];
+      final sfSymbols = [
+        for (final seg in widget.segments)
+          seg.sfSymbol ?? defaultSfSymbolForIcon(seg.icon),
+      ];
+      return SizedBox(
+        height: trackHeight,
+        width: widget.expand
+            ? double.infinity
+            : (widget.width ?? count * 84.0),
+        child: NativeLiquidGlassSegmentedControl(
+          labels: [for (final seg in widget.segments) seg.label],
+          sfSymbols: sfSymbols,
+          segmentTints: segmentTints,
+          selectedIndex: selectedLogicalIdx,
+          height: trackHeight,
+          fontSize: fontSize,
+          directionLocked: widget.directionLocked,
+          tint: nativeTint,
+          onValueChanged: (idx) {
+            if (idx >= 0 && idx < count && idx != selectedLogicalIdx) {
+              widget.onChanged(widget.segments[idx].value);
+            }
+          },
+        ),
+      );
+    }
+
+    final isDragging = _dragVisualSlot != null;
+
+    // Alignment X in physical LTR coordinates (-1.0 left .. +1.0 right)
+    final alignX =
+        count <= 1 ? 0.0 : -1.0 + (2.0 * visualSlot / (count - 1));
+
+    final List<Color> thumbColors;
+    if (isAccentFilled) {
+      thumbColors = [
+        Color.lerp(effectiveAccent, Colors.white, _isHolding ? 0.22 : 0.14)!,
+        effectiveAccent,
+        Color.lerp(effectiveAccent, Colors.black, 0.05)!,
+      ];
+    } else if (isDark) {
+      thumbColors = _isHolding
+          ? const [Color(0xFF475569), Color(0xFF334155)]
+          : const [Color(0xFF3E4C63), Color(0xFF2B384C)];
+    } else {
+      thumbColors = _isHolding
+          ? const [Color(0xFFFFFFFF), Color(0xFFF1F5F9)]
+          : const [Color(0xFFFFFFFF), Color(0xFFF8FAFC)];
+    }
+
+    final Widget track = Container(
       height: trackHeight,
-      width: expand ? double.infinity : (width ?? count * 84.0),
+      width: widget.expand ? double.infinity : (widget.width ?? count * 84.0),
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: tokens.inputFill,
+        color: isDark
+            ? const Color(0xB8141E30)
+            : const Color(0xB8E2E8F0).withValues(alpha: 0.62),
         borderRadius: BorderRadius.circular(GlassThemeTokens.pillRadius),
-        border: Border.all(color: tokens.glassBorderSubtle),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.12)
+              : Colors.white.withValues(alpha: 0.85),
+          width: 0.9,
+        ),
       ),
-      child: Stack(
-        children: [
-          // 1. Single continuous gliding pill thumb (zero shadow snap / flicker)
-          AnimatedAlign(
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
-            alignment: AlignmentDirectional(alignX, 0),
-            child: FractionallySizedBox(
-              widthFactor: 1 / count,
-              heightFactor: 1,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOut,
-                decoration: BoxDecoration(
-                  color: thumbBg,
-                  borderRadius:
-                      BorderRadius.circular(GlassThemeTokens.pillRadius),
-                  border: Border.all(
-                    color: effectiveAccent != null
-                        ? Colors.white.withValues(alpha: 0.22)
-                        : (isDark
-                            ? Colors.white.withValues(alpha: 0.12)
-                            : const Color(0x140F172A)),
-                    width: 0.8,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: (effectiveAccent ?? const Color(0xFF0F172A))
-                          .withValues(
-                        alpha: effectiveAccent != null
-                            ? 0.26
-                            : (isDark ? 0.35 : 0.10),
-                      ),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-              ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final innerWidth = constraints.maxWidth;
+
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragDown: (details) {
+              _lastHapticLogicalIdx = selectedLogicalIdx;
+              setState(() => _isHolding = true);
+            },
+            onHorizontalDragStart: (details) => _updateDrag(
+              details.localPosition.dx,
+              innerWidth,
+              count,
+              effectiveRtl,
             ),
-          ),
-
-          // 2. Equal-width tap targets with smooth color crossfade
-          Row(
-            children: List.generate(count, (idx) {
-              final seg = segments[idx];
-              final isSelected = idx == selectedIdx;
-              final fgColor = isSelected ? activeFg : tokens.textMuted;
-
-              return Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    if (!isSelected) onChanged(seg.value);
-                  },
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            if (seg.icon != null) ...[
-                              Icon(
-                                seg.icon,
-                                size: compact ? 13 : 14.5,
-                                color: fgColor,
+            onHorizontalDragUpdate: (details) => _updateDrag(
+              details.localPosition.dx,
+              innerWidth,
+              count,
+              effectiveRtl,
+            ),
+            onHorizontalDragEnd: (_) => _commitDrag(count, effectiveRtl),
+            onHorizontalDragCancel: _cancelDrag,
+            onLongPressStart: (details) => _updateDrag(
+              details.localPosition.dx,
+              innerWidth,
+              count,
+              effectiveRtl,
+            ),
+            onLongPressMoveUpdate: (details) => _updateDrag(
+              details.localPosition.dx,
+              innerWidth,
+              count,
+              effectiveRtl,
+            ),
+            onLongPressEnd: (_) => _commitDrag(count, effectiveRtl),
+            onTapUp: (details) {
+              if (_dragVisualSlot != null) {
+                _commitDrag(count, effectiveRtl);
+                return;
+              }
+              final slotWidth = innerWidth / count;
+              final tappedVisual =
+                  (details.localPosition.dx / slotWidth).floor().clamp(
+                        0,
+                        count - 1,
+                      );
+              final tappedLogical =
+                  _visualToLogical(tappedVisual, count, effectiveRtl);
+              if (_isHolding) {
+                setState(() => _isHolding = false);
+              }
+              _handleTap(tappedLogical);
+            },
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                // 1. Liquid Glass sliding droplet lens (1:1 finger tracking
+                //    when dragged, silky spring glide when tapped)
+                AnimatedAlign(
+                  duration: isDragging
+                      ? Duration.zero
+                      : const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment(alignX, 0),
+                  child: FractionallySizedBox(
+                    widthFactor: 1 / count,
+                    heightFactor: 1,
+                    child: AnimatedScale(
+                      duration: const Duration(milliseconds: 130),
+                      curve: Curves.easeOutCubic,
+                      scale: _isHolding ? 1.04 : 1.0,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 170),
+                        curve: Curves.easeOut,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: thumbColors,
+                          ),
+                          borderRadius: BorderRadius.circular(
+                            GlassThemeTokens.pillRadius,
+                          ),
+                          border: Border.all(
+                            color: isAccentFilled
+                                ? Colors.white.withValues(
+                                    alpha: _isHolding ? 0.45 : 0.28,
+                                  )
+                                : isDark
+                                    ? Colors.white.withValues(
+                                        alpha: _isHolding ? 0.26 : 0.16,
+                                      )
+                                    : Colors.white.withValues(alpha: 0.95),
+                            width: _isHolding ? 1.15 : 0.85,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color:
+                                  (effectiveAccent ?? const Color(0xFF0F172A))
+                                      .withValues(
+                                alpha: isAccentFilled
+                                    ? (_isHolding ? 0.34 : 0.24)
+                                    : (isDark ? 0.40 : 0.12),
                               ),
-                              const SizedBox(width: 5),
-                            ],
-                            AnimatedDefaultTextStyle(
-                              duration: const Duration(milliseconds: 180),
-                              curve: Curves.easeOut,
-                              style: TextStyle(
-                                fontFamily: DefaultTextStyle.of(context)
-                                    .style
-                                    .fontFamily,
-                                fontSize: fontSize,
-                                fontWeight: isSelected
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
-                                color: fgColor,
-                              ),
-                              child: Text(
-                                seg.label,
-                                maxLines: 1,
-                                softWrap: false,
-                              ),
+                              blurRadius: _isHolding ? 13 : 8,
+                              offset: Offset(0, _isHolding ? 3 : 2),
                             ),
                           ],
                         ),
@@ -475,20 +672,75 @@ class GlassSegmentedControl<T> extends StatelessWidget {
                     ),
                   ),
                 ),
-              );
-            }),
-          ),
-        ],
+
+                // 2. Crisp equal-width labels (rendered in physical visual order)
+                Row(
+                  children: List.generate(count, (visualIdx) {
+                    final logicalIdx = _visualToLogical(
+                      visualIdx,
+                      count,
+                      effectiveRtl,
+                    );
+                    final seg = widget.segments[logicalIdx];
+                    final isSelected = logicalIdx == activeLogicalIdx;
+                    final fgColor = isSelected ? activeFg : tokens.textMuted;
+
+                    return Expanded(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                if (seg.icon != null) ...[
+                                  Icon(
+                                    seg.icon,
+                                    size: widget.compact ? 13 : 14.5,
+                                    color: fgColor,
+                                  ),
+                                  const SizedBox(width: 5),
+                                ],
+                                AnimatedDefaultTextStyle(
+                                  duration: const Duration(milliseconds: 140),
+                                  curve: Curves.easeOut,
+                                  style: TextStyle(
+                                    fontFamily: DefaultTextStyle.of(context)
+                                        .style
+                                        .fontFamily,
+                                    fontSize: fontSize,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                    color: fgColor,
+                                  ),
+                                  child: Text(
+                                    seg.label,
+                                    maxLines: 1,
+                                    softWrap: false,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
 
-    if (directionLocked) {
-      return Directionality(
-        textDirection: TextDirection.ltr,
-        child: control,
-      );
-    }
-    return control;
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: track,
+    );
   }
 }
 
@@ -497,12 +749,14 @@ class GlassSegment<T> {
     required this.value,
     required this.label,
     this.icon,
+    this.sfSymbol,
     this.activeColor,
   });
 
   final T value;
   final String label;
   final IconData? icon;
+  final String? sfSymbol;
   final Color? activeColor;
 }
 
@@ -583,13 +837,18 @@ class CategoryPillChip extends StatelessWidget {
   }
 }
 
-/// Selectable filter/quick-action pill button mirroring `.pill-btn`.
-class GlassPillButton extends StatelessWidget {
+/// Selectable Liquid Glass filter/quick-action pill button.
+///
+/// Renders authentic Apple native iOS 26/27 Liquid Glass `UIButton` capsules
+/// (`.glass()` / `.prominentGlass()`) when native glass is active on iOS, and
+/// crisp 120 FPS pure-Flutter pills on Android, Desktop, and legacy iOS.
+class GlassPillButton extends StatefulWidget {
   const GlassPillButton({
     required this.label,
     required this.onTap,
     this.selected = false,
     this.icon,
+    this.sfSymbol,
     this.tintColor,
     this.compact = false,
     super.key,
@@ -599,52 +858,137 @@ class GlassPillButton extends StatelessWidget {
   final VoidCallback onTap;
   final bool selected;
   final IconData? icon;
+  final String? sfSymbol;
   final Color? tintColor;
   final bool compact;
 
   @override
+  State<GlassPillButton> createState() => _GlassPillButtonState();
+}
+
+class _GlassPillButtonState extends State<GlassPillButton> {
+  bool _pressed = false;
+
+  void _setPressed(bool next) {
+    if (_pressed != next && mounted) {
+      setState(() => _pressed = next);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final tokens = context.glass;
-    final bg = selected
-        ? (tintColor ?? tokens.primary)
-        : tintColor != null
-            ? tintColor!.withValues(alpha: 0.14)
-            : tokens.glassSoft;
-    final fg = selected
-        ? Colors.white
-        : tintColor ?? tokens.textMuted;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isIos = PlatformLiquidGlass.isIos(context);
+    final accent = widget.tintColor ?? tokens.primary;
 
-    return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(GlassThemeTokens.pillRadius),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(GlassThemeTokens.pillRadius),
-        onTap: onTap,
-        child: Container(
+    if (NativeGlassScope.canUseNative(context)) {
+      final variant = widget.selected
+          ? AppGlassButtonVariant.prominent
+          : (widget.tintColor != null
+              ? AppGlassButtonVariant.tinted
+              : AppGlassButtonVariant.glass);
+      return AppGlassButton(
+        label: widget.label,
+        icon: widget.icon,
+        sfSymbol: widget.sfSymbol,
+        variant: variant,
+        tint: widget.selected ? accent : widget.tintColor,
+        height: widget.compact ? 36.0 : 40.0,
+        expand: false,
+        fontSize: widget.compact ? 12.5 : 13.5,
+        horizontalPadding: widget.compact ? 12.0 : 14.0,
+        borderRadius: GlassThemeTokens.pillRadius,
+        onPressed: widget.onTap,
+      );
+    }
+
+    final fg = widget.selected
+        ? Colors.white
+        : (widget.tintColor ?? tokens.textPrimary);
+
+    final List<Color> gradientColors;
+    if (widget.selected) {
+      gradientColors = [
+        Color.lerp(accent, Colors.white, 0.14)!,
+        accent,
+      ];
+    } else if (widget.tintColor != null) {
+      gradientColors = [
+        widget.tintColor!.withValues(alpha: isDark ? 0.20 : 0.14),
+        widget.tintColor!.withValues(alpha: isDark ? 0.13 : 0.08),
+      ];
+    } else {
+      gradientColors = isDark
+          ? const [Color(0xC8243146), Color(0xB0182234)]
+          : const [Color(0xF0FFFFFF), Color(0xD8F1F5F9)];
+    }
+
+    return AnimatedScale(
+      duration: const Duration(milliseconds: 90),
+      curve: Curves.easeOutCubic,
+      scale: _pressed ? 0.95 : 1.0,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => _setPressed(true),
+        onTapUp: (_) => _setPressed(false),
+        onTapCancel: () => _setPressed(false),
+        onTap: () {
+          if (isIos) HapticFeedback.selectionClick();
+          widget.onTap();
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOut,
           padding: EdgeInsets.symmetric(
-            horizontal: compact ? 10 : 13,
-            vertical: compact ? 5 : 7,
+            horizontal: widget.compact ? 11 : 14,
+            vertical: widget.compact ? 6.5 : 8.5,
           ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(GlassThemeTokens.pillRadius),
-            border: Border.all(
-              color: selected
-                  ? Colors.white.withValues(alpha: 0.35)
-                  : tintColor?.withValues(alpha: 0.35) ?? tokens.glassBorder,
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: gradientColors,
             ),
+            border: Border.all(
+              color: widget.selected
+                  ? Colors.white.withValues(alpha: 0.34)
+                  : widget.tintColor?.withValues(alpha: 0.35) ??
+                      (isDark
+                          ? Colors.white.withValues(alpha: 0.14)
+                          : tokens.glassBorder),
+              width: 0.95,
+            ),
+            boxShadow: widget.selected
+                ? [
+                    BoxShadow(
+                      color: accent.withValues(alpha: isDark ? 0.34 : 0.24),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ]
+                : null,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (icon != null) ...[
-                Icon(icon, size: compact ? 13 : 14, color: fg),
-                const SizedBox(width: 4),
+              if (widget.icon != null) ...[
+                Icon(
+                  widget.icon,
+                  size: widget.compact ? 13 : 14,
+                  color: fg,
+                ),
+                const SizedBox(width: 5),
               ],
               Text(
-                label,
+                widget.label,
+                maxLines: 1,
+                softWrap: false,
                 style: TextStyle(
-                  fontSize: compact ? 11.5 : 12.5,
-                  fontWeight: FontWeight.w600,
+                  fontSize: widget.compact ? 12 : 13,
+                  fontWeight:
+                      widget.selected ? FontWeight.w700 : FontWeight.w600,
                   color: fg,
                 ),
               ),

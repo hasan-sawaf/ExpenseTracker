@@ -2,6 +2,7 @@ import 'package:expense_tracker/core/constants/app_assets.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/router/app_router.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
+import 'package:expense_tracker/core/widgets/app_glass_button.dart';
 import 'package:expense_tracker/core/widgets/glass_text_field.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:expense_tracker/features/auth/presentation/utils/auth_error_mapper.dart';
@@ -103,48 +104,25 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
               onSubmitted: (_) => _submit(),
             ),
             const SizedBox(height: 20),
-            SizedBox(
+            AppGlassButton(
+              label: l10n.authSendResetLinkBtn,
+              variant: AppGlassButtonVariant.prominent,
+              tint: tokens.primary,
               height: 54,
-              child: FilledButton(
-                onPressed: isBusy ? null : _submit,
-                style: FilledButton.styleFrom(
-                  backgroundColor: tokens.primary,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                child: isBusy
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.4,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text(
-                        l10n.authSendResetLinkBtn,
-                        style: const TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-              ),
+              fontSize: 15.5,
+              isLoading: isBusy,
+              onPressed: _submit,
             ),
           ],
         ),
-        footer: TextButton(
+        footer: AppGlassButton(
+          label: l10n.authBackToSignIn,
+          variant: AppGlassButtonVariant.plain,
+          tint: tokens.primary,
+          height: 36,
+          expand: false,
+          fontSize: 14,
           onPressed: isBusy ? null : _goBack,
-          style: TextButton.styleFrom(foregroundColor: tokens.primary),
-          child: Text(
-            l10n.authBackToSignIn,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
         ),
       );
     });

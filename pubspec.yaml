@@ -34,6 +34,8 @@ dependencies:
   firebase_data_connect: ^0.4.2
 
   # UI, Typography, Charts, Icons & Localization
+  cupertino_native: ^0.1.1
+  device_info_plus: ^13.3.0
   google_fonts: ^9.0.0
   fl_chart: ^1.3.1
   lucide_icons_flutter: ^4.0.3

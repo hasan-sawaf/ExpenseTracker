@@ -1,3 +1,4 @@
+import 'package:expense_tracker/core/platform/native_glass_scope.dart';
 import 'package:expense_tracker/features/add_edit_transaction/presentation/views/add_entry_page.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:expense_tracker/features/auth/presentation/views/forgot_password_page.dart';
@@ -56,12 +57,18 @@ GoRouter createAppRouter(AuthController authController) {
       GoRoute(
         path: AppRoutes.onboarding,
         name: 'onboarding',
-        builder: (context, state) => const OnboardingPage(),
+        pageBuilder: (context, state) => NoTransitionPage<void>(
+          key: state.pageKey,
+          child: const OnboardingPage(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.login,
         name: 'login',
-        builder: (context, state) => const LoginPage(),
+        pageBuilder: (context, state) => NoTransitionPage<void>(
+          key: state.pageKey,
+          child: const LoginPage(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.register,
@@ -74,16 +81,21 @@ GoRouter createAppRouter(AuthController authController) {
         builder: (context, state) => const ForgotPasswordPage(),
       ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) {
-          return AppShellView(navigationShell: navigationShell);
-        },
+        pageBuilder: (context, state, navigationShell) =>
+            NoTransitionPage<void>(
+          key: state.pageKey,
+          child: AppShellView(navigationShell: navigationShell),
+        ),
         branches: [
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: AppRoutes.overview,
                 name: 'overview',
-                builder: (context, state) => const OverviewPage(),
+                builder: (context, state) => const BranchNativeGlassHost(
+                  branchIndex: 0,
+                  child: OverviewPage(),
+                ),
               ),
             ],
           ),
@@ -92,7 +104,10 @@ GoRouter createAppRouter(AuthController authController) {
               GoRoute(
                 path: AppRoutes.add,
                 name: 'add',
-                builder: (context, state) => const AddEntryPage(),
+                builder: (context, state) => const BranchNativeGlassHost(
+                  branchIndex: 1,
+                  child: AddEntryPage(),
+                ),
               ),
             ],
           ),
@@ -101,7 +116,10 @@ GoRouter createAppRouter(AuthController authController) {
               GoRoute(
                 path: AppRoutes.exchanges,
                 name: 'exchanges',
-                builder: (context, state) => const ExchangesPage(),
+                builder: (context, state) => const BranchNativeGlassHost(
+                  branchIndex: 2,
+                  child: ExchangesPage(),
+                ),
               ),
             ],
           ),
@@ -110,7 +128,10 @@ GoRouter createAppRouter(AuthController authController) {
               GoRoute(
                 path: AppRoutes.transactions,
                 name: 'transactions',
-                builder: (context, state) => const TransactionsPage(),
+                builder: (context, state) => const BranchNativeGlassHost(
+                  branchIndex: 3,
+                  child: TransactionsPage(),
+                ),
               ),
             ],
           ),
@@ -119,7 +140,10 @@ GoRouter createAppRouter(AuthController authController) {
               GoRoute(
                 path: AppRoutes.profile,
                 name: 'profile',
-                builder: (context, state) => const ProfilePage(),
+                builder: (context, state) => const BranchNativeGlassHost(
+                  branchIndex: 4,
+                  child: ProfilePage(),
+                ),
               ),
             ],
           ),

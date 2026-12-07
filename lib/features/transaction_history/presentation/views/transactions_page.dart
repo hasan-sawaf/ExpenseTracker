@@ -1,9 +1,11 @@
 import 'package:expense_tracker/core/constants/app_assets.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
+import 'package:expense_tracker/core/platform/platform_liquid_glass.dart';
 import 'package:expense_tracker/core/sync/offline_sync_engine.dart';
 import 'package:expense_tracker/core/theme/category_styles.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
+import 'package:expense_tracker/core/widgets/app_glass_button.dart';
 import 'package:expense_tracker/core/widgets/app_illustration.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
@@ -130,59 +132,85 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  InkWell(
-                    onTap: () => TransactionFiltersSheet.show(context),
-                    borderRadius: BorderRadius.circular(14),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      height: 50,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: BoxDecoration(
-                        color: activeCount > 0
-                            ? tokens.primary
-                            : tokens.inputFill,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
+                  if (PlatformLiquidGlass.isIos(context))
+                    activeCount > 0
+                        ? AppGlassButton(
+                            label: '$activeCount',
+                            icon: LucideIcons.slidersHorizontal,
+                            sfSymbol: 'slider.horizontal.3',
+                            variant: AppGlassButtonVariant.prominent,
+                            tint: tokens.primary,
+                            height: 48,
+                            expand: false,
+                            fontSize: 14,
+                            horizontalPadding: 14,
+                            borderRadius: GlassThemeTokens.pillRadius,
+                            onPressed: () =>
+                                TransactionFiltersSheet.show(context),
+                          )
+                        : AppGlassIconButton(
+                            onPressed: () =>
+                                TransactionFiltersSheet.show(context),
+                            icon: LucideIcons.slidersHorizontal,
+                            sfSymbol: 'slider.horizontal.3',
+                            tooltip: l10n.filtersBtn,
+                            size: 48,
+                            iconSize: 18,
+                          )
+                  else
+                    InkWell(
+                      onTap: () => TransactionFiltersSheet.show(context),
+                      borderRadius: BorderRadius.circular(14),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        height: 50,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
                           color: activeCount > 0
                               ? tokens.primary
-                              : tokens.glassBorderSubtle,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            LucideIcons.slidersHorizontal,
-                            size: 16,
+                              : tokens.inputFill,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
                             color: activeCount > 0
-                                ? Colors.white
-                                : tokens.textPrimary,
+                                ? tokens.primary
+                                : tokens.glassBorderSubtle,
                           ),
-                          if (activeCount > 0) ...[
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 1,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.25),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: LtrNumberText(
-                                '$activeCount',
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.white,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              LucideIcons.slidersHorizontal,
+                              size: 16,
+                              color: activeCount > 0
+                                  ? Colors.white
+                                  : tokens.textPrimary,
+                            ),
+                            if (activeCount > 0) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 1,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.25),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: LtrNumberText(
+                                  '$activeCount',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
-                            ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
               const SizedBox(height: 12),

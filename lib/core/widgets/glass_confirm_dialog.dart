@@ -1,5 +1,7 @@
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
+import 'package:expense_tracker/core/platform/native_backdrop_freeze.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
+import 'package:expense_tracker/core/widgets/app_glass_button.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,48 +38,52 @@ class GlassConfirmDialog extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final result = await showGeneralDialog<bool>(
-      context: context,
-      useRootNavigator: true,
-      barrierDismissible: true,
-      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-      barrierColor: Colors.black.withValues(alpha: isDark ? 0.62 : 0.36),
-      transitionDuration: const Duration(milliseconds: 210),
-      pageBuilder: (dialogCtx, _, _) {
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 360),
-              child: Material(
-                color: Colors.transparent,
-                child: GlassConfirmDialog(
-                  title: title,
-                  message: message,
-                  confirmLabel: confirmLabel,
-                  cancelLabel: cancelLabel ?? l10n.cancel,
-                  icon: icon,
-                  isDestructive: isDestructive,
+    final result = await NativeBackdropFreeze.runWithFrozenBackdrop<bool>(
+      context,
+      () => showGeneralDialog<bool>(
+        context: context,
+        useRootNavigator: true,
+        barrierDismissible: true,
+        barrierLabel:
+            MaterialLocalizations.of(context).modalBarrierDismissLabel,
+        barrierColor: Colors.black.withValues(alpha: isDark ? 0.62 : 0.36),
+        transitionDuration: const Duration(milliseconds: 210),
+        pageBuilder: (dialogCtx, _, _) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 360),
+                child: Material(
+                  color: Colors.transparent,
+                  child: GlassConfirmDialog(
+                    title: title,
+                    message: message,
+                    confirmLabel: confirmLabel,
+                    cancelLabel: cancelLabel ?? l10n.cancel,
+                    icon: icon,
+                    isDestructive: isDestructive,
+                  ),
                 ),
               ),
             ),
-          ),
-        );
-      },
-      transitionBuilder: (ctx, animation, _, child) {
-        final curved = CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeOutCubic,
-          reverseCurve: Curves.easeInCubic,
-        );
-        return FadeTransition(
-          opacity: curved,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.93, end: 1.0).animate(curved),
-            child: child,
-          ),
-        );
-      },
+          );
+        },
+        transitionBuilder: (ctx, animation, _, child) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.93, end: 1.0).animate(curved),
+              child: child,
+            ),
+          );
+        },
+      ),
     );
 
     return result ?? false;
@@ -135,58 +141,28 @@ class GlassConfirmDialog extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: SizedBox(
+                child: AppGlassButton(
+                  label: cancelLabel,
+                  onPressed: () => Navigator.of(context).pop(false),
+                  variant: AppGlassButtonVariant.glass,
                   height: 48,
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.of(context).pop(false),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: tokens.inputFill,
-                      foregroundColor: tokens.textPrimary,
-                      side: BorderSide(color: tokens.glassBorderSubtle),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        cancelLabel,
-                        softWrap: false,
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
+                  fontSize: 14.5,
+                  borderRadius: 14,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: SizedBox(
+                child: AppGlassButton(
+                  label: confirmLabel,
+                  onPressed: () => Navigator.of(context).pop(true),
+                  variant: isDestructive
+                      ? AppGlassButtonVariant.destructive
+                      : AppGlassButtonVariant.prominent,
+                  filledDestructive: isDestructive,
+                  tint: accent,
                   height: 48,
-                  child: FilledButton(
-                    onPressed: () => Navigator.of(context).pop(true),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: accent,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        confirmLabel,
-                        softWrap: false,
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
+                  fontSize: 14.5,
+                  borderRadius: 14,
                 ),
               ),
             ],

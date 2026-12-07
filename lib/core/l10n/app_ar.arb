@@ -1224,5 +1224,9 @@
   "remainingAmountLabel": "المتبقي",
   "@remainingAmountLabel": {
     "description": "Label for remaining USD amount"
+  },
+  "filterTypeLabel": "النوع",
+  "@filterTypeLabel": {
+    "description": "Section header label for filtering transactions by type (All, Expenses, Income)"
   }
 }

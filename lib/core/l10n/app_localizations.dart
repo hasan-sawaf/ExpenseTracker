@@ -1789,6 +1789,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remaining'**
   String get remainingAmountLabel;
+
+  /// Section header label for filtering transactions by type (All, Expenses, Income)
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get filterTypeLabel;
 }
 
 class _AppLocalizationsDelegate

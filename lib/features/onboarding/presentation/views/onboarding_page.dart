@@ -2,6 +2,7 @@ import 'package:expense_tracker/core/constants/app_assets.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/widgets/ambient_background.dart';
+import 'package:expense_tracker/core/widgets/app_glass_button.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
 import 'package:get/get.dart';
@@ -90,42 +91,16 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       children: [
                         Obx(() {
                           final isArabic = settingsController.isArabic;
-                          return InkWell(
-                            onTap: settingsController.toggleLanguage,
-                            borderRadius: BorderRadius.circular(
-                              GlassThemeTokens.pillRadius,
-                            ),
-                            child: Container(
-                              height: 36,
-                              padding: const EdgeInsets.symmetric(horizontal: 14),
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: tokens.glassSoft,
-                                borderRadius: BorderRadius.circular(
-                                  GlassThemeTokens.pillRadius,
-                                ),
-                                border: Border.all(color: tokens.glassBorder),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    LucideIcons.globe,
-                                    size: 14,
-                                    color: tokens.primary,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    isArabic ? 'English' : 'العربية',
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: tokens.textPrimary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                          return AppGlassButton(
+                            label: isArabic ? 'English' : 'العربية',
+                            icon: LucideIcons.globe,
+                            onPressed: settingsController.toggleLanguage,
+                            variant: AppGlassButtonVariant.glass,
+                            height: 36,
+                            expand: false,
+                            fontSize: 12.5,
+                            borderRadius: GlassThemeTokens.pillRadius,
+                            horizontalPadding: 14,
                           );
                         }),
                         AnimatedOpacity(
@@ -133,22 +108,15 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           opacity: isLast ? 0 : 1,
                           child: IgnorePointer(
                             ignoring: isLast,
-                            child: TextButton(
+                            child: AppGlassButton(
+                              label: l10n.onboardingSkip,
                               onPressed: _finish,
-                              style: TextButton.styleFrom(
-                                foregroundColor: tokens.textMuted,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 8,
-                                ),
-                              ),
-                              child: Text(
-                                l10n.onboardingSkip,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
+                              variant: AppGlassButtonVariant.plain,
+                              tint: tokens.textMuted,
+                              height: 36,
+                              expand: false,
+                              fontSize: 14,
+                              horizontalPadding: 14,
                             ),
                           ),
                         ),
@@ -281,41 +249,18 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           }),
                         ),
                         const SizedBox(height: 24),
-                        SizedBox(
-                          width: double.infinity,
+                        AppGlassButton(
+                          label: isLast
+                              ? l10n.onboardingGetStarted
+                              : l10n.onboardingNext,
+                          icon: isRtl
+                              ? LucideIcons.arrowLeft
+                              : LucideIcons.arrowRight,
+                          variant: AppGlassButtonVariant.prominent,
+                          tint: tokens.primary,
                           height: 54,
-                          child: FilledButton(
-                            onPressed: _next,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: tokens.primary,
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  isLast
-                                      ? l10n.onboardingGetStarted
-                                      : l10n.onboardingNext,
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Icon(
-                                  isRtl
-                                      ? LucideIcons.arrowLeft
-                                      : LucideIcons.arrowRight,
-                                  size: 18,
-                                ),
-                              ],
-                            ),
-                          ),
+                          fontSize: 16,
+                          onPressed: _next,
                         ),
                       ],
                     ),

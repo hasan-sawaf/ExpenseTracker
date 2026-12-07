@@ -2,7 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:expense_tracker/app.dart';
 import 'package:expense_tracker/core/config/env_config.dart';
 import 'package:expense_tracker/core/di/app_bindings.dart';
+import 'package:expense_tracker/core/platform/platform_liquid_glass.dart';
 import 'package:expense_tracker/core/security/secure_storage_service.dart';
+import 'package:expense_tracker/core/theme/app_theme.dart';
 import 'package:expense_tracker/firebase_options.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -14,6 +16,9 @@ const bool _forceLocalMemory = bool.fromEnvironment('USE_LOCAL_MEMORY');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // 0. Detect iOS major version once for native iOS 26/27+ Liquid Glass gating
+  await PlatformLiquidGlass.initialize();
 
   // 1. Load environment configuration (API keys, project IDs, emulator settings) from `.env`
   await EnvConfig.load();
@@ -77,5 +82,8 @@ Future<void> main() async {
     useCloudBackend: useCloudBackend,
     secureStorage: secureStorage,
   );
+  // Pre-warm application fonts (`Plus Jakarta Sans` & `Cairo`) before the first
+  // screen (Login / Overview) renders so labels & titles never flash system font.
+  await AppTheme.preloadFonts();
   runApp(const MoneyTrackerApp());
 }

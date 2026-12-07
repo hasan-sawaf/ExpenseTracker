@@ -3,6 +3,7 @@ import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/theme/category_styles.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
+import 'package:expense_tracker/core/widgets/app_glass_button.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
@@ -345,27 +346,15 @@ class UsdIncomeExchangeCard extends StatelessWidget {
               ),
             )
           else
-            SizedBox(
+            AppGlassButton(
+              label: l10n.convertActionBtn,
+              icon: LucideIcons.arrowLeftRight,
+              variant: AppGlassButtonVariant.prominent,
+              tint: tokens.primary,
               height: 50,
-              child: FilledButton.icon(
-                onPressed: onExchangeTap,
-                icon: const Icon(LucideIcons.arrowLeftRight, size: 18),
-                label: Text(
-                  l10n.convertActionBtn,
-                  style: const TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: tokens.primary,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                ),
-              ),
+              fontSize: 15.5,
+              borderRadius: 15,
+              onPressed: onExchangeTap,
             ),
         ],
       ),

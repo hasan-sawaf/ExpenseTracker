@@ -38,6 +38,7 @@ class GlassTextField extends StatefulWidget {
     this.onCleared,
     this.style,
     this.contentPadding,
+    this.fillColor,
     super.key,
   });
 
@@ -66,6 +67,7 @@ class GlassTextField extends StatefulWidget {
   final VoidCallback? onCleared;
   final TextStyle? style;
   final EdgeInsetsGeometry? contentPadding;
+  final Color? fillColor;
 
   @override
   State<GlassTextField> createState() => _GlassTextFieldState();
@@ -213,6 +215,10 @@ class _GlassTextFieldState extends State<GlassTextField> {
       trailing = widget.suffix;
     }
 
+    final defaultTextStyle = DefaultTextStyle.of(context).style;
+    final appFontFamily = defaultTextStyle.fontFamily ??
+        Theme.of(context).textTheme.bodyMedium?.fontFamily;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -220,7 +226,8 @@ class _GlassTextFieldState extends State<GlassTextField> {
         if (widget.label != null && widget.label!.isNotEmpty) ...[
           AnimatedDefaultTextStyle(
             duration: const Duration(milliseconds: 180),
-            style: TextStyle(
+            style: defaultTextStyle.copyWith(
+              fontFamily: appFontFamily,
               fontSize: 13,
               fontWeight: FontWeight.w600,
               color: labelColor,
@@ -237,7 +244,9 @@ class _GlassTextFieldState extends State<GlassTextField> {
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeOutCubic,
               decoration: BoxDecoration(
-                color: _isFocused ? tokens.inputFocusFill : tokens.inputFill,
+                color: _isFocused
+                    ? (widget.fillColor ?? tokens.inputFocusFill)
+                    : (widget.fillColor ?? tokens.inputFill),
                 borderRadius:
                     BorderRadius.circular(GlassThemeTokens.inputRadius),
                 border: Border.all(
@@ -295,16 +304,18 @@ class _GlassTextFieldState extends State<GlassTextField> {
                       onChanged: widget.onChanged,
                       onSubmitted: widget.onSubmitted,
                       onTapOutside: (_) => dismissKeyboard(node: _focusNode),
-                      style: widget.style ??
-                          TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
-                            color: tokens.textPrimary,
-                          ),
+                      style: (widget.style ??
+                              TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                                color: tokens.textPrimary,
+                              ))
+                          .copyWith(fontFamily: appFontFamily),
                       cursorColor: tokens.primary,
                       decoration: InputDecoration(
                         hintText: widget.hintText,
                         hintStyle: TextStyle(
+                          fontFamily: appFontFamily,
                           color: tokens.hintColor,
                           fontSize: 14.5,
                           fontWeight: FontWeight.w400,
@@ -360,6 +371,7 @@ class _GlassTextFieldState extends State<GlassTextField> {
                           child: Text(
                             widget.errorText!,
                             style: TextStyle(
+                              fontFamily: appFontFamily,
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
                               color: tokens.danger,

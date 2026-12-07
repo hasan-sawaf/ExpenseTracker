@@ -5,6 +5,7 @@ import 'package:expense_tracker/core/router/app_router.dart';
 import 'package:expense_tracker/core/sync/offline_sync_engine.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
+import 'package:expense_tracker/core/widgets/app_glass_button.dart';
 import 'package:expense_tracker/core/widgets/app_illustration.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_confirm_dialog.dart';
@@ -275,28 +276,16 @@ class _ExchangesPageState extends State<ExchangesPage> {
                         ),
                       ),
                       const SizedBox(height: 18),
-                      SizedBox(
+                      AppGlassButton(
+                        label: l10n.addUsdIncomeBtn,
+                        icon: LucideIcons.circlePlus,
+                        variant: AppGlassButtonVariant.prominent,
+                        tint: tokens.income,
                         height: 48,
-                        child: FilledButton.icon(
-                          onPressed: () => _goAddUsdIncome(context),
-                          icon: const Icon(LucideIcons.circlePlus, size: 18),
-                          label: Text(
-                            l10n.addUsdIncomeBtn,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: tokens.income,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                        ),
+                        expand: false,
+                        borderRadius: 14,
+                        horizontalPadding: 20,
+                        onPressed: () => _goAddUsdIncome(context),
                       ),
                     ],
                   ),

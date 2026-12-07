@@ -1,10 +1,12 @@
 import 'package:expense_tracker/core/constants/app_assets.dart';
 import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
+import 'package:expense_tracker/core/platform/native_backdrop_freeze.dart';
 import 'package:expense_tracker/core/theme/category_styles.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/utils/thousands_separator_input_formatter.dart';
+import 'package:expense_tracker/core/widgets/app_glass_button.dart';
 import 'package:expense_tracker/core/widgets/app_illustration.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_confirm_dialog.dart';
@@ -35,12 +37,17 @@ class ConvertIncomeSheet extends StatefulWidget {
       showAppToast(context, l10n.fullyExchangedNotice);
       return Future<void>.value();
     }
-    return showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => ConvertIncomeSheet(income: income),
+    return NativeBackdropFreeze.runWithFrozenBackdrop<void>(
+      context,
+      () => showModalBottomSheet<void>(
+        context: context,
+        useRootNavigator: true,
+        useSafeArea: true,
+        isScrollControlled: true,
+        enableDrag: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => ConvertIncomeSheet(income: income),
+      ),
     );
   }
 
@@ -111,22 +118,12 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
     final l10n = AppLocalizations.of(context);
     final tokens = context.glass;
     final lang = Get.find<AppSettingsController>().languageCode;
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: bottomInset),
-        child: Center(
-          heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 500),
-            child: GlassCard(
-            enableBlur: true,
-            blurSigma: 14,
-            borderRadius: GlassThemeTokens.modalRadius,
-            padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
-            child: Obx(() {
+    return GlassSheetSurface(
+      maxWidth: 500,
+      maxHeightFactor: 0.90,
+      padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
+      child: Obx(() {
               final income = _ctrl.income.value;
               final isFullyExchanged = _ctrl.isFullyExchanged;
               final receiveSyp = _ctrl.receiveSypPreview;
@@ -141,17 +138,6 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        margin: const EdgeInsets.only(bottom: 14),
-                        decoration: BoxDecoration(
-                          color: tokens.hintColor.withValues(alpha: 0.4),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                      ),
-                    ),
                     Row(
                       children: [
                         Expanded(
@@ -164,9 +150,13 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
                             ),
                           ),
                         ),
-                        IconButton(
+                        AppGlassIconButton(
                           onPressed: () => Navigator.of(context).pop(),
-                          icon: Icon(LucideIcons.x, color: tokens.textMuted),
+                          icon: LucideIcons.x,
+                          sfSymbol: 'xmark',
+                          tint: tokens.textMuted,
+                          size: 36,
+                          iconSize: 15,
                         ),
                       ],
                     ),
@@ -293,6 +283,7 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
                               AppFormatters.formatRate(_ctrl.appDailyRate),
                             ),
                             icon: LucideIcons.arrowLeftRight,
+                            tintColor: tokens.primary,
                             compact: true,
                             onTap: _ctrl.useAppDailyRate,
                           ),
@@ -486,44 +477,21 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
                       ],
                       const SizedBox(height: 18),
 
-                      SizedBox(
+                      AppGlassButton(
+                        label: l10n.convertSubmitBtn,
+                        variant: AppGlassButtonVariant.prominent,
+                        tint: tokens.primary,
                         height: 52,
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: tokens.primary,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(15),
-                            ),
-                          ),
-                          onPressed: submitting
-                              ? null
-                              : () async {
-                                  dismissKeyboard();
-                                  final ok = await _ctrl.recordConversion();
-                                  if (ok && context.mounted) {
-                                    Navigator.of(context).pop();
-                                    showAppToast(context, l10n.toastConverted);
-                                  }
-                                },
-                          child: submitting
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : Text(
-                                  l10n.convertSubmitBtn,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                        ),
+                        borderRadius: 15,
+                        isLoading: submitting,
+                        onPressed: () async {
+                          dismissKeyboard();
+                          final ok = await _ctrl.recordConversion();
+                          if (ok && context.mounted) {
+                            Navigator.of(context).pop();
+                            showAppToast(context, l10n.toastConverted);
+                          }
+                        },
                       ),
                     ],
 
@@ -601,8 +569,13 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
                                   ],
                                 ),
                               ),
-                              IconButton(
+                              AppGlassIconButton(
                                 tooltip: l10n.removeConversionAria,
+                                icon: LucideIcons.trash2,
+                                sfSymbol: 'trash',
+                                tint: tokens.danger,
+                                size: 36,
+                                iconSize: 15,
                                 onPressed: submitting
                                     ? null
                                     : () async {
@@ -625,11 +598,6 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
                                           );
                                         }
                                       },
-                                icon: Icon(
-                                  LucideIcons.trash2,
-                                  size: 16,
-                                  color: tokens.danger,
-                                ),
                               ),
                             ],
                           ),
@@ -639,10 +607,6 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
                 ),
               );
             }),
-          ),
-        ),
-      ),
-      ),
     );
   }
 }

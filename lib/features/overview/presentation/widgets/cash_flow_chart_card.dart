@@ -172,25 +172,26 @@ class _CashFlowChartCardState extends State<CashFlowChartCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header Row + Daily / 6-Month Segmented Switch
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.cashFlowTitle,
-                  style: TextStyle(
-                    fontSize: 16.5,
-                    fontWeight: FontWeight.w800,
-                    color: tokens.textPrimary,
-                  ),
+          // Header + Full-Width Daily / 6-Month Segmented Switch so complete
+          // labels ("Daily (This Month)" / "6-Month Trend" & Arabic equivalents)
+          // are always clearly visible without truncation.
+          LayoutBuilder(
+            builder: (context, headerConstraints) {
+              final sideBySide = headerConstraints.maxWidth >= 520;
+              final titleWidget = Text(
+                l10n.cashFlowTitle,
+                style: TextStyle(
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w800,
+                  color: tokens.textPrimary,
                 ),
-              ),
-              const SizedBox(width: 8),
-              GlassSegmentedControl<CashFlowMode>(
+              );
+              final switchWidget = GlassSegmentedControl<CashFlowMode>(
                 selected: widget.flowMode,
                 onChanged: widget.onFlowModeChanged,
-                compact: true,
-                width: 170,
+                expand: !sideBySide,
+                compact: sideBySide,
+                width: sideBySide ? 300 : null,
                 segments: [
                   GlassSegment(
                     value: CashFlowMode.daily,
@@ -201,8 +202,26 @@ class _CashFlowChartCardState extends State<CashFlowChartCard> {
                     label: l10n.flowMonthly,
                   ),
                 ],
-              ),
-            ],
+              );
+
+              if (sideBySide) {
+                return Row(
+                  children: [
+                    Expanded(child: titleWidget),
+                    const SizedBox(width: 12),
+                    switchWidget,
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  titleWidget,
+                  const SizedBox(height: 12),
+                  switchWidget,
+                ],
+              );
+            },
           ),
           const SizedBox(height: 14),
 

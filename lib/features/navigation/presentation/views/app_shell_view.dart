@@ -1,12 +1,16 @@
 import 'package:expense_tracker/core/constants/app_assets.dart';
 import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
+import 'package:expense_tracker/core/platform/native_backdrop_freeze.dart';
+import 'package:expense_tracker/core/platform/native_glass_scope.dart';
+import 'package:expense_tracker/core/platform/platform_liquid_glass.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/widgets/ambient_background.dart';
+import 'package:expense_tracker/core/widgets/app_glass_button.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/keyboard_dismiss_scope.dart';
-import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
+import 'package:expense_tracker/core/widgets/navigation/app_adaptive_bottom_nav_bar.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
 import 'package:expense_tracker/features/settings/presentation/widgets/exchange_rate_sheet.dart';
@@ -37,65 +41,173 @@ class AppShellView extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final isDesktop =
         MediaQuery.sizeOf(context).width > AppConstants.desktopSidebarBreakpoint;
+    final isNativeIos = PlatformLiquidGlass.isIosNative(context);
+    // Read keyboard inset ABOVE Scaffold because `Scaffold(resizeToAvoidBottomInset: true)`
+    // zeroes out `viewInsets.bottom` for descendants inside `body`.
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    final isKeyboardOpen = keyboardInset > 20;
+    final navItems = <AppBottomNavItem>[
+      AppBottomNavItem(
+        label: l10n.navOverviewShort,
+        icon: LucideIcons.house,
+        sfSymbol: 'house',
+      ),
+      AppBottomNavItem(
+        label: l10n.navAddShort,
+        icon: LucideIcons.circlePlus,
+        sfSymbol: 'plus.circle',
+      ),
+      AppBottomNavItem(
+        label: l10n.navExchangeShort,
+        icon: LucideIcons.arrowLeftRight,
+        sfSymbol: 'arrow.left.arrow.right',
+      ),
+      AppBottomNavItem(
+        label: l10n.navHistoryShort,
+        icon: LucideIcons.receiptText,
+        sfSymbol: 'clock',
+      ),
+      AppBottomNavItem(
+        label: l10n.navProfileShort,
+        icon: LucideIcons.userRound,
+        sfSymbol: 'person',
+      ),
+    ];
 
-    return AmbientBackground(
-      child: isDesktop
-          ? Scaffold(
-              backgroundColor: Colors.transparent,
-              body: Row(
-                children: [
-                  _DesktopSidebar(
-                    currentIndex: navigationShell.currentIndex,
-                    onSelect: _goBranch,
-                    l10n: l10n,
-                  ),
-                  Expanded(
-                    child: Column(
+    // Detect when ANY root-navigator modal bottom sheet or dialog covers the
+    // shell so every nested `StatefulShellBranch` tab immediately unmounts its
+    // background `UiKitView`s (preventing iOS Impeller floating white squares
+    // over Today's Rate, Select Month, and Exchange bottom sheets).
+    final shellRoute = ModalRoute.of(context);
+    final isShellCovered =
+        shellRoute != null && !shellRoute.isCurrent && shellRoute.isActive;
+
+    return AnimatedBuilder(
+      animation: Listenable.merge([
+        NativeBackdropFreeze.snapshot,
+        NativeBackdropFreeze.unmountNativeViews,
+      ]),
+      builder: (context, _) {
+        final frozenImage = NativeBackdropFreeze.snapshot.value;
+        final hasFrozenBackdrop = frozenImage != null;
+        final hideBackgroundNative =
+            isShellCovered || NativeBackdropFreeze.unmountNativeViews.value;
+
+        final Widget liveShell = ActiveBranchScope(
+          activeIndex: navigationShell.currentIndex,
+          isCoveredByModal: hideBackgroundNative,
+          child: AmbientBackground(
+            child: isDesktop
+                ? Scaffold(
+                    backgroundColor: Colors.transparent,
+                    body: Row(
                       children: [
-                        _CleanAppHeader(
+                        _DesktopSidebar(
                           currentIndex: navigationShell.currentIndex,
-                          showBrand: false,
+                          onSelect: _goBranch,
+                          l10n: l10n,
                         ),
-                        Expanded(child: navigationShell),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            )
-          : Scaffold(
-              backgroundColor: Colors.transparent,
-              body: SafeArea(
-                bottom: false,
-                child: Stack(
-                  children: [
-                    Column(
-                      children: [
-                        _CleanAppHeader(
-                          currentIndex: navigationShell.currentIndex,
-                          showBrand: true,
-                        ),
-                        Expanded(child: navigationShell),
-                      ],
-                    ),
-                    if (MediaQuery.viewInsetsOf(context).bottom <= 100)
-                      Positioned(
-                        left: 14,
-                        right: 14,
-                        bottom: 12,
-                        child: SafeArea(
-                          top: false,
-                          child: _FloatingGlassBottomBar(
-                            currentIndex: navigationShell.currentIndex,
-                            onSelect: _goBranch,
-                            l10n: l10n,
+                        Expanded(
+                          child: Column(
+                            children: [
+                              _CleanAppHeader(
+                                currentIndex: navigationShell.currentIndex,
+                                showBrand: false,
+                                hideNativeChrome: hideBackgroundNative,
+                              ),
+                              Expanded(child: navigationShell),
+                            ],
                           ),
                         ),
+                      ],
+                    ),
+                  )
+                : Scaffold(
+                    backgroundColor: Colors.transparent,
+                    // Prevent Scaffold from shrinking the whole screen & squishing
+                    // the native iOS Liquid Glass CNTabBar when a keyboard opens.
+                    resizeToAvoidBottomInset: false,
+                    body: SafeArea(
+                      bottom: false,
+                      child: Stack(
+                        children: [
+                          Column(
+                            children: [
+                              _CleanAppHeader(
+                                currentIndex: navigationShell.currentIndex,
+                                showBrand: true,
+                                hideNativeChrome: hideBackgroundNative,
+                              ),
+                              Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.only(bottom: keyboardInset),
+                                  child: navigationShell,
+                                ),
+                              ),
+                            ],
+                          ),
+                          // On native iOS 26/27, unmount CNTabBar whenever ANY
+                          // modal/sheet covers the shell (zero background
+                          // UiKitViews prevents the Impeller y≈88% overlay
+                          // z-order occlusion bug; while frozen, RawImage paints
+                          // the pixel-exact native bar). On Android/legacy iOS,
+                          // keep the pure-Flutter bar visible unless keyboard opens.
+                          if (!isKeyboardOpen)
+                            if (isNativeIos)
+                              if (!hideBackgroundNative)
+                                Positioned(
+                                  left: 0,
+                                  right: 0,
+                                  bottom: 0,
+                                  child: AppAdaptiveBottomNavBar(
+                                    items: navItems,
+                                    currentIndex: navigationShell.currentIndex,
+                                    onSelect: _goBranch,
+                                  ),
+                                )
+                              else
+                                const SizedBox.shrink()
+                            else
+                              Positioned(
+                                left: 14,
+                                right: 14,
+                                bottom: 12,
+                                child: SafeArea(
+                                  top: false,
+                                  child: AppAdaptiveBottomNavBar(
+                                    items: navItems,
+                                    currentIndex: navigationShell.currentIndex,
+                                    onSelect: _goBranch,
+                                  ),
+                                ),
+                              ),
+                        ],
                       ),
-                  ],
+                    ),
+                  ),
+          ),
+        );
+
+        // Always keep identical Stack topology so opening/closing modals never
+        // re-parents `liveShell` or resets scroll offsets & form controllers.
+        // While frozen, RawImage paints the pixel-exact native UIWindow snapshot
+        // edge-to-edge (outside SafeArea/Scaffold for 1:1 UIWindow alignment).
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            liveShell,
+            if (hasFrozenBackdrop)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: RawImage(
+                    image: frozenImage,
+                    fit: BoxFit.fill,
+                  ),
                 ),
               ),
-            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -106,10 +218,12 @@ class _CleanAppHeader extends StatelessWidget {
   const _CleanAppHeader({
     required this.currentIndex,
     required this.showBrand,
+    required this.hideNativeChrome,
   });
 
   final int currentIndex;
   final bool showBrand;
+  final bool hideNativeChrome;
 
   @override
   Widget build(BuildContext context) {
@@ -172,46 +286,28 @@ class _CleanAppHeader extends StatelessWidget {
             ),
             const SizedBox(width: 10),
 
-            // Clean Tappable Exchange Rate Pill
-            Tooltip(
-              message: l10n.todayRateLabel,
-              child: InkWell(
-                onTap: () => ExchangeRateSheet.show(context),
-                borderRadius: BorderRadius.circular(GlassThemeTokens.pillRadius),
-                child: Container(
-                  height: 38,
-                  padding: const EdgeInsets.symmetric(horizontal: 13),
-                  decoration: BoxDecoration(
-                    color: tokens.glassGradientStart,
-                    borderRadius:
-                        BorderRadius.circular(GlassThemeTokens.pillRadius),
-                    border: Border.all(color: tokens.glassBorder),
-                    boxShadow: [
-                      BoxShadow(
-                        color: tokens.shadowColor,
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        LucideIcons.arrowLeftRight,
-                        size: 13.5,
-                        color: tokens.primary,
-                      ),
-                      const SizedBox(width: 6),
-                      LtrNumberText(
-                        '1\$ = ${AppFormatters.formatRate(dailyRate)}',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: tokens.textPrimary,
-                        ),
-                      ),
-                    ],
+            // Clean Tappable Native iOS 26/27 Liquid Glass Exchange Rate Pill.
+            // Unmounts whenever a modal covers the shell (zero background
+            // UiKitViews behind sheets), while the frozen UIWindow snapshot
+            // paints this exact native pill pixel-for-pixel behind the scrim.
+            NativeGlassScope(
+              allowNativeViews: !hideNativeChrome,
+              child: Semantics(
+                label: l10n.todayRateLabel,
+                button: true,
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: AppGlassButton(
+                    label: '1\$ = ${AppFormatters.formatRate(dailyRate)}',
+                    icon: LucideIcons.arrowLeftRight,
+                    sfSymbol: 'arrow.left.arrow.right',
+                    onPressed: () => ExchangeRateSheet.show(context),
+                    variant: AppGlassButtonVariant.glass,
+                    height: 38,
+                    expand: false,
+                    fontSize: 13,
+                    borderRadius: GlassThemeTokens.pillRadius,
+                    horizontalPadding: 13,
                   ),
                 ),
               ),
@@ -437,82 +533,6 @@ class _SidebarNavItem extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _FloatingGlassBottomBar extends StatelessWidget {
-  const _FloatingGlassBottomBar({
-    required this.currentIndex,
-    required this.onSelect,
-    required this.l10n,
-  });
-
-  final int currentIndex;
-  final ValueChanged<int> onSelect;
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.glass;
-
-    Widget buildItem(int idx, IconData icon, String label) {
-      final selected = currentIndex == idx;
-      return Expanded(
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: () => onSelect(idx),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOut,
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-            decoration: BoxDecoration(
-              color: selected ? tokens.primarySoft : Colors.transparent,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  icon,
-                  size: 20,
-                  color: selected ? tokens.primary : tokens.textMuted,
-                ),
-                const SizedBox(height: 3),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                      color: selected ? tokens.primary : tokens.textMuted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    return GlassCard(
-      borderRadius: 24,
-      enableBlur: true,
-      blurSigma: 10,
-      padding: const EdgeInsets.all(6),
-      child: Row(
-        children: [
-          buildItem(0, LucideIcons.house, l10n.navOverviewShort),
-          buildItem(1, LucideIcons.circlePlus, l10n.navAddShort),
-          buildItem(2, LucideIcons.arrowLeftRight, l10n.navExchangeShort),
-          buildItem(3, LucideIcons.receiptText, l10n.navHistoryShort),
-          buildItem(4, LucideIcons.userRound, l10n.navProfileShort),
-        ],
       ),
     );
   }

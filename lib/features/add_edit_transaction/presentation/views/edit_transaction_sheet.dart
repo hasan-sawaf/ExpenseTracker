@@ -1,9 +1,11 @@
 import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
+import 'package:expense_tracker/core/platform/native_backdrop_freeze.dart';
 import 'package:expense_tracker/core/theme/category_styles.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/utils/thousands_separator_input_formatter.dart';
+import 'package:expense_tracker/core/widgets/app_glass_button.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/glass_text_field.dart';
@@ -29,12 +31,17 @@ class EditTransactionSheet extends StatefulWidget {
     BuildContext context, {
     required TransactionEntity transaction,
   }) {
-    return showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => EditTransactionSheet(transaction: transaction),
+    return NativeBackdropFreeze.runWithFrozenBackdrop<void>(
+      context,
+      () => showModalBottomSheet<void>(
+        context: context,
+        useRootNavigator: true,
+        useSafeArea: true,
+        isScrollControlled: true,
+        enableDrag: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => EditTransactionSheet(transaction: transaction),
+      ),
     );
   }
 
@@ -98,25 +105,12 @@ class _EditTransactionSheetState extends State<EditTransactionSheet> {
     final l10n = AppLocalizations.of(context);
     final tokens = context.glass;
     final settingsCtrl = Get.find<AppSettingsController>();
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: bottomInset),
-        child: Center(
-          heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: 520,
-              maxHeight: MediaQuery.sizeOf(context).height * 0.90,
-            ),
-            child: GlassCard(
-              enableBlur: true,
-              blurSigma: 14,
-              borderRadius: GlassThemeTokens.modalRadius,
-              padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
-              child: Obx(() {
+    return GlassSheetSurface(
+      maxWidth: 520,
+      maxHeightFactor: 0.90,
+      padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
+      child: Obx(() {
                 final settings = settingsCtrl.settings.value;
                 final lang = settings.locale.languageCode;
                 final type = _ctrl.type.value;
@@ -134,17 +128,6 @@ class _EditTransactionSheetState extends State<EditTransactionSheet> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Center(
-                        child: Container(
-                          width: 40,
-                          height: 4,
-                          margin: const EdgeInsets.only(bottom: 14),
-                          decoration: BoxDecoration(
-                            color: tokens.hintColor.withValues(alpha: 0.4),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                        ),
-                      ),
                       Row(
                         children: [
                           Expanded(
@@ -157,9 +140,13 @@ class _EditTransactionSheetState extends State<EditTransactionSheet> {
                               ),
                             ),
                           ),
-                          IconButton(
+                          AppGlassIconButton(
                             onPressed: () => Navigator.of(context).pop(),
-                            icon: Icon(LucideIcons.x, color: tokens.textMuted),
+                            icon: LucideIcons.x,
+                            sfSymbol: 'xmark',
+                            tint: tokens.textMuted,
+                            size: 36,
+                            iconSize: 15,
                           ),
                         ],
                       ),
@@ -462,65 +449,35 @@ class _EditTransactionSheetState extends State<EditTransactionSheet> {
                       Row(
                         children: [
                           Expanded(
-                            child: SizedBox(
+                            child: AppGlassButton(
+                              label: l10n.cancel,
+                              onPressed: () => Navigator.of(context).pop(),
+                              variant: AppGlassButtonVariant.glass,
                               height: 50,
-                              child: OutlinedButton(
-                                onPressed: () => Navigator.of(context).pop(),
-                                style: OutlinedButton.styleFrom(
-                                  side: BorderSide(
-                                    color: tokens.glassBorderSubtle,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                ),
-                                child: Text(l10n.cancel),
-                              ),
+                              borderRadius: 14,
                             ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
                             flex: 2,
-                            child: SizedBox(
+                            child: AppGlassButton(
+                              label: l10n.saveChanges,
+                              variant: AppGlassButtonVariant.prominent,
+                              tint: tokens.primary,
                               height: 50,
-                              child: FilledButton(
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: tokens.primary,
-                                  foregroundColor: Colors.white,
-                                  elevation: 0,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                ),
-                                onPressed: submitting
-                                    ? null
-                                    : () async {
-                                        dismissKeyboard();
-                                        final ok = await _ctrl.submit();
-                                        if (ok && context.mounted) {
-                                          showAppToast(
-                                            context,
-                                            l10n.toastUpdated,
-                                          );
-                                          Navigator.of(context).pop();
-                                        }
-                                      },
-                                child: submitting
-                                    ? const SizedBox(
-                                        width: 20,
-                                        height: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.2,
-                                          color: Colors.white,
-                                        ),
-                                      )
-                                    : Text(
-                                        l10n.saveChanges,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                              ),
+                              borderRadius: 14,
+                              isLoading: submitting,
+                              onPressed: () async {
+                                dismissKeyboard();
+                                final ok = await _ctrl.submit();
+                                if (ok && context.mounted) {
+                                  showAppToast(
+                                    context,
+                                    l10n.toastUpdated,
+                                  );
+                                  Navigator.of(context).pop();
+                                }
+                              },
                             ),
                           ),
                         ],
@@ -529,10 +486,6 @@ class _EditTransactionSheetState extends State<EditTransactionSheet> {
                   ),
                 );
               }),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

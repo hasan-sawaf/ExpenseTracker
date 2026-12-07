@@ -915,4 +915,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remainingAmountLabel => 'Remaining';
+
+  @override
+  String get filterTypeLabel => 'Type';
 }

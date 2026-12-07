@@ -1,9 +1,11 @@
 import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
+import 'package:expense_tracker/core/platform/native_backdrop_freeze.dart';
 import 'package:expense_tracker/core/theme/category_styles.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/utils/thousands_separator_input_formatter.dart';
+import 'package:expense_tracker/core/widgets/app_glass_button.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/glass_text_field.dart';
@@ -90,11 +92,14 @@ class _AddEntryPageState extends State<AddEntryPage> {
 
   Future<void> _pickDate(BuildContext context) async {
     dismissKeyboard();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _formCtrl.date.value.toLocal(),
-      firstDate: DateTime(1970),
-      lastDate: DateTime(2100),
+    final picked = await NativeBackdropFreeze.runWithFrozenBackdrop<DateTime>(
+      context,
+      () => showDatePicker(
+        context: context,
+        initialDate: _formCtrl.date.value.toLocal(),
+        firstDate: DateTime(1970),
+        lastDate: DateTime(2100),
+      ),
     );
     if (picked != null) {
       _formCtrl.date.value = DateTime.utc(
@@ -498,45 +503,23 @@ class _AddEntryPageState extends State<AddEntryPage> {
                     const SizedBox(height: 20),
 
                     // 7. Full-Width 54px Primary Submit Button
-                    SizedBox(
+                    AppGlassButton(
+                      label: isIncome
+                          ? l10n.saveIncomeBtn
+                          : l10n.saveExpenseBtn,
+                      icon: LucideIcons.check,
+                      variant: AppGlassButtonVariant.prominent,
+                      tint: isIncome ? tokens.income : tokens.primary,
                       height: 54,
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor:
-                              isIncome ? tokens.income : tokens.primary,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                        onPressed: submitting
-                            ? null
-                            : () async {
-                                dismissKeyboard();
-                                final ok = await _formCtrl.submit();
-                                if (ok && context.mounted) {
-                                  showAppToast(context, l10n.toastAdded);
-                                }
-                              },
-                        icon: submitting
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Icon(LucideIcons.check, size: 18),
-                        label: Text(
-                          isIncome ? l10n.saveIncomeBtn : l10n.saveExpenseBtn,
-                          style: const TextStyle(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
+                      fontSize: 15.5,
+                      isLoading: submitting,
+                      onPressed: () async {
+                        dismissKeyboard();
+                        final ok = await _formCtrl.submit();
+                        if (ok && context.mounted) {
+                          showAppToast(context, l10n.toastAdded);
+                        }
+                      },
                     ),
                   ],
                 ),

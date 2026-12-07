@@ -139,7 +139,7 @@ class _CategoryFlowCardState extends State<CategoryFlowCard> {
                 selected: widget.breakdownType,
                 onChanged: widget.onBreakdownTypeChanged,
                 compact: true,
-                width: 170,
+                width: 186,
                 segments: [
                   GlassSegment(
                     value: TransactionType.expense,

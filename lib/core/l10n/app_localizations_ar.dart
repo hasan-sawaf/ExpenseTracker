@@ -912,4 +912,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get remainingAmountLabel => 'المتبقي';
+
+  @override
+  String get filterTypeLabel => 'النوع';
 }

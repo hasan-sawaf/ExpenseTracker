@@ -1,9 +1,12 @@
 import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
+import 'package:expense_tracker/core/platform/native_backdrop_freeze.dart';
+import 'package:expense_tracker/core/platform/platform_liquid_glass.dart';
 import 'package:expense_tracker/core/router/app_router.dart';
 import 'package:expense_tracker/core/sync/offline_sync_engine.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
+import 'package:expense_tracker/core/widgets/app_glass_button.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/glass_shimmer.dart';
@@ -18,6 +21,7 @@ import 'package:expense_tracker/features/transaction_history/presentation/contro
 import 'package:expense_tracker/features/transactions/domain/entities/cash_wallet_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/monthly_summary_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -40,158 +44,319 @@ class OverviewPage extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     var pickerYear = year;
 
-    await showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetCtx) {
+    final now = DateTime.now().toUtc();
+
+    await NativeBackdropFreeze.runWithFrozenBackdrop<void>(
+      context,
+      () => showModalBottomSheet<void>(
+        context: context,
+        useRootNavigator: true,
+        useSafeArea: true,
+        isScrollControlled: true,
+        enableDrag: true,
+        backgroundColor: Colors.transparent,
+        builder: (sheetCtx) {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
             final tokens = ctx.glass;
             final isRtl = Directionality.of(ctx) == TextDirection.rtl;
+            final isDark = Theme.of(ctx).brightness == Brightness.dark;
+            final isArabic = languageCode == 'ar';
+            final isViewingCurrentMonth =
+                pickerYear == now.year && month == now.month && year == now.year;
 
-            return SafeArea(
-              top: false,
-              child: Center(
-                heightFactor: 1,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  child: GlassCard(
-                    enableBlur: true,
-                    blurSigma: 14,
-                    borderRadius: GlassThemeTokens.modalRadius,
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 4,
-                          margin: const EdgeInsets.only(bottom: 14),
-                          decoration: BoxDecoration(
-                            color: tokens.hintColor.withValues(alpha: 0.4),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
+            // Clean Apple grouped surface colors matching GlassSheetSurface
+            final groupedTileBg =
+                isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF1F5F9);
+            final yearBarBg =
+                isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF1F5F9);
+            final activeSubtitle =
+                '${AppFormatters.monthName(month, languageCode: languageCode)} $year';
+
+            return GlassSheetSurface(
+              maxWidth: 440,
+              padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                  // Header Row
+                  Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: tokens.primarySoft,
+                          borderRadius: BorderRadius.circular(13),
                         ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        child: Icon(
+                          LucideIcons.calendar,
+                          size: 18,
+                          color: tokens.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               l10n.selectMonthTitle,
                               style: TextStyle(
-                                fontSize: 17,
+                                fontSize: 18,
                                 fontWeight: FontWeight.w800,
+                                letterSpacing: -0.2,
                                 color: tokens.textPrimary,
                               ),
                             ),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  onPressed: () =>
-                                      setModalState(() => pickerYear--),
-                                  icon: Icon(
-                                    isRtl
-                                        ? LucideIcons.chevronRight
-                                        : LucideIcons.chevronLeft,
-                                    size: 18,
-                                    color: tokens.textPrimary,
-                                  ),
-                                ),
-                                LtrNumberText(
-                                  '$pickerYear',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w800,
-                                    color: tokens.primary,
-                                  ),
-                                ),
-                                IconButton(
-                                  onPressed: () =>
-                                      setModalState(() => pickerYear++),
-                                  icon: Icon(
-                                    isRtl
-                                        ? LucideIcons.chevronLeft
-                                        : LucideIcons.chevronRight,
-                                    size: 18,
-                                    color: tokens.textPrimary,
-                                  ),
-                                ),
-                              ],
+                            const SizedBox(height: 1),
+                            Text(
+                              activeSubtitle,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: tokens.textMuted,
+                              ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
-                        GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: 12,
-                          gridDelegate:
-                              const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            mainAxisSpacing: 8,
-                            crossAxisSpacing: 8,
-                            childAspectRatio: 2.35,
-                          ),
-                          itemBuilder: (_, idx) {
-                            final m = idx + 1;
-                            final isSelected = m == month && pickerYear == year;
-                            return InkWell(
-                              borderRadius: BorderRadius.circular(12),
-                              onTap: () {
-                                onSelected(pickerYear, m);
-                                Navigator.of(ctx).pop();
-                              },
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 160),
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? tokens.primary
-                                      : tokens.glassSoft,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: isSelected
-                                        ? tokens.primary
-                                        : tokens.glassBorderSubtle,
-                                  ),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                  ),
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      AppFormatters.monthShortName(
-                                        m,
-                                        languageCode: languageCode,
-                                      ),
-                                      softWrap: false,
-                                      style: TextStyle(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: isSelected
-                                            ? Colors.white
-                                            : tokens.textPrimary,
-                                      ),
-                                    ),
-                                  ),
+                      ),
+                      AppGlassIconButton(
+                        onPressed: () => Navigator.of(ctx).pop(),
+                        icon: LucideIcons.x,
+                        sfSymbol: 'xmark',
+                        tint: tokens.textMuted,
+                        size: 36,
+                        iconSize: 15,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+
+                  // Sleek Apple Rounded Year Stepper Bar
+                  Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(
+                      color: yearBarBg,
+                      borderRadius: BorderRadius.circular(
+                        GlassThemeTokens.pillRadius,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        AppGlassIconButton(
+                          onPressed: () {
+                            HapticFeedback.selectionClick();
+                            setModalState(() => pickerYear--);
+                          },
+                          icon: isRtl
+                              ? LucideIcons.chevronRight
+                              : LucideIcons.chevronLeft,
+                          sfSymbol: isRtl ? 'chevron.right' : 'chevron.left',
+                          size: 38,
+                          iconSize: 16,
+                        ),
+                        Expanded(
+                          child: Center(
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 180),
+                              transitionBuilder: (child, anim) =>
+                                  FadeTransition(
+                                opacity: anim,
+                                child: ScaleTransition(
+                                  scale: Tween<double>(begin: 0.94, end: 1.0)
+                                      .animate(anim),
+                                  child: child,
                                 ),
                               ),
-                            );
+                              child: LtrNumberText(
+                                '$pickerYear',
+                                key: ValueKey<int>(pickerYear),
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.3,
+                                  color: tokens.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        AppGlassIconButton(
+                          onPressed: () {
+                            HapticFeedback.selectionClick();
+                            setModalState(() => pickerYear++);
                           },
+                          icon: isRtl
+                              ? LucideIcons.chevronLeft
+                              : LucideIcons.chevronRight,
+                          sfSymbol: isRtl ? 'chevron.left' : 'chevron.right',
+                          size: 38,
+                          iconSize: 16,
                         ),
                       ],
                     ),
                   ),
+                  const SizedBox(height: 16),
+
+                  // Spacious 3x4 Apple-Style Month Grid
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: 12,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      mainAxisSpacing: 10,
+                      crossAxisSpacing: 10,
+                      childAspectRatio: 1.56,
+                    ),
+                    itemBuilder: (_, idx) {
+                      final m = idx + 1;
+                      final isSelected = m == month && pickerYear == year;
+                      final isTodayMonth =
+                          m == now.month && pickerYear == now.year;
+                      final monthNum = m.toString().padLeft(2, '0');
+                      final monthLabel = isArabic
+                          ? AppFormatters.monthName(m, languageCode: 'ar')
+                          : AppFormatters.monthShortName(
+                              m,
+                              languageCode: languageCode,
+                            );
+
+                      return Material(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(18),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            onSelected(pickerYear, m);
+                            Navigator.of(ctx).pop();
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 160),
+                            curve: Curves.easeOutCubic,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: isSelected
+                                  ? LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Color.lerp(
+                                          tokens.primary,
+                                          Colors.white,
+                                          0.14,
+                                        )!,
+                                        tokens.primary,
+                                      ],
+                                    )
+                                  : null,
+                              color: isSelected
+                                  ? null
+                                  : isTodayMonth
+                                      ? tokens.primary.withValues(
+                                          alpha: isDark ? 0.18 : 0.10,
+                                        )
+                                      : groupedTileBg,
+                              borderRadius: BorderRadius.circular(18),
+                              boxShadow: isSelected
+                                  ? [
+                                      BoxShadow(
+                                        color: tokens.primary
+                                            .withValues(alpha: 0.30),
+                                        blurRadius: 12,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                LtrNumberText(
+                                  monthNum,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: isSelected
+                                        ? Colors.white.withValues(alpha: 0.78)
+                                        : isTodayMonth
+                                            ? tokens.primary
+                                                .withValues(alpha: 0.85)
+                                            : tokens.hintColor,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Flexible(
+                                  child: Text(
+                                    monthLabel,
+                                    textAlign: TextAlign.center,
+                                    maxLines: isArabic ? 2 : 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: isArabic ? 12.0 : 14.5,
+                                      height: 1.15,
+                                      fontWeight: isSelected || isTodayMonth
+                                          ? FontWeight.w800
+                                          : FontWeight.w700,
+                                      color: isSelected
+                                          ? Colors.white
+                                          : isTodayMonth
+                                              ? tokens.primary
+                                              : tokens.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                if (isTodayMonth) ...[
+                                  const SizedBox(height: 4),
+                                  Container(
+                                    width: 5,
+                                    height: 5,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: isSelected
+                                          ? Colors.white
+                                          : tokens.primary,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  if (!isViewingCurrentMonth) ...[
+                    const SizedBox(height: 16),
+                    AppGlassButton(
+                      label: l10n.currentMonthBtn,
+                      icon: LucideIcons.calendarCheck,
+                      variant: AppGlassButtonVariant.tinted,
+                      tint: tokens.primary,
+                      height: 48,
+                      fontSize: 14.5,
+                      onPressed: () {
+                        onSelected(now.year, now.month);
+                        Navigator.of(ctx).pop();
+                      },
+                    ),
+                  ],
+                ],
                 ),
               ),
             );
           },
         );
       },
+      ),
     );
   }
 
@@ -436,7 +601,6 @@ class _MonthSwitcherBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.glass;
     final isRtl = Directionality.of(context) == TextDirection.rtl;
     final label =
         '${AppFormatters.monthName(month, languageCode: languageCode)} $year';
@@ -445,89 +609,44 @@ class _MonthSwitcherBar extends StatelessWidget {
       children: [
         _CircleStepBtn(
           icon: isRtl ? LucideIcons.chevronRight : LucideIcons.chevronLeft,
+          sfSymbol: isRtl ? 'chevron.right' : 'chevron.left',
           tooltip: l10n.prevMonth,
           onTap: onPrev,
         ),
         const SizedBox(width: 8),
         Expanded(
           child: Center(
-            child: InkWell(
-              onTap: onTapLabel,
-              borderRadius: BorderRadius.circular(GlassThemeTokens.pillRadius),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 9,
-                ),
-                decoration: BoxDecoration(
-                  color: tokens.glassGradientStart,
-                  borderRadius:
-                      BorderRadius.circular(GlassThemeTokens.pillRadius),
-                  border: Border.all(color: tokens.glassBorder),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      LucideIcons.calendar,
-                      size: 14,
-                      color: tokens.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          softWrap: false,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: tokens.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      LucideIcons.chevronDown,
-                      size: 14,
-                      color: tokens.textMuted,
-                    ),
-                  ],
-                ),
-              ),
+            child: AppGlassButton(
+              label: label,
+              icon: LucideIcons.calendar,
+              sfSymbol: 'calendar',
+              onPressed: onTapLabel,
+              variant: AppGlassButtonVariant.glass,
+              height: 38,
+              expand: false,
+              fontSize: 13.5,
+              borderRadius: GlassThemeTokens.pillRadius,
+              horizontalPadding: 14,
             ),
           ),
         ),
         if (!isCurrentMonth) ...[
           const SizedBox(width: 6),
-          InkWell(
-            onTap: onJumpCurrent,
-            borderRadius: BorderRadius.circular(GlassThemeTokens.pillRadius),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(
-                color: tokens.primarySoft,
-                borderRadius:
-                    BorderRadius.circular(GlassThemeTokens.pillRadius),
-              ),
-              child: Text(
-                l10n.currentMonthBtn,
-                softWrap: false,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: tokens.primary,
-                ),
-              ),
-            ),
+          AppGlassButton(
+            label: l10n.currentMonthBtn,
+            onPressed: onJumpCurrent,
+            variant: AppGlassButtonVariant.tinted,
+            height: 36,
+            expand: false,
+            fontSize: 11.5,
+            borderRadius: GlassThemeTokens.pillRadius,
+            horizontalPadding: 11,
           ),
         ],
         const SizedBox(width: 8),
         _CircleStepBtn(
           icon: isRtl ? LucideIcons.chevronLeft : LucideIcons.chevronRight,
+          sfSymbol: isRtl ? 'chevron.left' : 'chevron.right',
           tooltip: l10n.nextMonth,
           onTap: onNext,
         ),
@@ -539,33 +658,25 @@ class _MonthSwitcherBar extends StatelessWidget {
 class _CircleStepBtn extends StatelessWidget {
   const _CircleStepBtn({
     required this.icon,
+    required this.sfSymbol,
     required this.tooltip,
     required this.onTap,
   });
 
   final IconData icon;
+  final String sfSymbol;
   final String tooltip;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.glass;
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: tokens.glassGradientStart,
-            border: Border.all(color: tokens.glassBorder),
-          ),
-          child: Icon(icon, size: 17, color: tokens.textPrimary),
-        ),
-      ),
+    return AppGlassIconButton(
+      icon: icon,
+      sfSymbol: sfSymbol,
+      tooltip: tooltip,
+      onPressed: onTap,
+      size: 38,
+      iconSize: 16,
     );
   }
 }
@@ -1034,6 +1145,18 @@ class _QuickActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (PlatformLiquidGlass.isIos(context)) {
+      return AppGlassButton(
+        label: label,
+        icon: LucideIcons.plus,
+        onPressed: onTap,
+        variant: AppGlassButtonVariant.glass,
+        tint: color,
+        height: 48,
+        fontSize: 14,
+      );
+    }
+
     return Material(
       color: bgColor,
       borderRadius: BorderRadius.circular(16),
