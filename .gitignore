@@ -12,11 +12,12 @@
 .swiftpm/
 migrate_working_dir/
 
-# IntelliJ related
+# IntelliJ / VS Code related
 *.iml
 *.ipr
 *.iws
 .idea/
+.vscode/
 
 # Flutter/Dart/Pub related
 **/doc/api/
@@ -42,8 +43,11 @@ app.*.map.json
 .env
 .env.*
 !.env.example
+.firebaserc
+MAC_SETUP.md
 android/app/google-services.json
 ios/Runner/GoogleService-Info.plist
+ios/Flutter/Secrets.xcconfig
 .firebase/
 dataconnect/.dataconnect/
 firebase-debug.log

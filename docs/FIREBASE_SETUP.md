@@ -22,7 +22,7 @@ Sensitive runtime tokens and credentials (auth ID tokens, session UID/email meta
 
 ## 2. Cloud Authentication & Firestore Data Model
 
-- **Project**: `your-firebase-project-id`
+- **Project**: Configure your Firebase project ID in `.firebaserc` (copy `.firebaserc.example` → `.firebaserc`) and `.env` (copy `.env.example` → `.env`). For iOS Google Sign-In, copy `ios/Flutter/Secrets.xcconfig.example` → `ios/Flutter/Secrets.xcconfig`.
 - **Authentication**: Email/Password sign-in (`FirebaseAuth`). Sessions persist securely across app restarts until the user explicitly signs out. Anonymous sign-in is disabled and blocked by `firestore.rules`.
 - **Cloud Firestore** (Free Spark plan compatible, offline disk persistence enabled):
   - `users/{userId}` — Private user profile & preferences (`displayName`, `email`, `defaultDailyRate`, `displayCurrency`, `createdAt`, `updatedAt`).
@@ -33,7 +33,7 @@ Sensitive runtime tokens and credentials (auth ID tokens, session UID/email meta
 
 ## 3. One-Time Console Setup & Rules Deployment
 
-1. **Enable Email/Password Authentication** in the Firebase Console for project `your-firebase-project-id`:
+1. **Enable Email/Password Authentication** in the Firebase Console for your project:
    - Open **Authentication → Sign-in method → Email/Password → Enable → Save**.
 2. **Deploy `firestore.rules`** from your normal PowerShell:
    ```powershell

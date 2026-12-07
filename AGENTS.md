@@ -14,7 +14,7 @@ Read this file first before modifying code in this repository. It defines the ar
 - Real **Physical Cash Wallets** (`USD Cash` vs `SYP Cash`) alongside accounting **Net Balance**
 - Bilingual **English (LTR)** and **Arabic (RTL)** support with Levantine Arabic month names
 - **Mobile-first iOS Liquid Glass** light & dark visual design system (`fl_chart` + `lucide_icons_flutter`)
-- **Cloud Firestore (`users/{uid}/transactions/{txId}`) + Firebase Auth** backend on project `your-firebase-project-id` with offline disk persistence and hardened `firestore.rules` (plus per-user persistent local fallback on desktop/unconfigured platforms)
+- **Cloud Firestore (`users/{uid}/transactions/{txId}`) + Firebase Auth** backend (configured via `.env` and `.firebaserc`) with offline encrypted Hive storage and hardened `firestore.rules` (plus per-user persistent local fallback on desktop/unconfigured platforms)
 
 ### Documentation Index
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Clean Architecture + MVVM + GetX + GoRouter contracts & auth guards
