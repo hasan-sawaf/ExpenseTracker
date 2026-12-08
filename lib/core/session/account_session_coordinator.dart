@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/storage/account_hive_storage.dart';
 import 'package:expense_tracker/core/sync/offline_sync_engine.dart';
 import 'package:expense_tracker/features/auth/domain/entities/app_user.dart';
@@ -89,6 +90,24 @@ class AccountSessionCoordinator {
   /// encrypted on-disk Hive boxes.
   Future<void> teardownSession() {
     return _enqueue(_teardownInternal);
+  }
+
+  /// Tears down the active session AND permanently erases all local encrypted
+  /// Hive boxes, encryption keys, and legacy user-scoped preferences for [uid].
+  Future<void> deleteUserDataAndTeardown(String uid) {
+    final normalized = uid.trim();
+    return _enqueue(() async {
+      await _teardownInternal();
+      if (normalized.isNotEmpty) {
+        await storage.deleteUserCache(normalized);
+        final legacyPrefs = storage.legacyPrefs;
+        if (legacyPrefs != null) {
+          await legacyPrefs.remove(
+            '${AppConstants.prefLocalTransactionsPrefix}$normalized',
+          );
+        }
+      }
+    });
   }
 
   Future<void> _teardownInternal() async {

@@ -7,9 +7,12 @@ import 'package:expense_tracker/core/widgets/app_glass_button.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_confirm_dialog.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
+import 'package:expense_tracker/core/widgets/google_logo_mark.dart';
 import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
 import 'package:expense_tracker/features/auth/domain/entities/app_user.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:expense_tracker/features/auth/presentation/utils/auth_error_mapper.dart';
+import 'package:expense_tracker/features/profile/presentation/widgets/delete_account_dialog.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
 import 'package:expense_tracker/features/settings/presentation/widgets/exchange_rate_sheet.dart';
 import 'package:get/get.dart';
@@ -73,6 +76,100 @@ class _ProfilePageState extends State<ProfilePage> {
           );
         }
       });
+    }
+  }
+
+  Future<void> _confirmDeleteAccount(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    final deletedMsg = l10n.authAccountDeletedToast;
+    final auth = Get.find<AuthController>();
+    final settingsCtrl = Get.find<AppSettingsController>();
+
+    final confirmed = await DeleteAccountDialog.show(context);
+    if (!confirmed) return;
+    if (!context.mounted) {
+      NativeBackdropFreeze.clearImmediately();
+      return;
+    }
+
+    final isOnline = settingsCtrl.isOnline.value;
+    final isCloudUser = auth.user.value?.isCloudAccount ?? false;
+    if (isCloudUser && !isOnline) {
+      NativeBackdropFreeze.clearImmediately();
+      showAppToast(context, l10n.authErrNetwork, isError: true);
+      return;
+    }
+
+    if (auth.needsRecentLoginForDelete()) {
+      if (auth.isGoogleUser) {
+        final ok = await auth.reauthenticateGoogleForDelete();
+        if (!ok) {
+          NativeBackdropFreeze.clearImmediately();
+          final err = auth.errorCode.value;
+          if (err != null && context.mounted) {
+            showAppToast(
+              context,
+              AuthErrorMapper.localize(err, l10n),
+              isError: true,
+            );
+          }
+          return;
+        }
+      } else {
+        final password =
+            await DeleteAccountDialog.showPasswordReauthDialog(context);
+        if (password == null || !context.mounted) {
+          NativeBackdropFreeze.clearImmediately();
+          return;
+        }
+        final ok = await auth.reauthenticatePasswordForDelete(password);
+        if (!ok) {
+          NativeBackdropFreeze.clearImmediately();
+          if (context.mounted) {
+            final err = auth.errorCode.value ?? AuthErrorCode.wrongCredentials;
+            showAppToast(
+              context,
+              AuthErrorMapper.localize(err, l10n),
+              isError: true,
+            );
+          }
+          return;
+        }
+      }
+    }
+
+    if (!context.mounted) {
+      NativeBackdropFreeze.clearImmediately();
+      return;
+    }
+
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    bool deleted = false;
+    try {
+      deleted = await auth.deleteAccount(isOnline: isOnline);
+    } finally {
+      NativeBackdropFreeze.clearImmediately();
+    }
+
+    if (deleted) {
+      if (messenger != null) {
+        Future<void>.delayed(const Duration(milliseconds: 120), () {
+          if (messenger.mounted) {
+            showAppToast(
+              messenger.context,
+              deletedMsg,
+              messenger: messenger,
+            );
+          }
+        });
+      }
+    } else if (context.mounted) {
+      final err = auth.errorCode.value ?? AuthErrorCode.unknown;
+      showAppToast(
+        context,
+        AuthErrorMapper.localize(err, l10n),
+        isError: true,
+      );
     }
   }
 
@@ -190,14 +287,35 @@ class _ProfilePageState extends State<ProfilePage> {
                                 ),
                               ),
                               const SizedBox(height: 2),
-                              Text(
-                                displayEmail,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  color: tokens.textMuted,
-                                ),
+                              Row(
+                                children: [
+                                  if (user?.isGoogleSignIn ?? false)
+                                    const GoogleLogoMark(
+                                      key: ValueKey('profile_provider_google_icon'),
+                                      size: 14.5,
+                                    )
+                                  else
+                                    Icon(
+                                      LucideIcons.mail,
+                                      key: const ValueKey(
+                                        'profile_provider_email_icon',
+                                      ),
+                                      size: 14.5,
+                                      color: tokens.primary,
+                                    ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      displayEmail,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        color: tokens.textMuted,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                               const SizedBox(height: 8),
                               Wrap(
@@ -405,7 +523,7 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               const SizedBox(height: 18),
 
-              // 4. Sign Out Button
+              // 4. Sign Out & Permanent Delete Account Actions
               AppGlassButton(
                 label: l10n.authSignOutBtn,
                 icon: LucideIcons.logOut,
@@ -414,6 +532,19 @@ class _ProfilePageState extends State<ProfilePage> {
                 onPressed: auth.isBusy.value
                     ? null
                     : () => _confirmSignOut(context),
+              ),
+              const SizedBox(height: 10),
+              AppGlassButton(
+                key: const ValueKey('profile_delete_account_btn'),
+                label: l10n.authDeleteAccountBtn,
+                icon: LucideIcons.trash2,
+                sfSymbol: 'trash',
+                variant: AppGlassButtonVariant.destructive,
+                filledDestructive: true,
+                height: 52,
+                onPressed: auth.isBusy.value
+                    ? null
+                    : () => _confirmDeleteAccount(context),
               ),
             ],
           );

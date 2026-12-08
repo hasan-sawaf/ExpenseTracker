@@ -37,4 +37,8 @@ abstract final class AppConstants {
       'expenseTracker_localAccounts';
   static const String prefLocalCurrentUserKey =
       'expenseTracker_localCurrentUser';
+  static const String prefAuthPolicyRegistryKey =
+      'expenseTracker_authPolicyRegistry';
+  static const String prefUidProviderMapKey =
+      'expenseTracker_uidProviderMap';
 }

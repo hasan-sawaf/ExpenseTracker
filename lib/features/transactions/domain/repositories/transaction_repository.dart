@@ -6,6 +6,9 @@ abstract interface class TransactionRepository {
   /// Streams all transactions for the active user ordered by date descending.
   Stream<List<TransactionEntity>> watchTransactions();
 
+  /// Returns a snapshot of all recorded transactions for the active user.
+  Future<List<TransactionEntity>> getTransactions();
+
   /// Streams transactions within a UTC date range `[startInclusive, endExclusive)`.
   Stream<List<TransactionEntity>> watchTransactionsInRange({
     required DateTime startInclusive,

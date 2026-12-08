@@ -35,9 +35,12 @@ class AuthController extends GetxController {
   final ChangeNotifier routerRefreshNotifier = _RouterRefreshNotifier();
 
   StreamSubscription<AppUser?>? _authSub;
+  bool _isDeletingAccount = false;
+  int _authEventEpoch = 0;
 
   bool get isCloudReady => authService.isCloudAuthReady;
   bool get isAuthenticated => user.value != null;
+  bool get isGoogleUser => user.value?.isGoogleSignIn ?? false;
   String? get uid => user.value?.uid;
   String get email => user.value?.email ?? '';
   String get displayName => user.value?.effectiveName ?? '';
@@ -56,6 +59,9 @@ class AuthController extends GetxController {
       hasSeenOnboarding.value = true;
       prefs.setBool(AppConstants.prefHasSeenOnboardingKey, true);
     }
+    if (user.value != null) {
+      unawaited(authService.ensurePolicyRecordedForUser(user.value!));
+    }
 
     _authSub = authService.authStateChanges().listen((nextUser) {
       unawaited(_handleAuthStreamEvent(nextUser));
@@ -63,11 +69,22 @@ class AuthController extends GetxController {
   }
 
   Future<void> _handleAuthStreamEvent(AppUser? nextUser) async {
+    if (_isDeletingAccount) return;
+    final eventEpoch = ++_authEventEpoch;
+
+    // Ignore stale stream emissions that no longer match the authoritative
+    // currentUser (e.g. delayed login emission arriving after signOut()).
+    if (nextUser != null && authService.currentUser?.uid != nextUser.uid) {
+      return;
+    }
+
     final prevUser = user.value;
     if (nextUser == null) {
       if (prevUser != null || sessionCoordinator.activeUid != null) {
         await sessionCoordinator.teardownSession();
+        if (eventEpoch != _authEventEpoch || _isDeletingAccount) return;
       }
+      if (authService.currentUser != null) return;
       user.value = null;
       await authService.syncSecureSession(null);
       if (prevUser != null) {
@@ -78,11 +95,14 @@ class AuthController extends GetxController {
 
     if (sessionCoordinator.activeUid != nextUser.uid) {
       await sessionCoordinator.activateSession(nextUser);
+      if (eventEpoch != _authEventEpoch || _isDeletingAccount) return;
     }
 
+    if (authService.currentUser?.uid != nextUser.uid) return;
     final changed = prevUser != nextUser;
     user.value = nextUser;
     unawaited(authService.syncSecureSession(nextUser));
+    unawaited(authService.ensurePolicyRecordedForUser(nextUser));
     if (changed) {
       _notifyRouter();
     }
@@ -101,6 +121,7 @@ class AuthController extends GetxController {
     required String email,
     required String password,
   }) async {
+    _authEventEpoch++;
     isBusy.value = true;
     errorCode.value = null;
     try {
@@ -108,6 +129,7 @@ class AuthController extends GetxController {
         email: email,
         password: password,
       );
+      _authEventEpoch++;
       await sessionCoordinator.activateSession(signedInUser);
       user.value = signedInUser;
       unawaited(
@@ -132,10 +154,12 @@ class AuthController extends GetxController {
   Future<bool> signInWithGoogle({
     double defaultDailyRate = AppConstants.defaultExchangeRate,
   }) async {
+    _authEventEpoch++;
     isBusy.value = true;
     errorCode.value = null;
     try {
       final signedInUser = await authService.signInWithGoogle();
+      _authEventEpoch++;
       await sessionCoordinator.activateSession(signedInUser);
       user.value = signedInUser;
       // Preserve any existing cloud `defaultDailyRate` for returning Google users
@@ -167,6 +191,7 @@ class AuthController extends GetxController {
     required String password,
     double defaultDailyRate = AppConstants.defaultExchangeRate,
   }) async {
+    _authEventEpoch++;
     isBusy.value = true;
     errorCode.value = null;
     try {
@@ -175,6 +200,7 @@ class AuthController extends GetxController {
         email: email,
         password: password,
       );
+      _authEventEpoch++;
       await sessionCoordinator.activateSession(createdUser);
       user.value = createdUser;
       unawaited(
@@ -216,6 +242,7 @@ class AuthController extends GetxController {
   }
 
   Future<void> signOut() async {
+    _authEventEpoch++;
     isBusy.value = true;
     errorCode.value = null;
     try {
@@ -223,11 +250,83 @@ class AuthController extends GetxController {
       // BEFORE signing out so zero data can ever leak into the next session.
       await sessionCoordinator.teardownSession();
       await authService.signOut();
+      _authEventEpoch++;
       user.value = null;
       _notifyRouter();
     } catch (_) {
       errorCode.value = AuthErrorCode.unknown;
     } finally {
+      isBusy.value = false;
+    }
+  }
+
+  bool needsRecentLoginForDelete() => authService.needsRecentReauthForDelete();
+
+  Future<bool> reauthenticatePasswordForDelete(String password) async {
+    errorCode.value = null;
+    try {
+      await authService.reauthenticateWithPassword(
+        email: email,
+        password: password,
+      );
+      return true;
+    } on AppAuthException catch (e) {
+      errorCode.value = e.code;
+      return false;
+    } catch (_) {
+      errorCode.value = AuthErrorCode.unknown;
+      return false;
+    }
+  }
+
+  Future<bool> reauthenticateGoogleForDelete() async {
+    errorCode.value = null;
+    try {
+      await authService.reauthenticateWithGoogle();
+      return true;
+    } on AppAuthException catch (e) {
+      if (e.code != AuthErrorCode.googleCanceled) {
+        errorCode.value = e.code;
+      }
+      return false;
+    } catch (_) {
+      errorCode.value = AuthErrorCode.unknown;
+      return false;
+    }
+  }
+
+  /// Permanently wipes all cloud & local user data, deletes the auth account,
+  /// locks future sign-in for that email/Google identity, and returns to Login.
+  Future<bool> deleteAccount({required bool isOnline}) async {
+    final targetUser = user.value;
+    if (targetUser == null) return false;
+    if (targetUser.isCloudAccount && !isOnline) {
+      errorCode.value = AuthErrorCode.networkError;
+      return false;
+    }
+
+    _authEventEpoch++;
+    _isDeletingAccount = true;
+    isBusy.value = true;
+    errorCode.value = null;
+    try {
+      await authService.deleteCurrentAccount(
+        targetUser: targetUser,
+        onWipeLocalData: (uid) =>
+            sessionCoordinator.deleteUserDataAndTeardown(uid),
+      );
+      _authEventEpoch++;
+      user.value = null;
+      _notifyRouter();
+      return true;
+    } on AppAuthException catch (e) {
+      errorCode.value = e.code;
+      return false;
+    } catch (_) {
+      errorCode.value = AuthErrorCode.unknown;
+      return false;
+    } finally {
+      _isDeletingAccount = false;
       isBusy.value = false;
     }
   }

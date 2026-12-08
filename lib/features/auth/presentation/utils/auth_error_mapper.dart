@@ -12,6 +12,10 @@ enum AuthErrorCode {
   serviceUnavailable,
   googleCanceled,
   googleNotConfigured,
+  useGoogleSignInInstead,
+  useEmailSignInInstead,
+  accountDeleted,
+  recentLoginRequired,
   unknown,
 }
 
@@ -48,8 +52,12 @@ abstract final class AuthErrorMapper {
       'configuration-not-found' ||
       'admin-restricted-operation' =>
         AuthErrorCode.serviceUnavailable,
+      'requires-recent-login' => AuthErrorCode.recentLoginRequired,
       'google-canceled' => AuthErrorCode.googleCanceled,
       'google-not-configured' => AuthErrorCode.googleNotConfigured,
+      'use-google-instead' => AuthErrorCode.useGoogleSignInInstead,
+      'use-email-instead' => AuthErrorCode.useEmailSignInInstead,
+      'account-deleted' => AuthErrorCode.accountDeleted,
       _ => AuthErrorCode.unknown,
     };
   }
@@ -66,6 +74,10 @@ abstract final class AuthErrorMapper {
       AuthErrorCode.serviceUnavailable => l10n.authErrServiceUnavailable,
       AuthErrorCode.googleCanceled => l10n.authErrGoogleCanceled,
       AuthErrorCode.googleNotConfigured => l10n.authErrGoogleNotConfigured,
+      AuthErrorCode.useGoogleSignInInstead => l10n.authErrUseGoogleInstead,
+      AuthErrorCode.useEmailSignInInstead => l10n.authErrUseEmailInstead,
+      AuthErrorCode.accountDeleted => l10n.authErrAccountDeleted,
+      AuthErrorCode.recentLoginRequired => l10n.authErrRecentLoginRequired,
       AuthErrorCode.unknown => l10n.authErrGeneric,
     };
   }

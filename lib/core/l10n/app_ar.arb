@@ -1353,5 +1353,114 @@
   "appRefreshedOfflineToast": "غير متصل — تم تحديث البيانات المحلية",
   "@appRefreshedOfflineToast": {
     "description": "Toast shown after the global refresh finishes while offline"
+  },
+  "authErrUseGoogleInstead": "هذا البريد مسجّل عبر Google. يرجى الضغط على المتابعة عبر Google لتسجيل الدخول.",
+  "@authErrUseGoogleInstead": {
+    "description": "Error shown when a Google user attempts Email/Password sign in, sign up, or reset"
+  },
+  "authErrUseEmailInstead": "هذا الحساب مسجّل بالبريد الإلكتروني وكلمة المرور. يرجى تسجيل الدخول بالبريد وكلمة المرور.",
+  "@authErrUseEmailInstead": {
+    "description": "Error shown when an Email/Password user attempts Google Sign-In"
+  },
+  "authErrAccountDeleted": "تم حذف هذا الحساب نهائياً ولا يمكن استخدامه لتسجيل الدخول مجدداً.",
+  "@authErrAccountDeleted": {
+    "description": "Error shown when a permanently deleted user attempts to sign in or re-register"
+  },
+  "authErrRecentLoginRequired": "يرجى تأكيد بياناتك قبل حذف الحساب نهائياً.",
+  "@authErrRecentLoginRequired": {
+    "description": "Error shown when deleting an account requires recent authentication confirmation"
+  },
+  "authDeleteAccountBtn": "حذف الحساب",
+  "@authDeleteAccountBtn": {
+    "description": "Button label on Profile page to permanently delete the user account"
+  },
+  "authDeleteAccountConfirmTitle": "حذف الحساب نهائياً؟",
+  "@authDeleteAccountConfirmTitle": {
+    "description": "Confirmation dialog title for permanent account deletion"
+  },
+  "authDeleteAccountConfirmMessage": "سيتم مسح جميع معاملاتك وتصريفاتك وبيانات حسابك نهائياً، ولن تتمكن من تسجيل الدخول مجدداً بهذا البريد الإلكتروني أو عبر حساب Google.",
+  "@authDeleteAccountConfirmMessage": {
+    "description": "Confirmation dialog warning explaining permanent account deletion and lockout"
+  },
+  "authDeleteTypePrompt": "اكتب DELETE بأحرف كبيرة للتأكيد",
+  "@authDeleteTypePrompt": {
+    "description": "Label above the DELETE confirmation input field"
+  },
+  "authDeleteUppercaseHint": "يرجى كتابة كلمة DELETE بأحرف إنجليزية كبيرة",
+  "@authDeleteUppercaseHint": {
+    "description": "Helper hint when user types lowercase delete instead of DELETE"
+  },
+  "authDeleteConfirmBtn": "حذف نهائي",
+  "@authDeleteConfirmBtn": {
+    "description": "Destructive confirm button label in account deletion dialog"
+  },
+  "authAccountDeletedToast": "تم حذف الحساب وجميع البيانات نهائياً",
+  "@authAccountDeletedToast": {
+    "description": "Toast shown after deleting the user account and returning to Sign In"
+  },
+  "authReauthTitle": "تأكيد كلمة المرور",
+  "@authReauthTitle": {
+    "description": "Dialog title asking for current password before permanent account deletion"
+  },
+  "authReauthMessage": "لأمانك، أدخل كلمة المرور الحالية لإتمام حذف الحساب نهائياً.",
+  "@authReauthMessage": {
+    "description": "Dialog message explaining why current password is requested before deleting account"
+  },
+  "expenseNoIncomeHint": "لا يوجد دخل مسجّل بعد — أضف دخلاً قبل إضافة أي مصروف",
+  "@expenseNoIncomeHint": {
+    "description": "Banner shown on Add Expense when total recorded income is zero"
+  },
+  "expenseSwitchToIncomeBtn": "إضافة دخل",
+  "@expenseSwitchToIncomeBtn": {
+    "description": "Action pill label to switch Add Entry form to Income mode"
+  },
+  "expenseAvailableLabel": "الرصيد المتاح: {amount}",
+  "@expenseAvailableLabel": {
+    "description": "Caption showing remaining spendable balance on Add/Edit Expense",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseFullySpentHint": "الرصيد المتاح 0 — أضف دخلاً لتسجيل مصروفات جديدة",
+  "@expenseFullySpentHint": {
+    "description": "Banner shown when all recorded income has been spent"
+  },
+  "validationNoIncomeForExpense": "لا يمكنك إضافة مصروف قبل تسجيل دخل متاح.",
+  "@validationNoIncomeForExpense": {
+    "description": "Validation error when adding an expense with no recorded income"
+  },
+  "validationExpenseExceedsBalance": "المصروف يتجاوز رصيدك المتاح. الحد الأقصى المسموح: {maxUsd} ({maxSyp}).",
+  "@validationExpenseExceedsBalance": {
+    "description": "Validation error when expense exceeds remaining available balance",
+    "placeholders": {
+      "maxUsd": {
+        "type": "String"
+      },
+      "maxSyp": {
+        "type": "String"
+      }
+    }
+  },
+  "validationIncomeReduceBlocked": "لا يمكن تقليل هذا الدخل إلى أقل من المصروفات المسجّلة.",
+  "@validationIncomeReduceBlocked": {
+    "description": "Validation error when editing an income lower would make net balance negative"
+  },
+  "validationIncomeDeleteBlocked": "لا يمكن حذف هذا الدخل لأن المصروفات المسجّلة تعتمد عليه.",
+  "@validationIncomeDeleteBlocked": {
+    "description": "Error shown when deleting an income would make net balance negative"
+  },
+  "validationExpenseTitleRequired": "يرجى إدخال عنوان لهذا المصروف.",
+  "@validationExpenseTitleRequired": {
+    "description": "Validation error when expense title is empty"
+  },
+  "validationAmountPositive": "يرجى إدخال مبلغ أكبر من 0.",
+  "@validationAmountPositive": {
+    "description": "Validation error when amount is less than or equal to 0"
+  },
+  "validationNotesTooLong": "لا يمكن أن تتجاوز الملاحظات 500 حرف.",
+  "@validationNotesTooLong": {
+    "description": "Validation error when notes exceed 500 characters"
   }
 }

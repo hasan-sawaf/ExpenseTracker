@@ -1,5 +1,20 @@
 import 'package:equatable/equatable.dart';
 
+/// Authentication provider used to create / access an account.
+enum AuthSignInMethod {
+  emailPassword('email'),
+  google('google');
+
+  const AuthSignInMethod(this.value);
+  final String value;
+
+  static AuthSignInMethod fromValue(String? raw) {
+    return raw == 'google'
+        ? AuthSignInMethod.google
+        : AuthSignInMethod.emailPassword;
+  }
+}
+
 /// Pure domain user profile representing an authenticated account.
 class AppUser extends Equatable {
   const AppUser({
@@ -7,12 +22,17 @@ class AppUser extends Equatable {
     required this.email,
     this.displayName = '',
     this.isCloudAccount = true,
+    this.signInMethod = AuthSignInMethod.emailPassword,
   });
 
   final String uid;
   final String email;
   final String displayName;
   final bool isCloudAccount;
+  final AuthSignInMethod signInMethod;
+
+  bool get isGoogleSignIn => signInMethod == AuthSignInMethod.google;
+  bool get isEmailSignIn => signInMethod == AuthSignInMethod.emailPassword;
 
   /// Friendly display name falling back to the email prefix.
   String get effectiveName {
@@ -44,5 +64,11 @@ class AppUser extends Equatable {
   }
 
   @override
-  List<Object?> get props => [uid, email, displayName, isCloudAccount];
+  List<Object?> get props => [
+        uid,
+        email,
+        displayName,
+        isCloudAccount,
+        signInMethod,
+      ];
 }

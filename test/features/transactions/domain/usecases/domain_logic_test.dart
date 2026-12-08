@@ -6,8 +6,10 @@ import 'package:expense_tracker/features/transactions/domain/entities/conversion
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_filter.dart';
+import 'package:expense_tracker/features/transactions/domain/repositories/transaction_repository.dart';
 import 'package:expense_tracker/features/transactions/domain/usecases/compute_monthly_summary_usecase.dart';
 import 'package:expense_tracker/features/transactions/domain/usecases/filter_transactions_usecase.dart';
+import 'package:expense_tracker/features/transactions/domain/usecases/transaction_usecases.dart';
 import 'package:expense_tracker/features/transactions/domain/usecases/validate_transaction_usecase.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -430,4 +432,252 @@ void main() {
       expect(allTimeSummary.monthlyTrend.last.month, 12);
     });
   });
+
+  group('Income Balance Cap & Non-Negative Expense Guard', () {
+    test('blocks expense with no income, caps max expense at total income (or SYP equivalent), and blocks negative edits/deletes', () async {
+      final repo = _InMemoryTransactionRepo();
+      const validator = ValidateTransactionUseCase();
+      var currentRate = 15000.0;
+      final createTx = CreateTransactionUseCase(
+        repo,
+        validator,
+        currentRate: () => currentRate,
+      );
+      final updateTx = UpdateTransactionUseCase(
+        repo,
+        validator,
+        currentRate: () => currentRate,
+      );
+      final deleteTx = DeleteTransactionUseCase(
+        repo,
+        validator: validator,
+        currentRate: () => currentRate,
+      );
+
+      // 1. Zero income -> cannot add ANY expense (USD or SYP)
+      await expectLater(
+        () => createTx(
+          TransactionEntity(
+            id: '',
+            title: 'Coffee',
+            type: TransactionType.expense,
+            amount: 1,
+            currency: CurrencyCode.usd,
+            date: DateTime.utc(2026, 12, 8),
+          ),
+        ),
+        throwsA(
+          isA<ValidationException>().having(
+            (e) => e.code,
+            'code',
+            TransactionValidationCode.noIncomeAvailable,
+          ),
+        ),
+      );
+      await expectLater(
+        () => createTx(
+          TransactionEntity(
+            id: '',
+            title: 'Tea',
+            type: TransactionType.expense,
+            amount: 5000,
+            currency: CurrencyCode.syp,
+            date: DateTime.utc(2026, 12, 8),
+          ),
+        ),
+        throwsA(
+          isA<ValidationException>().having(
+            (e) => e.code,
+            'code',
+            TransactionValidationCode.noIncomeAvailable,
+          ),
+        ),
+      );
+
+      // 2. Add $200 USD income -> at rate 15,000 SYP/USD max allowed = $200 or 3,000,000 SYP
+      final income = await createTx(
+        TransactionEntity(
+          id: '',
+          type: TransactionType.income,
+          amount: 200,
+          currency: CurrencyCode.usd,
+          category: TransactionCategory.salary,
+          date: DateTime.utc(2026, 12, 8),
+        ),
+      );
+
+      // $200.01 USD must fail
+      await expectLater(
+        () => createTx(
+          TransactionEntity(
+            id: '',
+            title: 'Over Cap USD',
+            type: TransactionType.expense,
+            amount: 200.01,
+            currency: CurrencyCode.usd,
+            date: DateTime.utc(2026, 12, 8),
+          ),
+        ),
+        throwsA(
+          isA<ValidationException>().having(
+            (e) => e.code,
+            'code',
+            TransactionValidationCode.expenseExceedsBalance,
+          ),
+        ),
+      );
+
+      // 3,000,001 SYP must fail
+      await expectLater(
+        () => createTx(
+          TransactionEntity(
+            id: '',
+            title: 'Over Cap SYP',
+            type: TransactionType.expense,
+            amount: 3000001,
+            currency: CurrencyCode.syp,
+            date: DateTime.utc(2026, 12, 8),
+          ),
+        ),
+        throwsA(
+          isA<ValidationException>().having(
+            (e) => e.code,
+            'code',
+            TransactionValidationCode.expenseExceedsBalance,
+          ),
+        ),
+      );
+
+      // Exact 3,000,000 SYP (cross-currency equivalent of $200 @ 15,000) succeeds!
+      final fullSypExpense = await createTx(
+        TransactionEntity(
+          id: '',
+          title: 'Rent SYP',
+          type: TransactionType.expense,
+          amount: 3000000,
+          currency: CurrencyCode.syp,
+          date: DateTime.utc(2026, 12, 8),
+        ),
+      );
+
+      // Now remaining is $0 -> adding even $1 must fail
+      await expectLater(
+        () => createTx(
+          TransactionEntity(
+            id: '',
+            title: 'Snack',
+            type: TransactionType.expense,
+            amount: 1,
+            currency: CurrencyCode.usd,
+            date: DateTime.utc(2026, 12, 8),
+          ),
+        ),
+        throwsA(isA<ValidationException>()),
+      );
+
+      // Editing existing expense down from 3,000,000 to 1,500,000 SYP ($100) succeeds,
+      // while increasing to 3,000,500 fails!
+      await expectLater(
+        () => updateTx(fullSypExpense.copyWith(amount: 3000500)),
+        throwsA(isA<ValidationException>()),
+      );
+      await updateTx(fullSypExpense.copyWith(amount: 1500000));
+
+      // At 15,400 SYP/USD, $200 income = 3,080,000 SYP minus 1,500,000 SYP fixed
+      // expense leaves 1,580,000 SYP remaining -> 1,580,500 SYP must fail!
+      currentRate = 15400;
+      await expectLater(
+        () => createTx(
+          TransactionEntity(
+            id: '',
+            title: 'Over new rate',
+            type: TransactionType.expense,
+            amount: 1580500,
+            currency: CurrencyCode.syp,
+            date: DateTime.utc(2026, 12, 8),
+          ),
+        ),
+        throwsA(isA<ValidationException>()),
+      );
+
+      // Deleting or reducing income below active expenses must be blocked!
+      await expectLater(
+        () => deleteTx(income.id),
+        throwsA(
+          isA<ValidationException>().having(
+            (e) => e.code,
+            'code',
+            TransactionValidationCode.incomeDeleteWithExpenses,
+          ),
+        ),
+      );
+      await expectLater(
+        () => updateTx(income.copyWith(amount: 50)),
+        throwsA(
+          isA<ValidationException>().having(
+            (e) => e.code,
+            'code',
+            TransactionValidationCode.incomeEditBelowExpenses,
+          ),
+        ),
+      );
+
+      // Deleting the expense frees the balance so the income can then be deleted cleanly.
+      await deleteTx(fullSypExpense.id);
+      await deleteTx(income.id);
+      expect(await repo.getTransactions(), isEmpty);
+    });
+  });
+}
+
+class _InMemoryTransactionRepo implements TransactionRepository {
+  final List<TransactionEntity> _items = [];
+  int _nextId = 1;
+
+  @override
+  Stream<List<TransactionEntity>> watchTransactions() => Stream.value(_items);
+
+  @override
+  Stream<List<TransactionEntity>> watchTransactionsInRange({
+    required DateTime startInclusive,
+    required DateTime endExclusive,
+  }) =>
+      Stream.value(_items);
+
+  @override
+  Future<List<TransactionEntity>> getTransactions() async =>
+      List<TransactionEntity>.of(_items);
+
+  @override
+  Future<TransactionEntity> createTransaction(TransactionEntity transaction) async {
+    final created = transaction.copyWith(id: 'tx_${_nextId++}');
+    _items.add(created);
+    return created;
+  }
+
+  @override
+  Future<TransactionEntity> updateTransaction(TransactionEntity transaction) async {
+    final idx = _items.indexWhere((t) => t.id == transaction.id);
+    if (idx >= 0) _items[idx] = transaction;
+    return transaction;
+  }
+
+  @override
+  Future<void> deleteTransaction(String id) async {
+    _items.removeWhere((t) => t.id == id);
+  }
+
+  @override
+  Future<TransactionEntity> addIncomeConversion({
+    required String transactionId,
+    required ConversionEntity conversion,
+  }) =>
+      throw UnimplementedError();
+
+  @override
+  Future<TransactionEntity> deleteIncomeConversion({
+    required String transactionId,
+    required String conversionId,
+  }) =>
+      throw UnimplementedError();
 }

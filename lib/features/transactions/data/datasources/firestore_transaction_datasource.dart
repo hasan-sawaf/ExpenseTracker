@@ -80,6 +80,135 @@ class FirestoreTransactionDataSource
   CollectionReference<Map<String, dynamic>> _txCollection(String uid) =>
       _userDoc(uid).collection('transactions');
 
+  DocumentReference<Map<String, dynamic>> _authDirectoryDoc(String emailHash) =>
+      _firestore.collection('auth_directory').doc(emailHash);
+
+  /// Fetches the cloud provider/deleted-status record for [emailHash], or
+  /// `null` if none exists or if the remote rules/network make it unavailable.
+  Future<({String provider, String status, String ownerUid})?> fetchAuthPolicy(
+    String emailHash,
+  ) async {
+    final normalizedHash = emailHash.trim();
+    if (normalizedHash.isEmpty) return null;
+    try {
+      final snap = await _authDirectoryDoc(normalizedHash)
+          .get()
+          .timeout(const Duration(seconds: 6));
+      if (!snap.exists) return null;
+      final data = snap.data();
+      if (data == null) return null;
+      final provider = (data['provider'] as String?) ?? '';
+      final status = (data['status'] as String?) ?? 'active';
+      final ownerUid = (data['ownerUid'] as String?) ?? '';
+      if (provider.isEmpty) return null;
+      return (provider: provider, status: status, ownerUid: ownerUid);
+    } on FirebaseException catch (e) {
+      debugPrint('Auth directory read skipped [${e.code}]: ${e.message}');
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Registers an active provider entry for [emailHash] if not already set.
+  /// No-ops gracefully if offline or if directory rules are not deployed yet.
+  Future<void> tryRegisterActiveAuthPolicy({
+    required String emailHash,
+    required String provider,
+    required String uid,
+  }) async {
+    final normalizedHash = emailHash.trim();
+    final normalizedUid = uid.trim();
+    if (normalizedHash.isEmpty || normalizedUid.isEmpty) return;
+    try {
+      final ref = _authDirectoryDoc(normalizedHash);
+      final snap = await ref.get().timeout(const Duration(seconds: 6));
+      if (snap.exists) return;
+      await ref.set({
+        'provider': provider,
+        'status': 'active',
+        'ownerUid': normalizedUid,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } on FirebaseException catch (e) {
+      debugPrint('Auth directory register skipped [${e.code}]: ${e.message}');
+    } catch (_) {
+      // Best-effort cloud directory write.
+    }
+  }
+
+  /// Marks [emailHash] as permanently `deleted` in cloud `auth_directory`.
+  Future<void> tryMarkAuthPolicyDeleted({
+    required String emailHash,
+    required String provider,
+    required String uid,
+  }) async {
+    final normalizedHash = emailHash.trim();
+    final normalizedUid = uid.trim();
+    if (normalizedHash.isEmpty || normalizedUid.isEmpty) return;
+    try {
+      final ref = _authDirectoryDoc(normalizedHash);
+      final snap = await ref.get().timeout(const Duration(seconds: 6));
+      if (snap.exists) {
+        final data = snap.data() ?? const <String, dynamic>{};
+        if (data['status'] == 'deleted') return;
+        await ref.update({
+          'provider': (data['provider'] as String?) ?? provider,
+          'status': 'deleted',
+          'ownerUid': (data['ownerUid'] as String?) ?? normalizedUid,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      } else {
+        // Ensure rules-compliant active creation then irreversible delete lock.
+        await ref.set({
+          'provider': provider,
+          'status': 'active',
+          'ownerUid': normalizedUid,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        await ref.update({
+          'provider': provider,
+          'status': 'deleted',
+          'ownerUid': normalizedUid,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
+    } on FirebaseException catch (e) {
+      debugPrint('Auth directory delete lock skipped [${e.code}]: ${e.message}');
+    } catch (_) {
+      // Best-effort cloud lock.
+    }
+  }
+
+  /// Permanently deletes all Firestore transactions and profile document for [uid].
+  Future<void> deleteAllUserData(String uid) async {
+    final normalizedUid = uid.trim();
+    if (normalizedUid.isEmpty) return;
+    try {
+      final txColl = _txCollection(normalizedUid);
+      while (true) {
+        final snap = await txColl.limit(400).get();
+        if (snap.docs.isEmpty) break;
+        final batch = _firestore.batch();
+        for (final doc in snap.docs) {
+          batch.delete(doc.reference);
+        }
+        await batch.commit();
+        if (snap.docs.length < 400) break;
+      }
+
+      final userRef = _userDoc(normalizedUid);
+      final userSnap = await userRef.get();
+      if (userSnap.exists) {
+        await userRef.delete();
+      }
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      throw _mapDataError(e, 'Could not wipe your cloud data. Please try again.');
+    }
+  }
+
   @override
   void resetSessionState() {
     _sanitizedUsers.clear();

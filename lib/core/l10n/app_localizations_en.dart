@@ -1013,4 +1013,95 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appRefreshedOfflineToast => 'Offline — local data refreshed';
+
+  @override
+  String get authErrUseGoogleInstead =>
+      'This email is registered with Google. Please tap Continue with Google to sign in.';
+
+  @override
+  String get authErrUseEmailInstead =>
+      'This account uses Email & Password. Please sign in with your email and password.';
+
+  @override
+  String get authErrAccountDeleted =>
+      'This account has been permanently deleted and can no longer be used to sign in.';
+
+  @override
+  String get authErrRecentLoginRequired =>
+      'Please confirm your credentials before permanently deleting your account.';
+
+  @override
+  String get authDeleteAccountBtn => 'Delete Account';
+
+  @override
+  String get authDeleteAccountConfirmTitle => 'Delete Account Permanently?';
+
+  @override
+  String get authDeleteAccountConfirmMessage =>
+      'This will permanently erase all your transactions, exchanges, and account data. You will not be able to sign in again with this email or Google account.';
+
+  @override
+  String get authDeleteTypePrompt => 'Type DELETE in uppercase to confirm';
+
+  @override
+  String get authDeleteUppercaseHint =>
+      'Please type DELETE in exact uppercase letters';
+
+  @override
+  String get authDeleteConfirmBtn => 'Delete Permanently';
+
+  @override
+  String get authAccountDeletedToast =>
+      'Account and all data permanently deleted';
+
+  @override
+  String get authReauthTitle => 'Confirm Password';
+
+  @override
+  String get authReauthMessage =>
+      'For your security, enter your current password to permanently delete your account.';
+
+  @override
+  String get expenseNoIncomeHint =>
+      'No income recorded yet — add income before adding an expense';
+
+  @override
+  String get expenseSwitchToIncomeBtn => 'Add Income';
+
+  @override
+  String expenseAvailableLabel(String amount) {
+    return 'Available balance: $amount';
+  }
+
+  @override
+  String get expenseFullySpentHint =>
+      'Available balance is 0 — add income to record more expenses';
+
+  @override
+  String get validationNoIncomeForExpense =>
+      'You cannot add an expense without recorded income.';
+
+  @override
+  String validationExpenseExceedsBalance(String maxUsd, String maxSyp) {
+    return 'Expense exceeds your available balance. Max allowed: $maxUsd ($maxSyp).';
+  }
+
+  @override
+  String get validationIncomeReduceBlocked =>
+      'Cannot reduce this income below your existing expenses.';
+
+  @override
+  String get validationIncomeDeleteBlocked =>
+      'Cannot delete this income because existing expenses depend on it.';
+
+  @override
+  String get validationExpenseTitleRequired =>
+      'Please enter a title for this expense.';
+
+  @override
+  String get validationAmountPositive =>
+      'Please enter an amount greater than 0.';
+
+  @override
+  String get validationNotesTooLong => 'Notes cannot exceed 500 characters.';
 }

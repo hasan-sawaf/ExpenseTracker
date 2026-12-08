@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:expense_tracker/core/constants/app_constants.dart';
+import 'package:expense_tracker/core/error/exceptions.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_entity.dart';
@@ -42,6 +43,8 @@ class TransactionsController extends GetxController {
   final Rx<TransactionFilter> filter = const TransactionFilter().obs;
   final RxString searchText = ''.obs;
   final RxnString errorMessage = RxnString();
+  final Rxn<ValidationException> lastValidationError =
+      Rxn<ValidationException>();
 
   String? _activeUid;
   int _activeEpoch = 0;
@@ -103,6 +106,7 @@ class TransactionsController extends GetxController {
     filtersExpanded.value = false;
     isLoading.value = false;
     errorMessage.value = null;
+    lastValidationError.value = null;
   }
 
   void refreshStream({bool silent = false}) => _subscribe(silent: silent);
@@ -309,9 +313,15 @@ class TransactionsController extends GetxController {
   }
 
   Future<bool> removeTransaction(String id) async {
+    lastValidationError.value = null;
+    errorMessage.value = null;
     try {
       await deleteTransaction(id);
       return true;
+    } on ValidationException catch (e) {
+      lastValidationError.value = e;
+      errorMessage.value = e.message;
+      return false;
     } catch (_) {
       errorMessage.value = 'delete_error';
       return false;

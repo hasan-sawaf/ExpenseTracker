@@ -13,6 +13,7 @@ import 'package:expense_tracker/features/settings/presentation/controllers/app_s
 import 'package:expense_tracker/features/transaction_history/presentation/controllers/transactions_controller.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
+import 'package:expense_tracker/features/transactions/presentation/utils/transaction_validation_localizer.dart';
 import 'package:get/get.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -295,9 +296,27 @@ class TransactionDetailSheet extends StatelessWidget {
                               if (!confirmed || !context.mounted) return;
                               final ok =
                                   await txCtrl.removeTransaction(item.id);
-                              if (ok && context.mounted) {
+                              if (!context.mounted) return;
+                              if (ok) {
                                 Navigator.of(context).pop();
                                 showAppToast(context, l10n.toastDeleted);
+                              } else {
+                                final vErr = txCtrl.lastValidationError.value;
+                                final errText = vErr != null
+                                    ? TransactionValidationLocalizer.localize(
+                                        vErr,
+                                        l10n: l10n,
+                                        sypDenomination:
+                                            settingsCtrl.sypDenomination,
+                                        languageCode: lang,
+                                      )
+                                    : l10n.authErrGeneric;
+                                Navigator.of(context).pop();
+                                showAppToast(
+                                  context,
+                                  errText,
+                                  isError: true,
+                                );
                               }
                             },
                           ),

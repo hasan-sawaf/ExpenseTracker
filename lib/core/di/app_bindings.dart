@@ -1,3 +1,4 @@
+import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/router/app_router.dart';
 import 'package:expense_tracker/core/security/secure_storage_service.dart';
 import 'package:expense_tracker/core/session/account_session_coordinator.dart';
@@ -48,20 +49,8 @@ Future<void> initAppDependencies({
   );
   await connectivityMonitor.initialize();
 
-  final authService = FirebaseAuthService(
-    secureStorage: secure,
-    prefs: prefs,
-  );
-  Get.put<FirebaseAuthService>(authService, permanent: true);
-
+  late FirebaseAuthService authService;
   String resolveUid() => authService.currentUser?.uid ?? '';
-
-  // 2. Per-Account Encrypted Hive Storage + Optional Cloud Sync Gateway
-  final hiveStorage = AccountHiveStorage(
-    secureStorage: secure,
-    legacyPrefs: prefs,
-  );
-  Get.put<AccountHiveStorage>(hiveStorage, permanent: true);
 
   FirestoreTransactionDataSource? firestoreDataSource;
   if (useCloudBackend) {
@@ -73,6 +62,20 @@ Future<void> initAppDependencies({
       permanent: true,
     );
   }
+
+  authService = FirebaseAuthService(
+    secureStorage: secure,
+    prefs: prefs,
+    firestoreDataSource: firestoreDataSource,
+  );
+  Get.put<FirebaseAuthService>(authService, permanent: true);
+
+  // 2. Per-Account Encrypted Hive Storage + Optional Cloud Sync Gateway
+  final hiveStorage = AccountHiveStorage(
+    secureStorage: secure,
+    legacyPrefs: prefs,
+  );
+  Get.put<AccountHiveStorage>(hiveStorage, permanent: true);
 
   // Late-bound reference so OfflineSyncEngine can hydrate remote dailyRate into
   // AppSettingsController without circular construction.
@@ -143,12 +146,36 @@ Future<void> initAppDependencies({
   Get.put<ComputeMonthlySummaryUseCase>(computeSummary, permanent: true);
   Get.put<FilterTransactionsUseCase>(filterUseCase, permanent: true);
 
+  double resolveDailyRate() =>
+      settingsCtrlRef?.dailyRate ?? AppConstants.defaultExchangeRate;
+
   final txRepo = Get.find<TransactionRepository>();
   Get.put(WatchTransactionsUseCase(txRepo), permanent: true);
   Get.put(WatchTransactionsInRangeUseCase(txRepo), permanent: true);
-  Get.put(CreateTransactionUseCase(txRepo, validator), permanent: true);
-  Get.put(UpdateTransactionUseCase(txRepo, validator), permanent: true);
-  Get.put(DeleteTransactionUseCase(txRepo), permanent: true);
+  Get.put(
+    CreateTransactionUseCase(
+      txRepo,
+      validator,
+      currentRate: resolveDailyRate,
+    ),
+    permanent: true,
+  );
+  Get.put(
+    UpdateTransactionUseCase(
+      txRepo,
+      validator,
+      currentRate: resolveDailyRate,
+    ),
+    permanent: true,
+  );
+  Get.put(
+    DeleteTransactionUseCase(
+      txRepo,
+      validator: validator,
+      currentRate: resolveDailyRate,
+    ),
+    permanent: true,
+  );
   Get.put(AddIncomeConversionUseCase(txRepo, validator), permanent: true);
   Get.put(DeleteIncomeConversionUseCase(txRepo), permanent: true);
 
@@ -202,6 +229,8 @@ Future<void> initAppDependencies({
       createTransaction: Get.find<CreateTransactionUseCase>(),
       updateTransaction: Get.find<UpdateTransactionUseCase>(),
       settingsController: settingsController,
+      transactionsController: transactionsController,
+      validator: validator,
     ),
     permanent: true,
   );

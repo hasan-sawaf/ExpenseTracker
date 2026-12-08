@@ -225,6 +225,45 @@ service cloud.firestore {
       }
     }
 
+    // Privacy-preserving email-hash directory enforcing sign-in provider exclusivity
+    // (email vs google) and irreversible deleted-account sign-in lockout.
+    // Document ID is SHA-256 of normalized lowercase email (zero plaintext PII).
+    match /auth_directory/{emailHash} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isAuthenticated() &&
+                       hasOnlyAllowedFields(request.resource.data, [
+                         'provider',
+                         'status',
+                         'ownerUid',
+                         'updatedAt'
+                       ]) &&
+                       hasRequiredFields(request.resource.data, [
+                         'provider',
+                         'status',
+                         'ownerUid',
+                         'updatedAt'
+                       ]) &&
+                       request.resource.data.ownerUid == request.auth.uid &&
+                       request.resource.data.provider in ['email', 'google'] &&
+                       request.resource.data.status == 'active' &&
+                       request.resource.data.updatedAt is timestamp;
+      allow update: if isAuthenticated() &&
+                       hasOnlyAllowedFields(request.resource.data, [
+                         'provider',
+                         'status',
+                         'ownerUid',
+                         'updatedAt'
+                       ]) &&
+                       resource.data.ownerUid == request.auth.uid &&
+                       resource.data.status == 'active' &&
+                       request.resource.data.ownerUid == resource.data.ownerUid &&
+                       request.resource.data.provider == resource.data.provider &&
+                       request.resource.data.status == 'deleted' &&
+                       request.resource.data.updatedAt is timestamp;
+      allow delete: if false;
+    }
+
     // Default deny all reads and writes to any other path.
     match /{document=**} {
       allow read, write: if false;

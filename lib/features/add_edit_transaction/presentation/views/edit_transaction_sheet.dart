@@ -10,8 +10,10 @@ import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/glass_text_field.dart';
 import 'package:expense_tracker/core/widgets/keyboard_dismiss_scope.dart';
+import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
 import 'package:expense_tracker/features/add_edit_transaction/presentation/controllers/transaction_form_controller.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
+import 'package:expense_tracker/features/transaction_history/presentation/controllers/transactions_controller.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
 import 'package:expense_tracker/features/transactions/domain/usecases/transaction_usecases.dart';
@@ -64,6 +66,9 @@ class _EditTransactionSheetState extends State<EditTransactionSheet> {
       createTransaction: Get.find<CreateTransactionUseCase>(),
       updateTransaction: Get.find<UpdateTransactionUseCase>(),
       settingsController: settingsCtrl,
+      transactionsController: Get.isRegistered<TransactionsController>()
+          ? Get.find<TransactionsController>()
+          : null,
     )..onInit();
     _ctrl.loadForEdit(widget.transaction);
 
@@ -133,8 +138,14 @@ class _EditTransactionSheetState extends State<EditTransactionSheet> {
                 final currency = _ctrl.currency.value;
                 final category = _ctrl.category.value;
                 final date = _ctrl.date.value;
-                final err = _ctrl.errorMessage.value;
+                final err = _ctrl.localizedError(
+                  l10n,
+                  settings.sypDenomination,
+                  languageCode: lang,
+                );
                 final submitting = _ctrl.isSubmitting.value;
+                final balanceSnap = _ctrl.availableBalanceSnapshot;
+                final overBalance = _ctrl.exceedsAvailableBalance;
 
                 return SingleChildScrollView(
                   keyboardDismissBehavior:
@@ -203,7 +214,11 @@ class _EditTransactionSheetState extends State<EditTransactionSheet> {
                                   label: l10n.titleLabel,
                                   hintText: l10n.titlePlaceholderExpense,
                                   prefixIcon: LucideIcons.penLine,
-                                  onChanged: (v) => _ctrl.title.value = v,
+                                  onChanged: (v) {
+                                    _ctrl.title.value = v;
+                                    _ctrl.errorMessage.value = null;
+                                    _ctrl.validationError.value = null;
+                                  },
                                 ),
                               )
                             : Padding(
@@ -348,6 +363,8 @@ class _EditTransactionSheetState extends State<EditTransactionSheet> {
                                         ? settings.sypDenomination
                                             .toCanonical(parsed)
                                         : parsed;
+                                _ctrl.errorMessage.value = null;
+                                _ctrl.validationError.value = null;
                               },
                             ),
                           ),
@@ -378,6 +395,32 @@ class _EditTransactionSheetState extends State<EditTransactionSheet> {
                           ),
                         ],
                       ),
+                      if (!isIncome && balanceSnap != null) ...[
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: LtrNumberText(
+                            l10n.expenseAvailableLabel(
+                              currency == CurrencyCode.usd
+                                  ? AppFormatters.formatUsd(
+                                      balanceSnap.maxSpendableUsd,
+                                    )
+                                  : AppFormatters.formatSyp(
+                                      balanceSnap.maxSpendableSyp,
+                                      languageCode: lang,
+                                      sypDenomination: settings.sypDenomination,
+                                    ),
+                            ),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: overBalance
+                                  ? tokens.danger
+                                  : tokens.textMuted,
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 14),
 
                       // Date Picker Row

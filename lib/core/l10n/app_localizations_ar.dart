@@ -1010,4 +1010,92 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get appRefreshedOfflineToast => 'غير متصل — تم تحديث البيانات المحلية';
+
+  @override
+  String get authErrUseGoogleInstead =>
+      'هذا البريد مسجّل عبر Google. يرجى الضغط على المتابعة عبر Google لتسجيل الدخول.';
+
+  @override
+  String get authErrUseEmailInstead =>
+      'هذا الحساب مسجّل بالبريد الإلكتروني وكلمة المرور. يرجى تسجيل الدخول بالبريد وكلمة المرور.';
+
+  @override
+  String get authErrAccountDeleted =>
+      'تم حذف هذا الحساب نهائياً ولا يمكن استخدامه لتسجيل الدخول مجدداً.';
+
+  @override
+  String get authErrRecentLoginRequired =>
+      'يرجى تأكيد بياناتك قبل حذف الحساب نهائياً.';
+
+  @override
+  String get authDeleteAccountBtn => 'حذف الحساب';
+
+  @override
+  String get authDeleteAccountConfirmTitle => 'حذف الحساب نهائياً؟';
+
+  @override
+  String get authDeleteAccountConfirmMessage =>
+      'سيتم مسح جميع معاملاتك وتصريفاتك وبيانات حسابك نهائياً، ولن تتمكن من تسجيل الدخول مجدداً بهذا البريد الإلكتروني أو عبر حساب Google.';
+
+  @override
+  String get authDeleteTypePrompt => 'اكتب DELETE بأحرف كبيرة للتأكيد';
+
+  @override
+  String get authDeleteUppercaseHint =>
+      'يرجى كتابة كلمة DELETE بأحرف إنجليزية كبيرة';
+
+  @override
+  String get authDeleteConfirmBtn => 'حذف نهائي';
+
+  @override
+  String get authAccountDeletedToast => 'تم حذف الحساب وجميع البيانات نهائياً';
+
+  @override
+  String get authReauthTitle => 'تأكيد كلمة المرور';
+
+  @override
+  String get authReauthMessage =>
+      'لأمانك، أدخل كلمة المرور الحالية لإتمام حذف الحساب نهائياً.';
+
+  @override
+  String get expenseNoIncomeHint =>
+      'لا يوجد دخل مسجّل بعد — أضف دخلاً قبل إضافة أي مصروف';
+
+  @override
+  String get expenseSwitchToIncomeBtn => 'إضافة دخل';
+
+  @override
+  String expenseAvailableLabel(String amount) {
+    return 'الرصيد المتاح: $amount';
+  }
+
+  @override
+  String get expenseFullySpentHint =>
+      'الرصيد المتاح 0 — أضف دخلاً لتسجيل مصروفات جديدة';
+
+  @override
+  String get validationNoIncomeForExpense =>
+      'لا يمكنك إضافة مصروف قبل تسجيل دخل متاح.';
+
+  @override
+  String validationExpenseExceedsBalance(String maxUsd, String maxSyp) {
+    return 'المصروف يتجاوز رصيدك المتاح. الحد الأقصى المسموح: $maxUsd ($maxSyp).';
+  }
+
+  @override
+  String get validationIncomeReduceBlocked =>
+      'لا يمكن تقليل هذا الدخل إلى أقل من المصروفات المسجّلة.';
+
+  @override
+  String get validationIncomeDeleteBlocked =>
+      'لا يمكن حذف هذا الدخل لأن المصروفات المسجّلة تعتمد عليه.';
+
+  @override
+  String get validationExpenseTitleRequired => 'يرجى إدخال عنوان لهذا المصروف.';
+
+  @override
+  String get validationAmountPositive => 'يرجى إدخال مبلغ أكبر من 0.';
+
+  @override
+  String get validationNotesTooLong => 'لا يمكن أن تتجاوز الملاحظات 500 حرف.';
 }

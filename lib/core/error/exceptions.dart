@@ -7,9 +7,32 @@ sealed class AppException implements Exception {
   String toString() => '$runtimeType: $message';
 }
 
+/// Machine-readable validation categories for localized presentation feedback.
+enum TransactionValidationCode {
+  generic,
+  titleRequired,
+  amountMustBePositive,
+  notesTooLong,
+  noIncomeAvailable,
+  expenseExceedsBalance,
+  incomeEditBelowExpenses,
+  incomeDeleteWithExpenses,
+  conversionExceedsIncome,
+}
+
 final class ValidationException extends AppException {
-  const ValidationException(super.message, {this.fieldErrors = const {}});
+  const ValidationException(
+    super.message, {
+    this.fieldErrors = const {},
+    this.code = TransactionValidationCode.generic,
+    this.availableUsd,
+    this.availableSyp,
+  });
+
   final Map<String, String> fieldErrors;
+  final TransactionValidationCode code;
+  final double? availableUsd;
+  final int? availableSyp;
 }
 
 final class NotFoundException extends AppException {

@@ -1,13 +1,19 @@
 import 'package:expense_tracker/core/error/exceptions.dart';
+import 'package:expense_tracker/core/l10n/app_localizations.dart';
+import 'package:expense_tracker/features/settings/domain/entities/exchange_rate_entities.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
+import 'package:expense_tracker/features/transaction_history/presentation/controllers/transactions_controller.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
 import 'package:expense_tracker/features/transactions/domain/usecases/transaction_usecases.dart';
+import 'package:expense_tracker/features/transactions/domain/usecases/validate_transaction_usecase.dart';
+import 'package:expense_tracker/features/transactions/presentation/utils/transaction_validation_localizer.dart';
 import 'package:get/get.dart';
 
 /// GetX ViewModel for Create Transaction (Add Entry page) and Edit Transaction sheet.
 ///
-/// - **Expenses**: require [title], store `category: null`.
+/// - **Expenses**: require [title], store `category: null`, and enforce
+///   available income balance cap (`amount <= availableBalance`).
 /// - **Incomes**: omit [title], require [category] (`salary`, `gift`, or `other`).
 /// - **USD -> SYP Exchanges**: handled cleanly on the dedicated Exchange tab.
 class TransactionFormController extends GetxController {
@@ -15,11 +21,15 @@ class TransactionFormController extends GetxController {
     required this.createTransaction,
     required this.updateTransaction,
     required this.settingsController,
+    this.transactionsController,
+    this.validator = const ValidateTransactionUseCase(),
   });
 
   final CreateTransactionUseCase createTransaction;
   final UpdateTransactionUseCase updateTransaction;
   final AppSettingsController settingsController;
+  final TransactionsController? transactionsController;
+  final ValidateTransactionUseCase validator;
 
   final RxnString editingId = RxnString();
   final Rx<TransactionType> type = TransactionType.expense.obs;
@@ -32,16 +42,73 @@ class TransactionFormController extends GetxController {
 
   final RxBool isSubmitting = false.obs;
   final RxnString errorMessage = RxnString();
+  final Rxn<ValidationException> validationError = Rxn<ValidationException>();
 
   /// Incremented when the form is programmatically reset/preloaded so TextEditingControllers sync.
   final RxInt formResetNonce = 0.obs;
 
   bool get isEditing => editingId.value != null;
 
+  TransactionsController? get _resolvedTxController {
+    if (transactionsController != null) return transactionsController;
+    return Get.isRegistered<TransactionsController>()
+        ? Get.find<TransactionsController>()
+        : null;
+  }
+
+  /// Live available spendable balance snapshot computed in pure domain logic
+  /// using the active exchange rate (excluding the edited transaction when editing).
+  AvailableBalanceSnapshot? get availableBalanceSnapshot {
+    final txCtrl = _resolvedTxController;
+    if (txCtrl == null) return null;
+    // Touch rx list length so Obx subscribes cleanly when transactions update.
+    final transactions = txCtrl.allTransactions.toList(growable: false);
+    return validator.computeAvailableBalance(
+      transactions: transactions,
+      currentRate: settingsController.dailyRate,
+      excludingTransactionId: editingId.value,
+    );
+  }
+
+  /// Whether the currently typed expense amount exceeds remaining available income.
+  bool get exceedsAvailableBalance {
+    if (type.value != TransactionType.expense) return false;
+    final snap = availableBalanceSnapshot;
+    if (snap == null) return false;
+    final amt = amount.value;
+    if (amt <= 0) return !snap.hasIncome || !snap.hasAvailableBalance;
+    if (currency.value == CurrencyCode.usd) {
+      return amt > snap.netUsd + 0.001;
+    }
+    return amt > snap.netSyp + 0.5;
+  }
+
+  String? localizedError(
+    AppLocalizations l10n,
+    SypDenomination sypDenomination, {
+    required String languageCode,
+  }) {
+    final exc = validationError.value;
+    if (exc != null) {
+      return TransactionValidationLocalizer.localize(
+        exc,
+        l10n: l10n,
+        sypDenomination: sypDenomination,
+        languageCode: languageCode,
+      );
+    }
+    return errorMessage.value;
+  }
+
+  void _clearErrors() {
+    errorMessage.value = null;
+    validationError.value = null;
+  }
+
   void prepareQuickAdd(TransactionType targetType) {
     editingId.value = null;
     setType(targetType);
-    errorMessage.value = null;
+    _clearErrors();
   }
 
   /// Wipes any in-progress draft or editing state on sign-out / account switch
@@ -56,7 +123,7 @@ class TransactionFormController extends GetxController {
     date.value = DateTime.now().toUtc();
     notes.value = '';
     isSubmitting.value = false;
-    errorMessage.value = null;
+    _clearErrors();
     formResetNonce.value++;
   }
 
@@ -69,7 +136,7 @@ class TransactionFormController extends GetxController {
     category.value = tx.incomeCategory;
     date.value = tx.date.toUtc();
     notes.value = tx.notes;
-    errorMessage.value = null;
+    _clearErrors();
     formResetNonce.value++;
   }
 
@@ -81,7 +148,7 @@ class TransactionFormController extends GetxController {
         category.value = TransactionCategory.salary;
       }
     }
-    errorMessage.value = null;
+    _clearErrors();
   }
 
   void setCurrency(CurrencyCode nextCurrency) {
@@ -89,7 +156,7 @@ class TransactionFormController extends GetxController {
     if (nextCurrency == CurrencyCode.syp) {
       amount.value = amount.value.roundToDouble();
     }
-    errorMessage.value = null;
+    _clearErrors();
   }
 
   void setQuickDate({required bool yesterday}) {
@@ -99,7 +166,7 @@ class TransactionFormController extends GetxController {
 
   Future<bool> submit() async {
     isSubmitting.value = true;
-    errorMessage.value = null;
+    _clearErrors();
 
     try {
       final isExpense = type.value == TransactionType.expense;
@@ -128,6 +195,10 @@ class TransactionFormController extends GetxController {
       }
 
       return true;
+    } on ValidationException catch (e) {
+      validationError.value = e;
+      errorMessage.value = e.message;
+      return false;
     } on AppException catch (e) {
       errorMessage.value = e.message;
       return false;

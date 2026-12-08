@@ -1975,6 +1975,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Offline — local data refreshed'**
   String get appRefreshedOfflineToast;
+
+  /// Error shown when a Google user attempts Email/Password sign in, sign up, or reset
+  ///
+  /// In en, this message translates to:
+  /// **'This email is registered with Google. Please tap Continue with Google to sign in.'**
+  String get authErrUseGoogleInstead;
+
+  /// Error shown when an Email/Password user attempts Google Sign-In
+  ///
+  /// In en, this message translates to:
+  /// **'This account uses Email & Password. Please sign in with your email and password.'**
+  String get authErrUseEmailInstead;
+
+  /// Error shown when a permanently deleted user attempts to sign in or re-register
+  ///
+  /// In en, this message translates to:
+  /// **'This account has been permanently deleted and can no longer be used to sign in.'**
+  String get authErrAccountDeleted;
+
+  /// Error shown when deleting an account requires recent authentication confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm your credentials before permanently deleting your account.'**
+  String get authErrRecentLoginRequired;
+
+  /// Button label on Profile page to permanently delete the user account
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Account'**
+  String get authDeleteAccountBtn;
+
+  /// Confirmation dialog title for permanent account deletion
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Account Permanently?'**
+  String get authDeleteAccountConfirmTitle;
+
+  /// Confirmation dialog warning explaining permanent account deletion and lockout
+  ///
+  /// In en, this message translates to:
+  /// **'This will permanently erase all your transactions, exchanges, and account data. You will not be able to sign in again with this email or Google account.'**
+  String get authDeleteAccountConfirmMessage;
+
+  /// Label above the DELETE confirmation input field
+  ///
+  /// In en, this message translates to:
+  /// **'Type DELETE in uppercase to confirm'**
+  String get authDeleteTypePrompt;
+
+  /// Helper hint when user types lowercase delete instead of DELETE
+  ///
+  /// In en, this message translates to:
+  /// **'Please type DELETE in exact uppercase letters'**
+  String get authDeleteUppercaseHint;
+
+  /// Destructive confirm button label in account deletion dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Permanently'**
+  String get authDeleteConfirmBtn;
+
+  /// Toast shown after deleting the user account and returning to Sign In
+  ///
+  /// In en, this message translates to:
+  /// **'Account and all data permanently deleted'**
+  String get authAccountDeletedToast;
+
+  /// Dialog title asking for current password before permanent account deletion
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Password'**
+  String get authReauthTitle;
+
+  /// Dialog message explaining why current password is requested before deleting account
+  ///
+  /// In en, this message translates to:
+  /// **'For your security, enter your current password to permanently delete your account.'**
+  String get authReauthMessage;
+
+  /// Banner shown on Add Expense when total recorded income is zero
+  ///
+  /// In en, this message translates to:
+  /// **'No income recorded yet — add income before adding an expense'**
+  String get expenseNoIncomeHint;
+
+  /// Action pill label to switch Add Entry form to Income mode
+  ///
+  /// In en, this message translates to:
+  /// **'Add Income'**
+  String get expenseSwitchToIncomeBtn;
+
+  /// Caption showing remaining spendable balance on Add/Edit Expense
+  ///
+  /// In en, this message translates to:
+  /// **'Available balance: {amount}'**
+  String expenseAvailableLabel(String amount);
+
+  /// Banner shown when all recorded income has been spent
+  ///
+  /// In en, this message translates to:
+  /// **'Available balance is 0 — add income to record more expenses'**
+  String get expenseFullySpentHint;
+
+  /// Validation error when adding an expense with no recorded income
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot add an expense without recorded income.'**
+  String get validationNoIncomeForExpense;
+
+  /// Validation error when expense exceeds remaining available balance
+  ///
+  /// In en, this message translates to:
+  /// **'Expense exceeds your available balance. Max allowed: {maxUsd} ({maxSyp}).'**
+  String validationExpenseExceedsBalance(String maxUsd, String maxSyp);
+
+  /// Validation error when editing an income lower would make net balance negative
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot reduce this income below your existing expenses.'**
+  String get validationIncomeReduceBlocked;
+
+  /// Error shown when deleting an income would make net balance negative
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot delete this income because existing expenses depend on it.'**
+  String get validationIncomeDeleteBlocked;
+
+  /// Validation error when expense title is empty
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a title for this expense.'**
+  String get validationExpenseTitleRequired;
+
+  /// Validation error when amount is less than or equal to 0
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter an amount greater than 0.'**
+  String get validationAmountPositive;
+
+  /// Validation error when notes exceed 500 characters
+  ///
+  /// In en, this message translates to:
+  /// **'Notes cannot exceed 500 characters.'**
+  String get validationNotesTooLong;
 }
 
 class _AppLocalizationsDelegate

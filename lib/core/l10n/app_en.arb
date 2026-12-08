@@ -1353,5 +1353,114 @@
   "appRefreshedOfflineToast": "Offline — local data refreshed",
   "@appRefreshedOfflineToast": {
     "description": "Toast shown after the global refresh finishes while offline"
+  },
+  "authErrUseGoogleInstead": "This email is registered with Google. Please tap Continue with Google to sign in.",
+  "@authErrUseGoogleInstead": {
+    "description": "Error shown when a Google user attempts Email/Password sign in, sign up, or reset"
+  },
+  "authErrUseEmailInstead": "This account uses Email & Password. Please sign in with your email and password.",
+  "@authErrUseEmailInstead": {
+    "description": "Error shown when an Email/Password user attempts Google Sign-In"
+  },
+  "authErrAccountDeleted": "This account has been permanently deleted and can no longer be used to sign in.",
+  "@authErrAccountDeleted": {
+    "description": "Error shown when a permanently deleted user attempts to sign in or re-register"
+  },
+  "authErrRecentLoginRequired": "Please confirm your credentials before permanently deleting your account.",
+  "@authErrRecentLoginRequired": {
+    "description": "Error shown when deleting an account requires recent authentication confirmation"
+  },
+  "authDeleteAccountBtn": "Delete Account",
+  "@authDeleteAccountBtn": {
+    "description": "Button label on Profile page to permanently delete the user account"
+  },
+  "authDeleteAccountConfirmTitle": "Delete Account Permanently?",
+  "@authDeleteAccountConfirmTitle": {
+    "description": "Confirmation dialog title for permanent account deletion"
+  },
+  "authDeleteAccountConfirmMessage": "This will permanently erase all your transactions, exchanges, and account data. You will not be able to sign in again with this email or Google account.",
+  "@authDeleteAccountConfirmMessage": {
+    "description": "Confirmation dialog warning explaining permanent account deletion and lockout"
+  },
+  "authDeleteTypePrompt": "Type DELETE in uppercase to confirm",
+  "@authDeleteTypePrompt": {
+    "description": "Label above the DELETE confirmation input field"
+  },
+  "authDeleteUppercaseHint": "Please type DELETE in exact uppercase letters",
+  "@authDeleteUppercaseHint": {
+    "description": "Helper hint when user types lowercase delete instead of DELETE"
+  },
+  "authDeleteConfirmBtn": "Delete Permanently",
+  "@authDeleteConfirmBtn": {
+    "description": "Destructive confirm button label in account deletion dialog"
+  },
+  "authAccountDeletedToast": "Account and all data permanently deleted",
+  "@authAccountDeletedToast": {
+    "description": "Toast shown after deleting the user account and returning to Sign In"
+  },
+  "authReauthTitle": "Confirm Password",
+  "@authReauthTitle": {
+    "description": "Dialog title asking for current password before permanent account deletion"
+  },
+  "authReauthMessage": "For your security, enter your current password to permanently delete your account.",
+  "@authReauthMessage": {
+    "description": "Dialog message explaining why current password is requested before deleting account"
+  },
+  "expenseNoIncomeHint": "No income recorded yet — add income before adding an expense",
+  "@expenseNoIncomeHint": {
+    "description": "Banner shown on Add Expense when total recorded income is zero"
+  },
+  "expenseSwitchToIncomeBtn": "Add Income",
+  "@expenseSwitchToIncomeBtn": {
+    "description": "Action pill label to switch Add Entry form to Income mode"
+  },
+  "expenseAvailableLabel": "Available balance: {amount}",
+  "@expenseAvailableLabel": {
+    "description": "Caption showing remaining spendable balance on Add/Edit Expense",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseFullySpentHint": "Available balance is 0 — add income to record more expenses",
+  "@expenseFullySpentHint": {
+    "description": "Banner shown when all recorded income has been spent"
+  },
+  "validationNoIncomeForExpense": "You cannot add an expense without recorded income.",
+  "@validationNoIncomeForExpense": {
+    "description": "Validation error when adding an expense with no recorded income"
+  },
+  "validationExpenseExceedsBalance": "Expense exceeds your available balance. Max allowed: {maxUsd} ({maxSyp}).",
+  "@validationExpenseExceedsBalance": {
+    "description": "Validation error when expense exceeds remaining available balance",
+    "placeholders": {
+      "maxUsd": {
+        "type": "String"
+      },
+      "maxSyp": {
+        "type": "String"
+      }
+    }
+  },
+  "validationIncomeReduceBlocked": "Cannot reduce this income below your existing expenses.",
+  "@validationIncomeReduceBlocked": {
+    "description": "Validation error when editing an income lower would make net balance negative"
+  },
+  "validationIncomeDeleteBlocked": "Cannot delete this income because existing expenses depend on it.",
+  "@validationIncomeDeleteBlocked": {
+    "description": "Error shown when deleting an income would make net balance negative"
+  },
+  "validationExpenseTitleRequired": "Please enter a title for this expense.",
+  "@validationExpenseTitleRequired": {
+    "description": "Validation error when expense title is empty"
+  },
+  "validationAmountPositive": "Please enter an amount greater than 0.",
+  "@validationAmountPositive": {
+    "description": "Validation error when amount is less than or equal to 0"
+  },
+  "validationNotesTooLong": "Notes cannot exceed 500 characters.",
+  "@validationNotesTooLong": {
+    "description": "Validation error when notes exceed 500 characters"
   }
 }

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:expense_tracker/core/constants/app_constants.dart';
+import 'package:expense_tracker/core/error/exceptions.dart';
 import 'package:expense_tracker/core/l10n/app_localizations_ar.dart';
 import 'package:expense_tracker/core/l10n/app_localizations_en.dart';
 import 'package:expense_tracker/core/security/secure_storage_service.dart';
@@ -287,7 +288,20 @@ void main() {
       await settingsCtrl.setDailyRate(16200);
       await settingsCtrl.setBalanceCurrency(CurrencyCode.syp);
 
-      // User A creates an offline expense + leaves an unsaved form draft + search filter
+      // User A records income first ($200), then creates an offline expense ($45)
+      // + leaves an unsaved form draft + search filter. Attempting an expense > $155
+      // remaining must be rejected so balance never goes negative.
+      final incA = await createTx(
+        TransactionEntity(
+          id: '',
+          title: '',
+          type: TransactionType.income,
+          amount: 200,
+          currency: CurrencyCode.usd,
+          category: TransactionCategory.salary,
+          date: DateTime.now().toUtc(),
+        ),
+      );
       final txA = await createTx(
         TransactionEntity(
           id: '',
@@ -298,14 +312,27 @@ void main() {
           date: DateTime.now().toUtc(),
         ),
       );
+      await expectLater(
+        () => createTx(
+          TransactionEntity(
+            id: '',
+            title: 'Too Expensive',
+            type: TransactionType.expense,
+            amount: 160,
+            currency: CurrencyCode.usd,
+            date: DateTime.now().toUtc(),
+          ),
+        ),
+        throwsA(isA<ValidationException>()),
+      );
       formCtrl.title.value = 'Alice Secret Draft';
       formCtrl.amount.value = 999;
       formCtrl.notes.value = 'Do not show to Bob';
       txCtrl.setSearchQuery('Alice');
 
       await Future<void>.delayed(const Duration(milliseconds: 40));
-      expect(txCtrl.allTransactions.length, 1);
-      expect(syncEngine.pendingCount.value, 2); // txA + dailyRate
+      expect(txCtrl.allTransactions.length, 2);
+      expect(syncEngine.pendingCount.value, 3); // incA + txA + dailyRate
 
       // --- 2. User A signs out -> ZERO state remains in RAM or open Hive boxes ---
       await coordinator.teardownSession();
@@ -368,9 +395,9 @@ void main() {
       // User A's isolated preferences & offline entry restore AND automatically upload under user_a!
       expect(settingsCtrl.dailyRate, 16200);
       expect(settingsCtrl.balanceCurrency, CurrencyCode.syp);
-      expect(txCtrl.allTransactions.length, 1);
-      expect(txCtrl.allTransactions.first.id, txA.id);
-      expect(uploadedByUid['user_a'], [txA.id]);
+      expect(txCtrl.allTransactions.length, 2);
+      expect(txCtrl.allTransactions.map((t) => t.id), containsAll([incA.id, txA.id]));
+      expect(uploadedByUid['user_a'], containsAll([incA.id, txA.id]));
       expect(syncEngine.pendingCount.value, 0);
       expect(syncEngine.status.value, SyncStatus.synced);
 
@@ -378,6 +405,171 @@ void main() {
       await coordinator.teardownSession();
       overviewCtrl.onClose();
       txCtrl.onClose();
+      authCtrl.onClose();
+      syncEngine.onClose();
+      connectivity.onClose();
+      await netStream.close();
+      await storage.dispose();
+    });
+
+    test('enforces strict Google vs Email provider isolation and permanent account deletion lockout', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final secure = SecureStorageService();
+
+      final netStream = StreamController<bool>.broadcast();
+      final connectivity = ConnectivityMonitor(
+        overrideStream: netStream.stream,
+        initialOnline: false,
+        debounceDuration: Duration.zero,
+      );
+      await connectivity.initialize();
+
+      final storage = AccountHiveStorage(
+        secureStorage: secure,
+        legacyPrefs: prefs,
+        keyProvider: (uidHash) async => _testKeyFor(uidHash),
+      );
+      final syncEngine = OfflineSyncEngine(
+        storage: storage,
+        connectivity: connectivity,
+        observeLifecycle: false,
+      )..onInit();
+      final coordinator = AccountSessionCoordinator(
+        storage: storage,
+        syncEngine: syncEngine,
+      );
+
+      ({String email, String displayName})? nextGooglePick;
+      final authService = FirebaseAuthService(
+        secureStorage: secure,
+        prefs: prefs,
+        testGoogleAccountPicker: () async => nextGooglePick,
+      );
+      final authCtrl = AuthController(
+        authService: authService,
+        prefs: prefs,
+        sessionCoordinator: coordinator,
+      )..onInit();
+
+      // 1. Register an Email/Password user -> must block Google sign-in for that same email.
+      final createdEmail = await authCtrl.register(
+        fullName: 'Sara Email',
+        email: 'sara@gmail.com',
+        password: 'password123',
+      );
+      expect(createdEmail, isTrue);
+      expect(authCtrl.user.value?.isEmailSignIn, isTrue);
+      expect(authCtrl.user.value?.isGoogleSignIn, isFalse);
+
+      await authCtrl.signOut();
+
+      nextGooglePick = (email: 'sara@gmail.com', displayName: 'Sara G');
+      final googleAttemptOnEmailUser = await authCtrl.signInWithGoogle();
+      expect(googleAttemptOnEmailUser, isFalse);
+      expect(authCtrl.errorCode.value, AuthErrorCode.useEmailSignInInstead);
+      expect(authCtrl.isAuthenticated, isFalse);
+
+      // 2. Sign in with a Google user -> must block Email Sign-In, Register & Reset Password.
+      nextGooglePick = (email: 'omar.google@gmail.com', displayName: 'Omar Google');
+      final googleLoginOk = await authCtrl.signInWithGoogle();
+      expect(googleLoginOk, isTrue);
+      expect(authCtrl.user.value?.isGoogleSignIn, isTrue);
+      expect(authCtrl.isGoogleUser, isTrue);
+
+      final googleUid = authCtrl.uid!;
+      await storage.putTransaction(
+        googleUid,
+        TransactionEntity(
+          id: 'g_tx_1',
+          title: '',
+          type: TransactionType.income,
+          amount: 500,
+          currency: CurrencyCode.usd,
+          category: TransactionCategory.salary,
+          date: DateTime.utc(2026, 12, 8),
+        ),
+      );
+      expect(storage.readTransactions(googleUid).length, 1);
+
+      await authCtrl.signOut();
+
+      final emailLoginOnGoogleUser = await authCtrl.signIn(
+        email: 'omar.google@gmail.com',
+        password: 'anypassword',
+      );
+      expect(emailLoginOnGoogleUser, isFalse);
+      expect(authCtrl.errorCode.value, AuthErrorCode.useGoogleSignInInstead);
+
+      final emailRegisterOnGoogleUser = await authCtrl.register(
+        fullName: 'Omar Two',
+        email: 'omar.google@gmail.com',
+        password: 'password123',
+      );
+      expect(emailRegisterOnGoogleUser, isFalse);
+      expect(authCtrl.errorCode.value, AuthErrorCode.useGoogleSignInInstead);
+
+      final resetOnGoogleUser =
+          await authCtrl.sendPasswordReset('omar.google@gmail.com');
+      expect(resetOnGoogleUser, isFalse);
+      expect(authCtrl.errorCode.value, AuthErrorCode.useGoogleSignInInstead);
+
+      // 3. Delete Google user's account -> wipes Hive vault AND blocks both Google & Email forever.
+      nextGooglePick = (email: 'omar.google@gmail.com', displayName: 'Omar Google');
+      expect(await authCtrl.signInWithGoogle(), isTrue);
+      expect(await authCtrl.deleteAccount(isOnline: true), isTrue);
+      expect(authCtrl.isAuthenticated, isFalse);
+      expect(Hive.isBoxOpen(AccountHiveStorage.txBoxName(googleUid)), isFalse);
+
+      await storage.openForUser(googleUid);
+      expect(storage.readTransactions(googleUid), isEmpty);
+      await storage.closeActiveScope();
+
+      // Cannot re-sign in with Google after deletion
+      expect(await authCtrl.signInWithGoogle(), isFalse);
+      expect(authCtrl.errorCode.value, AuthErrorCode.accountDeleted);
+
+      // Cannot re-register or sign in or reset password with Email after deletion
+      expect(
+        await authCtrl.register(
+          fullName: 'Omar Reborn',
+          email: 'omar.google@gmail.com',
+          password: 'password123',
+        ),
+        isFalse,
+      );
+      expect(authCtrl.errorCode.value, AuthErrorCode.accountDeleted);
+      expect(
+        await authCtrl.signIn(
+          email: 'omar.google@gmail.com',
+          password: 'password123',
+        ),
+        isFalse,
+      );
+      expect(authCtrl.errorCode.value, AuthErrorCode.accountDeleted);
+
+      // 4. Delete Email user's account -> blocks both Email and Google forever.
+      expect(
+        await authCtrl.signIn(
+          email: 'sara@gmail.com',
+          password: 'password123',
+        ),
+        isTrue,
+      );
+      expect(await authCtrl.deleteAccount(isOnline: true), isTrue);
+
+      expect(
+        await authCtrl.signIn(
+          email: 'sara@gmail.com',
+          password: 'password123',
+        ),
+        isFalse,
+      );
+      expect(authCtrl.errorCode.value, AuthErrorCode.accountDeleted);
+      nextGooglePick = (email: 'sara@gmail.com', displayName: 'Sara G');
+      expect(await authCtrl.signInWithGoogle(), isFalse);
+      expect(authCtrl.errorCode.value, AuthErrorCode.accountDeleted);
+
       authCtrl.onClose();
       syncEngine.onClose();
       connectivity.onClose();

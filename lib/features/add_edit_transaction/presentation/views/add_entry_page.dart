@@ -1,6 +1,7 @@
 import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/platform/native_backdrop_freeze.dart';
+import 'package:expense_tracker/core/theme/app_theme.dart';
 import 'package:expense_tracker/core/theme/category_styles.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
@@ -10,6 +11,7 @@ import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/glass_text_field.dart';
 import 'package:expense_tracker/core/widgets/keyboard_dismiss_scope.dart';
+import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
 import 'package:expense_tracker/features/add_edit_transaction/presentation/controllers/transaction_form_controller.dart';
 import 'package:expense_tracker/features/settings/domain/entities/exchange_rate_entities.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
@@ -169,8 +171,14 @@ class _AddEntryPageState extends State<AddEntryPage> {
               final currency = _formCtrl.currency.value;
               final category = _formCtrl.category.value;
               final date = _formCtrl.date.value;
-              final err = _formCtrl.errorMessage.value;
+              final err = _formCtrl.localizedError(
+                l10n,
+                settings.sypDenomination,
+                languageCode: lang,
+              );
               final submitting = _formCtrl.isSubmitting.value;
+              final balanceSnap = _formCtrl.availableBalanceSnapshot;
+              final overBalance = _formCtrl.exceedsAvailableBalance;
 
               final isIncome = type == TransactionType.income;
               final accent = isIncome ? tokens.income : tokens.expense;
@@ -293,8 +301,17 @@ class _AddEntryPageState extends State<AddEntryPage> {
                                           ? settings.sypDenomination
                                               .toCanonical(parsed)
                                           : parsed;
+                                  _formCtrl.errorMessage.value = null;
+                                  _formCtrl.validationError.value = null;
                                 },
                                 style: TextStyle(
+                                  fontFamily: AppTheme.fontFamilyFor(
+                                    isArabic: settings.isArabic,
+                                  ),
+                                  fontFamilyFallback:
+                                      AppTheme.fontFamilyFallbackFor(
+                                    isArabic: settings.isArabic,
+                                  ),
                                   fontSize: 34,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: -0.8,
@@ -311,6 +328,13 @@ class _AddEntryPageState extends State<AddEntryPage> {
                                       ? '0.00'
                                       : '0',
                                   hintStyle: TextStyle(
+                                    fontFamily: AppTheme.fontFamilyFor(
+                                      isArabic: settings.isArabic,
+                                    ),
+                                    fontFamilyFallback:
+                                        AppTheme.fontFamilyFallbackFor(
+                                      isArabic: settings.isArabic,
+                                    ),
                                     fontSize: 34,
                                     fontWeight: FontWeight.w700,
                                     color:
@@ -326,6 +350,24 @@ class _AddEntryPageState extends State<AddEntryPage> {
                               ),
                             ),
                           ),
+                          if (!isIncome && balanceSnap != null) ...[
+                            const SizedBox(height: 6),
+                            _ExpenseAvailableBalanceBanner(
+                              hasIncome: balanceSnap.hasIncome,
+                              hasAvailable: balanceSnap.hasAvailableBalance,
+                              isOverLimit: overBalance,
+                              maxUsd: balanceSnap.maxSpendableUsd,
+                              maxSyp: balanceSnap.maxSpendableSyp,
+                              currency: currency,
+                              sypDenomination: settings.sypDenomination,
+                              languageCode: lang,
+                              l10n: l10n,
+                              onSwitchToIncome: () {
+                                dismissKeyboard();
+                                _formCtrl.setType(TransactionType.income);
+                              },
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -345,7 +387,11 @@ class _AddEntryPageState extends State<AddEntryPage> {
                                 prefixIcon: LucideIcons.penLine,
                                 showClearButton: true,
                                 textInputAction: TextInputAction.next,
-                                onChanged: (v) => _formCtrl.title.value = v,
+                                onChanged: (v) {
+                                  _formCtrl.title.value = v;
+                                  _formCtrl.errorMessage.value = null;
+                                  _formCtrl.validationError.value = null;
+                                },
                               ),
                             )
                           : Padding(
@@ -578,6 +624,129 @@ class _AddEntryPageState extends State<AddEntryPage> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ExpenseAvailableBalanceBanner extends StatelessWidget {
+  const _ExpenseAvailableBalanceBanner({
+    required this.hasIncome,
+    required this.hasAvailable,
+    required this.isOverLimit,
+    required this.maxUsd,
+    required this.maxSyp,
+    required this.currency,
+    required this.sypDenomination,
+    required this.languageCode,
+    required this.l10n,
+    required this.onSwitchToIncome,
+  });
+
+  final bool hasIncome;
+  final bool hasAvailable;
+  final bool isOverLimit;
+  final double maxUsd;
+  final int maxSyp;
+  final CurrencyCode currency;
+  final SypDenomination sypDenomination;
+  final String languageCode;
+  final AppLocalizations l10n;
+  final VoidCallback onSwitchToIncome;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.glass;
+
+    if (!hasIncome || !hasAvailable) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: tokens.danger.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: tokens.danger.withValues(alpha: 0.28)),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              LucideIcons.circleAlert,
+              size: 15,
+              color: tokens.danger,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                hasIncome
+                    ? l10n.expenseFullySpentHint
+                    : l10n.expenseNoIncomeHint,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  height: 1.3,
+                  color: tokens.danger,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: onSwitchToIncome,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: tokens.income.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: tokens.income.withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Text(
+                  l10n.expenseSwitchToIncomeBtn,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: tokens.income,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final primaryAmount = currency == CurrencyCode.usd
+        ? AppFormatters.formatUsd(maxUsd)
+        : AppFormatters.formatSyp(
+            maxSyp,
+            languageCode: languageCode,
+            sypDenomination: sypDenomination,
+          );
+    final secondaryAmount = currency == CurrencyCode.usd
+        ? AppFormatters.formatSyp(
+            maxSyp,
+            languageCode: languageCode,
+            sypDenomination: sypDenomination,
+          )
+        : AppFormatters.formatUsd(maxUsd);
+
+    final fgColor = isOverLimit ? tokens.danger : tokens.textMuted;
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Flexible(
+          child: LtrNumberText(
+            '${l10n.expenseAvailableLabel(primaryAmount)} (≈ $secondaryAmount)',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: isOverLimit ? FontWeight.w700 : FontWeight.w600,
+              color: fgColor,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

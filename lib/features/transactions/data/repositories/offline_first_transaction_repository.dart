@@ -51,6 +51,12 @@ class OfflineFirstTransactionRepository implements TransactionRepository {
   }
 
   @override
+  Future<List<TransactionEntity>> getTransactions() async {
+    final uid = _requireActiveUid();
+    return storage.readTransactions(uid);
+  }
+
+  @override
   Stream<List<TransactionEntity>> watchTransactionsInRange({
     required DateTime startInclusive,
     required DateTime endExclusive,

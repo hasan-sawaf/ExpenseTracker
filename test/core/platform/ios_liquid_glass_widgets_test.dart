@@ -17,7 +17,11 @@ import 'package:expense_tracker/core/platform/ui/ios/ios_bottom_nav_bar.dart';
 import 'package:expense_tracker/core/platform/ui/ios/ios_glass_button.dart';
 import 'package:expense_tracker/core/platform/ui/ios/ios_glass_segmented_control.dart';
 import 'package:expense_tracker/core/platform/ui/ios/ios_google_auth_button.dart';
+import 'package:expense_tracker/core/security/secure_storage_service.dart';
+import 'package:expense_tracker/core/session/account_session_coordinator.dart';
+import 'package:expense_tracker/core/storage/account_hive_storage.dart';
 import 'package:expense_tracker/core/sync/connectivity_monitor.dart';
+import 'package:expense_tracker/core/sync/offline_sync_engine.dart';
 import 'package:expense_tracker/core/theme/app_theme.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/widgets/app_glass_button.dart';
@@ -27,11 +31,18 @@ import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/glass_text_field.dart';
 import 'package:expense_tracker/core/widgets/native_liquid_glass_controls.dart';
 import 'package:expense_tracker/core/widgets/navigation/app_adaptive_bottom_nav_bar.dart';
+import 'package:expense_tracker/features/auth/data/firebase_auth_service.dart';
+import 'package:expense_tracker/features/auth/domain/entities/app_user.dart';
+import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:expense_tracker/features/auth/presentation/widgets/auth_scaffold.dart';
 import 'package:expense_tracker/features/auth/presentation/widgets/google_auth_section.dart';
 import 'package:expense_tracker/features/navigation/presentation/controllers/app_refresh_controller.dart';
 import 'package:expense_tracker/features/navigation/presentation/views/app_shell_view.dart';
 import 'package:expense_tracker/features/overview/presentation/widgets/cash_flow_chart_card.dart';
+import 'package:expense_tracker/features/profile/presentation/views/profile_page.dart';
+import 'package:expense_tracker/features/profile/presentation/widgets/delete_account_dialog.dart';
+import 'package:expense_tracker/features/add_edit_transaction/presentation/controllers/transaction_form_controller.dart';
+import 'package:expense_tracker/features/add_edit_transaction/presentation/views/add_entry_page.dart';
 import 'package:expense_tracker/features/settings/domain/entities/app_settings.dart';
 import 'package:expense_tracker/features/settings/domain/entities/exchange_rate_entities.dart';
 import 'package:expense_tracker/features/settings/domain/repositories/live_exchange_rate_repository.dart';
@@ -39,7 +50,14 @@ import 'package:expense_tracker/features/settings/domain/repositories/settings_r
 import 'package:expense_tracker/features/settings/domain/usecases/fetch_live_exchange_rate_usecase.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
 import 'package:expense_tracker/features/settings/presentation/widgets/exchange_rate_sheet.dart';
+import 'package:expense_tracker/features/transaction_history/presentation/controllers/transactions_controller.dart';
+import 'package:expense_tracker/features/transactions/domain/entities/conversion_entity.dart';
+import 'package:expense_tracker/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
+import 'package:expense_tracker/features/transactions/domain/repositories/transaction_repository.dart';
+import 'package:expense_tracker/features/transactions/domain/usecases/filter_transactions_usecase.dart';
+import 'package:expense_tracker/features/transactions/domain/usecases/transaction_usecases.dart';
+import 'package:expense_tracker/features/transactions/domain/usecases/validate_transaction_usecase.dart';
 // Matches `cupertino_native`'s internal `flutter/cupertino.dart` dependency.
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart' as flutter_cupertino;
@@ -47,6 +65,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 
 Widget _wrapTestApp({
@@ -1384,8 +1403,40 @@ void main() {
       expect(modeSwitchFinder, findsOneWidget);
       expect(find.byType(NativeLiquidGlassSegmentedControl), findsNWidgets(2));
 
-      // Starts in Old SYP (15,000, -500/+500)
+      // Starts in Old SYP (15,000, -500/+500) with symmetric, generous pill width
       expect(find.textContaining('15,000'), findsWidgets);
+      final decBtn = find.byKey(const ValueKey('rate_step_decrease_btn'));
+      final incBtn = find.byKey(const ValueKey('rate_step_increase_btn'));
+      expect(decBtn, findsOneWidget);
+      expect(incBtn, findsOneWidget);
+      final decSize = tester.getSize(decBtn);
+      final incSize = tester.getSize(incBtn);
+      expect(decSize.width, closeTo(incSize.width, 0.5));
+      expect(decSize.width, greaterThanOrEqualTo(76.0));
+
+      // Verify compact 320px Arabic (RTL) layout renders cleanly without truncation
+      await tester.pumpWidget(
+        _wrapTestApp(
+          textDirection: TextDirection.rtl,
+          child: const SizedBox(
+            width: 320,
+            child: ExchangeRateSheet(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final arCompactDecSize = tester.getSize(decBtn);
+      final arCompactIncSize = tester.getSize(incBtn);
+      expect(arCompactDecSize.width, closeTo(arCompactIncSize.width, 0.5));
+      expect(arCompactDecSize.width, greaterThanOrEqualTo(68.0));
+
+      // Restore default LTR wrapper for remaining test steps
+      await tester.pumpWidget(
+        _wrapTestApp(
+          child: const ExchangeRateSheet(),
+        ),
+      );
+      await tester.pumpAndSettle();
 
       // Flip top-right switch to New SYP -> rescales instantaneously to 150
       final sypControl = tester.widget<GlassSegmentedControl<SypDenomination>>(
@@ -1618,6 +1669,277 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'ProfilePage displays Google/Email icon near email and DeleteAccountDialog strictly requires uppercase DELETE',
+      (tester) async {
+        PlatformLiquidGlass.isIosNativeOverride = false;
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final secure = SecureStorageService();
+        final connectivity = ConnectivityMonitor(
+          overrideStream: const Stream<bool>.empty(),
+          initialOnline: true,
+          debounceDuration: Duration.zero,
+        );
+        await connectivity.initialize();
+
+        final storage = AccountHiveStorage(
+          secureStorage: secure,
+          legacyPrefs: prefs,
+        );
+        final syncEngine = OfflineSyncEngine(
+          storage: storage,
+          connectivity: connectivity,
+          observeLifecycle: false,
+        )..onInit();
+        final coordinator = AccountSessionCoordinator(
+          storage: storage,
+          syncEngine: syncEngine,
+        );
+        final authService = FirebaseAuthService(
+          secureStorage: secure,
+          prefs: prefs,
+        );
+        final authCtrl = AuthController(
+          authService: authService,
+          prefs: prefs,
+          sessionCoordinator: coordinator,
+        );
+        final settingsCtrl = AppSettingsController(
+          repository: _InMemorySettingsRepository(),
+          connectivityMonitor: connectivity,
+        );
+
+        Get.put<AuthController>(authCtrl);
+        Get.put<AppSettingsController>(settingsCtrl);
+        Get.put<OfflineSyncEngine>(syncEngine);
+        addTearDown(() async {
+          Get.reset();
+          authCtrl.onClose();
+          syncEngine.onClose();
+          connectivity.onClose();
+          await storage.dispose();
+        });
+
+        // 1. Google user shows Google icon near email
+        authCtrl.user.value = const AppUser(
+          uid: 'g1',
+          email: 'google.user@gmail.com',
+          displayName: 'Google User',
+          signInMethod: AuthSignInMethod.google,
+        );
+        await tester.pumpWidget(_wrapTestApp(child: const ProfilePage()));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('profile_provider_google_icon')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('profile_provider_email_icon')),
+          findsNothing,
+        );
+        expect(find.text('google.user@gmail.com'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('profile_delete_account_btn')),
+          findsOneWidget,
+        );
+
+        // 2. Email user shows Email icon near email
+        authCtrl.user.value = const AppUser(
+          uid: 'e1',
+          email: 'email.user@example.com',
+          displayName: 'Email User',
+          signInMethod: AuthSignInMethod.emailPassword,
+        );
+        await tester.pump();
+        expect(
+          find.byKey(const ValueKey('profile_provider_email_icon')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('profile_provider_google_icon')),
+          findsNothing,
+        );
+
+        // 3. DeleteAccountDialog strictly requires exact uppercase "DELETE"
+        bool? deletedResult;
+        await tester.pumpWidget(
+          _wrapTestApp(
+            child: Builder(
+              builder: (ctx) => ElevatedButton(
+                onPressed: () async {
+                  deletedResult = await DeleteAccountDialog.show(ctx);
+                },
+                child: const Text('Open Delete'),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Open Delete'));
+        await tester.pumpAndSettle();
+
+        // Lowercase "delete" keeps confirm button disabled & shows uppercase hint.
+        await tester.enterText(
+          find.byKey(const ValueKey('delete_account_confirm_input')),
+          'delete',
+        );
+        await tester.pump();
+        expect(
+          find.text('Please type DELETE in exact uppercase letters'),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('delete_account_confirm_submit')),
+        );
+        await tester.pump();
+        expect(deletedResult, isNull);
+        expect(
+          find.byKey(const ValueKey('delete_account_confirm_submit')),
+          findsOneWidget,
+        );
+
+        // Exact uppercase "DELETE" enables confirm and resolves true!
+        await tester.enterText(
+          find.byKey(const ValueKey('delete_account_confirm_input')),
+          'DELETE',
+        );
+        await tester.pump();
+        await tester.tap(
+          find.byKey(const ValueKey('delete_account_confirm_submit')),
+        );
+        await tester.pumpAndSettle();
+        expect(deletedResult, isTrue);
+      },
+    );
+
+    testWidgets(
+      'AddEntryPage displays no-income warning banner initially, shows available balance after income, and blocks over-balance expenses',
+      (tester) async {
+        PlatformLiquidGlass.isIosNativeOverride = false;
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final secure = SecureStorageService();
+        final connectivity = ConnectivityMonitor(
+          overrideStream: const Stream<bool>.empty(),
+          initialOnline: true,
+          debounceDuration: Duration.zero,
+        );
+        await connectivity.initialize();
+
+        final storage = AccountHiveStorage(
+          secureStorage: secure,
+          legacyPrefs: prefs,
+        );
+        final syncEngine = OfflineSyncEngine(
+          storage: storage,
+          connectivity: connectivity,
+          observeLifecycle: false,
+        )..onInit();
+        final coordinator = AccountSessionCoordinator(
+          storage: storage,
+          syncEngine: syncEngine,
+        );
+        final authService = FirebaseAuthService(
+          secureStorage: secure,
+          prefs: prefs,
+        );
+        final authCtrl = Get.put<AuthController>(
+          AuthController(
+            authService: authService,
+            prefs: prefs,
+            sessionCoordinator: coordinator,
+          ),
+        );
+        final settingsCtrl = Get.put<AppSettingsController>(
+          AppSettingsController(
+            repository: _InMemorySettingsRepository(),
+            connectivityMonitor: connectivity,
+          ),
+        );
+        final txRepo = _InMemoryWidgetTxRepo();
+        const validator = ValidateTransactionUseCase();
+        double rate() => settingsCtrl.dailyRate;
+        final txCtrl = Get.put<TransactionsController>(
+          TransactionsController(
+            watchTransactions: WatchTransactionsUseCase(txRepo),
+            filterTransactions: const FilterTransactionsUseCase(),
+            deleteTransaction: DeleteTransactionUseCase(
+              txRepo,
+              validator: validator,
+              currentRate: rate,
+            ),
+            deleteIncomeConversion: DeleteIncomeConversionUseCase(txRepo),
+            authController: authCtrl,
+            settingsController: settingsCtrl,
+          ),
+        );
+        final formCtrl = Get.put<TransactionFormController>(
+          TransactionFormController(
+            createTransaction: CreateTransactionUseCase(
+              txRepo,
+              validator,
+              currentRate: rate,
+            ),
+            updateTransaction: UpdateTransactionUseCase(
+              txRepo,
+              validator,
+              currentRate: rate,
+            ),
+            settingsController: settingsCtrl,
+            transactionsController: txCtrl,
+          ),
+        );
+        addTearDown(() async {
+          Get.reset();
+          txCtrl.onClose();
+          authCtrl.onClose();
+          syncEngine.onClose();
+          connectivity.onClose();
+          await storage.dispose();
+        });
+
+        await tester.pumpWidget(_wrapTestApp(child: const AddEntryPage()));
+        await tester.pumpAndSettle();
+
+        // 1. With no income: Expense mode shows no-income warning + 1-tap Add Income button.
+        expect(
+          find.text('No income recorded yet — add income before adding an expense'),
+          findsOneWidget,
+        );
+        expect(find.text('Add Income'), findsOneWidget);
+
+        // 2. Simulate $200 income recorded -> Expense shows available $200.00 (≈ 3,000,000 SYP).
+        txCtrl.allTransactions.add(
+          TransactionEntity(
+            id: 'inc_1',
+            type: TransactionType.income,
+            amount: 200,
+            currency: CurrencyCode.usd,
+            category: TransactionCategory.salary,
+            date: DateTime.utc(2026, 12, 8),
+          ),
+        );
+        txRepo.items.add(txCtrl.allTransactions.first);
+        await tester.pump();
+        expect(
+          find.textContaining(r'Available balance: $200.00'),
+          findsOneWidget,
+        );
+
+        // 3. Attempting to save $250 expense shows localized balance exceeded error.
+        formCtrl.title.value = 'Too Big';
+        formCtrl.amount.value = 250;
+        final ok = await formCtrl.submit();
+        expect(ok, isFalse);
+        await tester.pump();
+        expect(
+          find.textContaining('Expense exceeds your available balance'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }
 
@@ -1773,6 +2095,57 @@ class _FakeLiveExchangeRateRepository implements LiveExchangeRateRepository {
   }) async {
     return entity;
   }
+}
+
+class _InMemoryWidgetTxRepo implements TransactionRepository {
+  final List<TransactionEntity> items = [];
+
+  @override
+  Stream<List<TransactionEntity>> watchTransactions() => Stream.value(items);
+
+  @override
+  Stream<List<TransactionEntity>> watchTransactionsInRange({
+    required DateTime startInclusive,
+    required DateTime endExclusive,
+  }) =>
+      Stream.value(items);
+
+  @override
+  Future<List<TransactionEntity>> getTransactions() async =>
+      List<TransactionEntity>.of(items);
+
+  @override
+  Future<TransactionEntity> createTransaction(TransactionEntity transaction) async {
+    final created = transaction.copyWith(id: 'tx_${items.length + 1}');
+    items.add(created);
+    return created;
+  }
+
+  @override
+  Future<TransactionEntity> updateTransaction(TransactionEntity transaction) async {
+    final idx = items.indexWhere((t) => t.id == transaction.id);
+    if (idx >= 0) items[idx] = transaction;
+    return transaction;
+  }
+
+  @override
+  Future<void> deleteTransaction(String id) async {
+    items.removeWhere((t) => t.id == id);
+  }
+
+  @override
+  Future<TransactionEntity> addIncomeConversion({
+    required String transactionId,
+    required ConversionEntity conversion,
+  }) =>
+      throw UnimplementedError();
+
+  @override
+  Future<TransactionEntity> deleteIncomeConversion({
+    required String transactionId,
+    required String conversionId,
+  }) =>
+      throw UnimplementedError();
 }
 
 class _ControllableLiveExchangeRateRepository
