@@ -115,15 +115,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
             ),
           ],
         ),
-        footer: AppGlassButton(
-          label: l10n.authBackToSignIn,
-          variant: AppGlassButtonVariant.plain,
-          tint: tokens.primary,
-          height: 36,
-          expand: false,
-          fontSize: 14,
-          onPressed: isBusy ? null : _goBack,
-        ),
       );
     });
   }

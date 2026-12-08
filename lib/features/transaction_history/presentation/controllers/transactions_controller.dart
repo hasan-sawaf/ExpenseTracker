@@ -105,7 +105,9 @@ class TransactionsController extends GetxController {
     errorMessage.value = null;
   }
 
-  void _subscribe() {
+  void refreshStream({bool silent = false}) => _subscribe(silent: silent);
+
+  void _subscribe({bool silent = false}) {
     _streamSub?.cancel();
     _streamSub = null;
 
@@ -120,7 +122,9 @@ class TransactionsController extends GetxController {
       return;
     }
 
-    isLoading.value = true;
+    if (!silent || allTransactions.isEmpty) {
+      isLoading.value = true;
+    }
     errorMessage.value = null;
 
     _streamSub = watchTransactions().listen(

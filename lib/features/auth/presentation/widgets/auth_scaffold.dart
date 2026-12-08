@@ -1,6 +1,7 @@
 import 'package:expense_tracker/core/constants/app_assets.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/platform/native_glass_scope.dart';
+import 'package:expense_tracker/core/platform/ui/ios/auth_sequential_page.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/widgets/ambient_background.dart';
 import 'package:expense_tracker/core/widgets/app_glass_button.dart';
@@ -13,16 +14,15 @@ import 'package:material_ui/material_ui.dart';
 
 /// Shared responsive Liquid Glass layout for Login, Register, and Forgot Password screens.
 ///
-/// - Each Auth page owns its own complete header (`Back`, `Theme`, `Language`)
-///   so nothing floats or stacks across routes during native iOS push & edge
-///   swipe-back transitions.
-/// - Form action buttons (`Sign In`, `Create Account`, `Send Reset Link`,
-///   `Continue with Google`) render in 120 FPS pure-Flutter iOS Liquid Glass
-///   for rock-solid navigation.
-/// - When [enableNativeTopBar] is `true` (used on the Sign In landing page),
-///   the top-right `Theme` & `Language` controls render as genuine native iOS
-///   26/27 Liquid Glass buttons guarded by [SecondaryRouteNativeGlassGate] so
-///   they cleanly yield the instant a sub-page pushes or swipes over them.
+/// - **Strict iOS vs Android separation**: On iOS 26/27, the entire Auth screen
+///   runs inside `NativeGlassScope(allowNativeViews: true, ignoreRouteCover: true)`
+///   so every button (`Back`, `Theme`, `Language`, `Sign In`, `Continue with
+///   Google`, `Create Account`, `Send Reset Link`) renders continuously as
+///   genuine native Apple iOS 26/27 Liquid Glass (`UIButton.Configuration.glass()`
+///   / `.prominentGlass()`) across push and top-bar back navigation with zero
+///   fallback swap flashes.
+/// - On Android / Desktop / Web, every button routes strictly to `ui/android/`
+///   Material 3 controls with zero iOS UIKit code.
 class AuthScaffold extends StatelessWidget {
   const AuthScaffold({
     required this.title,
@@ -33,7 +33,6 @@ class AuthScaffold extends StatelessWidget {
     this.successBannerText,
     this.headerIllustrationAsset,
     this.onBack,
-    this.enableNativeTopBar = false,
     super.key,
   });
 
@@ -45,25 +44,27 @@ class AuthScaffold extends StatelessWidget {
   final String? successBannerText;
   final String? headerIllustrationAsset;
   final VoidCallback? onBack;
-  final bool enableNativeTopBar;
 
   @override
   Widget build(BuildContext context) {
+    // During sequential iOS Auth route handoffs, completely unmount this
+    // scaffold (including all native UiKitViews) while invisible so two Auth
+    // routes NEVER overlap UiKitViews — while keeping page State alive.
+    if (!AuthRouteVisibilityScope.isRenderedOf(context)) {
+      return const SizedBox.shrink();
+    }
+
     final tokens = context.glass;
     final l10n = AppLocalizations.of(context);
     final settingsController = Get.find<AppSettingsController>();
     final platformBrightness = MediaQuery.platformBrightnessOf(context);
     final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final hasSharedBg = AuthSharedBackgroundScope.hasSharedBackground(context);
 
-    return NativeGlassScope(
-      allowNativeViews: false,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: AmbientBackground(
-          child: SafeArea(
-            child: Column(
-              children: [
-                // Clean per-page top utility bar (slides naturally with each page)
+    final Widget bodyContent = SafeArea(
+      child: Column(
+        children: [
+                // Per-page top utility bar (slides naturally with each Auth page)
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -91,14 +92,15 @@ class AuthScaffold extends StatelessWidget {
                         final isDark = settings.themeMode == ThemeMode.dark ||
                             (settings.themeMode == ThemeMode.system &&
                                 platformBrightness == Brightness.dark);
-                        final topRightControls = Row(
+                        return Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             AppGlassIconButton(
                               onPressed: () => settingsController.toggleTheme(
                                 MediaQuery.platformBrightnessOf(context),
                               ),
-                              icon: isDark ? LucideIcons.sun : LucideIcons.moon,
+                              icon:
+                                  isDark ? LucideIcons.sun : LucideIcons.moon,
                               sfSymbol: isDark ? 'sun.max' : 'moon',
                               tooltip: l10n.toggleThemeAria,
                               tint: isDark
@@ -122,12 +124,6 @@ class AuthScaffold extends StatelessWidget {
                             ),
                           ],
                         );
-                        if (enableNativeTopBar) {
-                          return SecondaryRouteNativeGlassGate(
-                            child: topRightControls,
-                          );
-                        }
-                        return topRightControls;
                       }),
                     ],
                   ),
@@ -228,10 +224,24 @@ class AuthScaffold extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
-          ),
-        ),
       ),
+    );
+
+    Widget page = Scaffold(
+      backgroundColor: hasSharedBg ? Colors.transparent : tokens.canvasBg,
+      body: hasSharedBg ? bodyContent : AmbientBackground(child: bodyContent),
+    );
+
+    if (onBack != null) {
+      // Allow returning to Sign In ONLY via the top-bar back arrow button
+      // (disables swipe-back gestures and system back navigation).
+      page = PopScope(canPop: false, child: page);
+    }
+
+    return NativeGlassScope(
+      allowNativeViews: true,
+      ignoreRouteCover: true,
+      child: page,
     );
   }
 }

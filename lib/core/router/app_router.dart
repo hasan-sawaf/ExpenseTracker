@@ -1,4 +1,5 @@
 import 'package:expense_tracker/core/platform/native_glass_scope.dart';
+import 'package:expense_tracker/core/platform/ui/ios/auth_sequential_page.dart';
 import 'package:expense_tracker/features/add_edit_transaction/presentation/views/add_entry_page.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:expense_tracker/features/auth/presentation/views/forgot_password_page.dart';
@@ -62,23 +63,43 @@ GoRouter createAppRouter(AuthController authController) {
           child: const OnboardingPage(),
         ),
       ),
-      GoRoute(
-        path: AppRoutes.login,
-        name: 'login',
-        pageBuilder: (context, state) => NoTransitionPage<void>(
+      // Passive pastel canvas shell around Auth routes (zero stacked buttons;
+      // each Auth page owns its own header & sequential zero-overlap transition).
+      ShellRoute(
+        pageBuilder: (context, state, child) => NoTransitionPage<void>(
           key: state.pageKey,
-          child: const LoginPage(),
+          child: AuthBackgroundShell(child: child),
         ),
-      ),
-      GoRoute(
-        path: AppRoutes.register,
-        name: 'register',
-        builder: (context, state) => const RegisterPage(),
-      ),
-      GoRoute(
-        path: AppRoutes.forgotPassword,
-        name: 'forgotPassword',
-        builder: (context, state) => const ForgotPasswordPage(),
+        routes: [
+          GoRoute(
+            path: AppRoutes.login,
+            name: 'login',
+            pageBuilder: (context, state) => buildAuthRoutePage(
+              context: context,
+              key: state.pageKey,
+              isRootLanding: true,
+              child: const LoginPage(),
+            ),
+          ),
+          GoRoute(
+            path: AppRoutes.register,
+            name: 'register',
+            pageBuilder: (context, state) => buildAuthRoutePage(
+              context: context,
+              key: state.pageKey,
+              child: const RegisterPage(),
+            ),
+          ),
+          GoRoute(
+            path: AppRoutes.forgotPassword,
+            name: 'forgotPassword',
+            pageBuilder: (context, state) => buildAuthRoutePage(
+              context: context,
+              key: state.pageKey,
+              child: const ForgotPasswordPage(),
+            ),
+          ),
+        ],
       ),
       StatefulShellRoute.indexedStack(
         pageBuilder: (context, state, navigationShell) =>

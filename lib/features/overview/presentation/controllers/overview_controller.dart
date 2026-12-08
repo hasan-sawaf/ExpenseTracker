@@ -142,7 +142,8 @@ class OverviewController extends GetxController {
 
   void setBreakdownType(TransactionType type) => breakdownType.value = type;
 
-  void refreshStream() => _subscribeForActiveScope();
+  void refreshStream({bool silent = false}) =>
+      _subscribeForActiveScope(silent: silent);
 
   void _recomputeSummary() {
     summary.value = computeMonthlySummary(
@@ -154,7 +155,7 @@ class OverviewController extends GetxController {
     );
   }
 
-  void _subscribeForActiveScope() {
+  void _subscribeForActiveScope({bool silent = false}) {
     _streamSub?.cancel();
     _streamSub = null;
 
@@ -168,7 +169,9 @@ class OverviewController extends GetxController {
       return;
     }
 
-    isLoading.value = true;
+    if (!silent || summary.value == null) {
+      isLoading.value = true;
+    }
     errorMessage.value = null;
 
     final Stream<List<TransactionEntity>> stream;

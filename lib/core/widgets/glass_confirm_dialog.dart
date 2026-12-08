@@ -34,56 +34,74 @@ class GlassConfirmDialog extends StatelessWidget {
     String? cancelLabel,
     IconData icon = LucideIcons.circleAlert,
     bool isDestructive = true,
+    bool waitForDismissAnimation = false,
+    bool keepBackdropFrozenOnConfirm = false,
   }) async {
     final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final barrierLabel =
+        MaterialLocalizations.of(context).modalBarrierDismissLabel;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final capturedThemes = InheritedTheme.capture(
+      from: context,
+      to: navigator.context,
+    );
 
     final result = await NativeBackdropFreeze.runWithFrozenBackdrop<bool>(
       context,
-      () => showGeneralDialog<bool>(
-        context: context,
-        useRootNavigator: true,
-        barrierDismissible: true,
-        barrierLabel:
-            MaterialLocalizations.of(context).modalBarrierDismissLabel,
-        barrierColor: Colors.black.withValues(alpha: isDark ? 0.62 : 0.36),
-        transitionDuration: const Duration(milliseconds: 210),
-        pageBuilder: (dialogCtx, _, _) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 360),
-                child: Material(
-                  color: Colors.transparent,
-                  child: GlassConfirmDialog(
-                    title: title,
-                    message: message,
-                    confirmLabel: confirmLabel,
-                    cancelLabel: cancelLabel ?? l10n.cancel,
-                    icon: icon,
-                    isDestructive: isDestructive,
+      () async {
+        final route = RawDialogRoute<bool>(
+          barrierDismissible: true,
+          barrierLabel: barrierLabel,
+          barrierColor: Colors.black.withValues(alpha: isDark ? 0.62 : 0.36),
+          transitionDuration: const Duration(milliseconds: 210),
+          pageBuilder: (dialogCtx, _, _) {
+            return capturedThemes.wrap(
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 360),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: GlassConfirmDialog(
+                        title: title,
+                        message: message,
+                        confirmLabel: confirmLabel,
+                        cancelLabel: cancelLabel ?? l10n.cancel,
+                        icon: icon,
+                        isDestructive: isDestructive,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-        },
-        transitionBuilder: (ctx, animation, _, child) {
-          final curved = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-            reverseCurve: Curves.easeInCubic,
-          );
-          return FadeTransition(
-            opacity: curved,
-            child: ScaleTransition(
-              scale: Tween<double>(begin: 0.93, end: 1.0).animate(curved),
-              child: child,
-            ),
-          );
-        },
-      ),
+            );
+          },
+          transitionBuilder: (ctx, animation, _, child) {
+            final curved = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+              reverseCurve: Curves.easeInCubic,
+            );
+            return FadeTransition(
+              opacity: curved,
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 0.93, end: 1.0).animate(curved),
+                child: child,
+              ),
+            );
+          },
+        );
+        final popped = await navigator.push<bool>(route);
+        if (waitForDismissAnimation) {
+          await route.completed;
+        }
+        return popped;
+      },
+      keepFrozenIf: keepBackdropFrozenOnConfirm
+          ? (confirmed) => confirmed == true
+          : null,
     );
 
     return result ?? false;

@@ -9,11 +9,14 @@ import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/widgets/ambient_background.dart';
 import 'package:expense_tracker/core/widgets/app_glass_button.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
+import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/keyboard_dismiss_scope.dart';
 import 'package:expense_tracker/core/widgets/navigation/app_adaptive_bottom_nav_bar.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:expense_tracker/features/navigation/presentation/controllers/app_refresh_controller.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
 import 'package:expense_tracker/features/settings/presentation/widgets/exchange_rate_sheet.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -110,7 +113,7 @@ class AppShellView extends StatelessWidget {
                         Expanded(
                           child: Column(
                             children: [
-                              _CleanAppHeader(
+                               AppShellHeader(
                                 currentIndex: navigationShell.currentIndex,
                                 showBrand: false,
                                 hideNativeChrome: hideBackgroundNative,
@@ -133,7 +136,7 @@ class AppShellView extends StatelessWidget {
                         children: [
                           Column(
                             children: [
-                              _CleanAppHeader(
+                              AppShellHeader(
                                 currentIndex: navigationShell.currentIndex,
                                 showBrand: true,
                                 hideNativeChrome: hideBackgroundNative,
@@ -212,31 +215,57 @@ class AppShellView extends StatelessWidget {
   }
 }
 
-/// Clean single-row header: Brand + Greeting/Section Title on Start,
-/// Exchange Rate Chip on End (Profile now lives cleanly in the bottom nav bar).
-class _CleanAppHeader extends StatelessWidget {
-  const _CleanAppHeader({
+/// Clean single-row global header across all app tabs: Brand + Greeting/Title
+/// on Start, Exchange Today's Rate Pill + Global Refresh button on End.
+class AppShellHeader extends StatelessWidget {
+  const AppShellHeader({
     required this.currentIndex,
     required this.showBrand,
     required this.hideNativeChrome,
+    super.key,
   });
 
   final int currentIndex;
   final bool showBrand;
   final bool hideNativeChrome;
 
+  Future<void> _handleRefresh(
+    BuildContext context,
+    AppRefreshController? refreshCtrl,
+  ) async {
+    if (refreshCtrl == null || refreshCtrl.isRefreshing.value) return;
+    HapticFeedback.lightImpact();
+    final l10n = AppLocalizations.of(context);
+    final result = await refreshCtrl.refreshAll();
+    if (!context.mounted) return;
+    switch (result) {
+      case AppRefreshResult.refreshed:
+        showAppToast(context, l10n.appRefreshedToast);
+      case AppRefreshResult.offlineRefreshed:
+        showAppToast(context, l10n.appRefreshedOfflineToast);
+      case AppRefreshResult.alreadyRefreshing:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.glass;
     final l10n = AppLocalizations.of(context);
-    final auth = Get.find<AuthController>();
+    final auth = Get.isRegistered<AuthController>()
+        ? Get.find<AuthController>()
+        : null;
     final settings = Get.find<AppSettingsController>();
+    final refreshCtrl = Get.isRegistered<AppRefreshController>()
+        ? Get.find<AppRefreshController>()
+        : null;
 
     return Obx(() {
-      final firstName = auth.firstName;
+      final firstName = auth?.firstName ?? '';
       final settingsVal = settings.settings.value;
       final dailyRate = settingsVal.dailyRate;
       final sypUnit = settingsVal.sypDenomination;
+      final isRefreshing = refreshCtrl?.isRefreshing.value ?? false;
 
       final headline = switch (currentIndex) {
         0 => firstName.isNotEmpty
@@ -286,33 +315,50 @@ class _CleanAppHeader extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
 
-            // Clean Tappable Native iOS 26/27 Liquid Glass Exchange Rate Pill.
-            // Unmounts whenever a modal covers the shell (zero background
-            // UiKitViews behind sheets), while the frozen UIWindow snapshot
-            // paints this exact native pill pixel-for-pixel behind the scrim.
+            // Clean Tappable Exchange Rate Pill + Global Refresh Icon Button.
+            // - iOS 26/27: genuine native Apple Liquid Glass (`UIButton.Configuration.glass()`).
+            // - Android / Desktop: matching Material 3 circular/pill glass theme.
+            // Both unmount cleanly behind the frozen UIWindow snapshot whenever
+            // a modal covers the shell (zero background UiKitViews behind sheets).
             NativeGlassScope(
               allowNativeViews: !hideNativeChrome,
-              child: Semantics(
-                label: l10n.todayRateLabel,
-                button: true,
-                child: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: AppGlassButton(
-                    label:
-                        '1\$ = ${AppFormatters.formatRate(dailyRate, sypDenomination: sypUnit)}',
-                    icon: LucideIcons.arrowLeftRight,
-                    sfSymbol: 'arrow.left.arrow.right',
-                    onPressed: () => ExchangeRateSheet.show(context),
-                    variant: AppGlassButtonVariant.glass,
-                    height: 38,
-                    expand: false,
-                    fontSize: 13,
-                    borderRadius: GlassThemeTokens.pillRadius,
-                    horizontalPadding: 13,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Semantics(
+                    label: l10n.todayRateLabel,
+                    button: true,
+                    child: Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: AppGlassButton(
+                        label:
+                            '1\$ = ${AppFormatters.formatRate(dailyRate, sypDenomination: sypUnit)}',
+                        icon: LucideIcons.arrowLeftRight,
+                        sfSymbol: 'arrow.left.arrow.right',
+                        onPressed: () => ExchangeRateSheet.show(context),
+                        variant: AppGlassButtonVariant.glass,
+                        height: 38,
+                        expand: false,
+                        fontSize: 13,
+                        borderRadius: GlassThemeTokens.pillRadius,
+                        horizontalPadding: 13,
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  AppGlassIconButton(
+                    key: const ValueKey('app_header_refresh_btn'),
+                    icon: LucideIcons.refreshCw,
+                    sfSymbol: 'arrow.clockwise',
+                    tooltip: l10n.refreshAppTooltip,
+                    size: 38,
+                    iconSize: 16.5,
+                    isLoading: isRefreshing,
+                    onPressed: () => _handleRefresh(context, refreshCtrl),
+                  ),
+                ],
               ),
             ),
           ],

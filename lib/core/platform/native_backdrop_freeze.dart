@@ -64,12 +64,35 @@ abstract final class NativeBackdropFreeze {
     prev?.dispose();
   }
 
+  /// Immediately cancels any pending Phase-2 unfreeze timer and disposes any
+  /// frozen window snapshot (e.g. right before Sign Out redirects to Login).
+  static void clearImmediately() {
+    _overlayReleaseTimer?.cancel();
+    _overlayReleaseTimer = null;
+    _releaseGeneration++;
+    _activeModalCount = 0;
+    unmountNativeViews.value = false;
+    final previous = snapshot.value;
+    snapshot.value = null;
+    if (previous != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        previous.dispose();
+      });
+    }
+  }
+
   /// Runs [openModal] while holding a frozen pixel-exact native iOS backdrop
   /// snapshot (no-op on Android, Desktop, legacy iOS, and headless tests).
+  ///
+  /// When [keepFrozenIf] returns `true` for the modal's result (e.g. Sign Out
+  /// confirmation that immediately swaps away `AppShellView`), background
+  /// native `UiKitView`s are NOT remounted for 1 wasted frame; the caller MUST
+  /// call [clearImmediately] once the route replacement completes.
   static Future<T?> runWithFrozenBackdrop<T>(
     BuildContext context,
-    Future<T?> Function() openModal,
-  ) async {
+    Future<T?> Function() openModal, {
+    bool Function(T? result)? keepFrozenIf,
+  }) async {
     final shouldFreeze = defaultTargetPlatform == TargetPlatform.iOS &&
         PlatformLiquidGlass.isIosNative(context);
 
@@ -84,6 +107,7 @@ abstract final class NativeBackdropFreeze {
 
     final isFirstModal = _activeModalCount == 0;
     _activeModalCount++;
+    var keepFrozen = false;
 
     try {
       if (isFirstModal && snapshot.value == null) {
@@ -111,10 +135,12 @@ abstract final class NativeBackdropFreeze {
       }
 
       if (!context.mounted) return null;
-      return await openModal();
+      final modalResult = await openModal();
+      keepFrozen = keepFrozenIf?.call(modalResult) ?? false;
+      return modalResult;
     } finally {
       _activeModalCount = (_activeModalCount - 1).clamp(0, 999);
-      if (_activeModalCount == 0) {
+      if (_activeModalCount == 0 && !keepFrozen) {
         // Phase 1: remount native UiKitViews underneath the opaque snapshot.
         unmountNativeViews.value = false;
         if (snapshot.value != null) {

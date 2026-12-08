@@ -324,6 +324,29 @@ class OfflineSyncEngine extends GetxController with WidgetsBindingObserver {
   // FIFO Push Drain & Cloud Pull Reconciliation
   // ---------------------------------------------------------------------------
 
+  /// Flushes all pending outbox operations for the currently active user,
+  /// re-attaches live cloud listeners for a fresh remote snapshot, and
+  /// re-hydrates the remote daily rate if no local rate update is queued.
+  ///
+  /// Returns `true` when cloud sync ran online, or `false` when offline / local-only.
+  Future<bool> forceRefresh() async {
+    final uid = _activeUid;
+    final epoch = _sessionEpoch;
+    final gateway = cloudGateway;
+
+    if (uid == null || gateway == null) return false;
+    if (!isOnline) {
+      status.value = SyncStatus.offline;
+      return false;
+    }
+    if (!_isAuthorizedSession(uid, epoch)) return false;
+
+    _profileHydratedForSession = false;
+    _attachRemoteListener(uid, epoch);
+    await syncNow();
+    return _isAuthorizedSession(uid, epoch) && isOnline;
+  }
+
   /// Flushes all pending outbox operations for the currently active user and
   /// ensures the live cloud listener is attached.
   Future<void> syncNow() async {

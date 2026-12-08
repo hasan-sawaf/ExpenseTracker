@@ -1,4 +1,5 @@
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
+import 'package:expense_tracker/core/platform/native_backdrop_freeze.dart';
 import 'package:expense_tracker/core/sync/offline_sync_engine.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
@@ -21,6 +22,7 @@ class ProfilePage extends StatelessWidget {
 
   Future<void> _confirmSignOut(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
+    final signedOutMsg = l10n.authSignedOutToast;
     final pendingCount = Get.find<OfflineSyncEngine>().pendingCount.value;
     final message = pendingCount > 0
         ? '${l10n.authSignOutConfirmMessage}\n\n${l10n.authSignOutPendingNote(pendingCount)}'
@@ -33,11 +35,35 @@ class ProfilePage extends StatelessWidget {
       confirmLabel: l10n.authSignOutBtn,
       icon: LucideIcons.logOut,
       isDestructive: true,
+      waitForDismissAnimation: true,
+      keepBackdropFrozenOnConfirm: true,
     );
-    if (!confirmed || !context.mounted) return;
-    await Get.find<AuthController>().signOut();
-    if (!context.mounted) return;
-    showAppToast(context, l10n.authSignedOutToast);
+    if (!confirmed) return;
+    if (!context.mounted) {
+      NativeBackdropFreeze.clearImmediately();
+      return;
+    }
+
+    // Dialog exit animation has fully completed and AppShellView remains frozen
+    // as a pure RawImage (0 UiKitViews). Swap straight to LoginPage, then
+    // release the frozen snapshot so zero Profile UiKitViews ever thrash.
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      await Get.find<AuthController>().signOut();
+    } finally {
+      NativeBackdropFreeze.clearImmediately();
+    }
+    if (messenger != null) {
+      Future<void>.delayed(const Duration(milliseconds: 120), () {
+        if (messenger.mounted) {
+          showAppToast(
+            messenger.context,
+            signedOutMsg,
+            messenger: messenger,
+          );
+        }
+      });
+    }
   }
 
   @override

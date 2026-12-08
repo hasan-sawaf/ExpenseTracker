@@ -1004,4 +1004,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toastLiveRateActivated => 'Live exchange rate active';
+
+  @override
+  String get refreshAppTooltip => 'Refresh';
+
+  @override
+  String get appRefreshedToast => 'Data refreshed';
+
+  @override
+  String get appRefreshedOfflineToast => 'Offline — local data refreshed';
 }

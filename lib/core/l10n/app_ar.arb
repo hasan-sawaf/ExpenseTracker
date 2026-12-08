@@ -1341,5 +1341,17 @@
   "toastLiveRateActivated": "تم تفعيل سعر الصرف المباشر",
   "@toastLiveRateActivated": {
     "description": "Toast shown after applying and activating live API exchange rate"
+  },
+  "refreshAppTooltip": "تحديث",
+  "@refreshAppTooltip": {
+    "description": "Tooltip and accessibility label for the global header refresh button"
+  },
+  "appRefreshedToast": "تم تحديث البيانات",
+  "@appRefreshedToast": {
+    "description": "Toast shown after the global refresh finishes online"
+  },
+  "appRefreshedOfflineToast": "غير متصل — تم تحديث البيانات المحلية",
+  "@appRefreshedOfflineToast": {
+    "description": "Toast shown after the global refresh finishes while offline"
   }
 }

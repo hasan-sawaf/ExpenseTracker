@@ -7,6 +7,7 @@ import 'package:expense_tracker/core/sync/offline_sync_engine.dart';
 import 'package:expense_tracker/features/add_edit_transaction/presentation/controllers/transaction_form_controller.dart';
 import 'package:expense_tracker/features/auth/data/firebase_auth_service.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:expense_tracker/features/navigation/presentation/controllers/app_refresh_controller.dart';
 import 'package:expense_tracker/features/overview/presentation/controllers/overview_controller.dart';
 import 'package:expense_tracker/features/settings/data/datasources/lirascope_api_datasource.dart';
 import 'package:expense_tracker/features/settings/data/datasources/local_settings_datasource.dart';
@@ -205,6 +206,16 @@ Future<void> initAppDependencies({
     permanent: true,
   );
 
+  final refreshController = Get.put(
+    AppRefreshController(
+      settingsController: settingsController,
+      syncEngine: syncEngine,
+      overviewController: overviewController,
+      transactionsController: transactionsController,
+    ),
+    permanent: true,
+  );
+
   // Register strict deterministic attach & teardown order on AccountSessionCoordinator.
   sessionCoordinator
     ..registerParticipant(
@@ -221,6 +232,9 @@ Future<void> initAppDependencies({
     )
     ..registerParticipant(
       onReset: formController.resetForAccountChange,
+    )
+    ..registerParticipant(
+      onReset: refreshController.resetForAccountChange,
     );
 
   // If a returning user already has a persisted auth session (online OR offline),

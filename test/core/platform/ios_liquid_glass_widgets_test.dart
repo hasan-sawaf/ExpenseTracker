@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:cupertino_native/cupertino_native.dart';
@@ -7,17 +8,29 @@ import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/platform/native_backdrop_freeze.dart';
 import 'package:expense_tracker/core/platform/native_glass_scope.dart';
 import 'package:expense_tracker/core/platform/platform_liquid_glass.dart';
+import 'package:expense_tracker/core/platform/ui/android/android_bottom_nav_bar.dart';
+import 'package:expense_tracker/core/platform/ui/android/android_glass_button.dart';
+import 'package:expense_tracker/core/platform/ui/android/android_glass_segmented_control.dart';
+import 'package:expense_tracker/core/platform/ui/android/android_google_auth_button.dart';
+import 'package:expense_tracker/core/platform/ui/ios/auth_sequential_page.dart';
+import 'package:expense_tracker/core/platform/ui/ios/ios_bottom_nav_bar.dart';
+import 'package:expense_tracker/core/platform/ui/ios/ios_glass_button.dart';
+import 'package:expense_tracker/core/platform/ui/ios/ios_glass_segmented_control.dart';
+import 'package:expense_tracker/core/platform/ui/ios/ios_google_auth_button.dart';
 import 'package:expense_tracker/core/sync/connectivity_monitor.dart';
 import 'package:expense_tracker/core/theme/app_theme.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/widgets/app_glass_button.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
+import 'package:expense_tracker/core/widgets/glass_confirm_dialog.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/glass_text_field.dart';
 import 'package:expense_tracker/core/widgets/native_liquid_glass_controls.dart';
 import 'package:expense_tracker/core/widgets/navigation/app_adaptive_bottom_nav_bar.dart';
 import 'package:expense_tracker/features/auth/presentation/widgets/auth_scaffold.dart';
 import 'package:expense_tracker/features/auth/presentation/widgets/google_auth_section.dart';
+import 'package:expense_tracker/features/navigation/presentation/controllers/app_refresh_controller.dart';
+import 'package:expense_tracker/features/navigation/presentation/views/app_shell_view.dart';
 import 'package:expense_tracker/features/overview/presentation/widgets/cash_flow_chart_card.dart';
 import 'package:expense_tracker/features/settings/domain/entities/app_settings.dart';
 import 'package:expense_tracker/features/settings/domain/entities/exchange_rate_entities.dart';
@@ -1080,7 +1093,7 @@ void main() {
     );
 
     testWidgets(
-      'AuthScaffold renders 120fps pure-Flutter iOS glass buttons per page (no stacked shell overlay, zero UiKitView glitches on Cupertino push/pop)',
+      'Auth routes mount native iOS 26/27 Liquid Glass with zero-overlap sequential handoff, preserve Stateful Login inputs, and strictly isolate Android UI',
       (tester) async {
         PlatformLiquidGlass.isIosNativeOverride = true;
         final connectivity = ConnectivityMonitor(
@@ -1099,52 +1112,51 @@ void main() {
           connectivity.dispose();
         });
 
+        var loginInitCount = 0;
+        var forgotInitCount = 0;
+
         final router = GoRouter(
           initialLocation: '/login',
           routes: [
-            GoRoute(
-              path: '/login',
-              pageBuilder: (context, state) => NoTransitionPage<void>(
+            ShellRoute(
+              pageBuilder: (context, state, child) => NoTransitionPage<void>(
                 key: state.pageKey,
-                child: AuthScaffold(
-                  title: 'Welcome Back',
-                  subtitle: 'Sign in',
-                  enableNativeTopBar: true,
-                  formChild: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AppGlassButton(
-                        label: 'Forgot password?',
-                        variant: AppGlassButtonVariant.plain,
-                        expand: false,
-                        onPressed: () => context.push('/forgot-password'),
-                      ),
-                      AppGlassButton(
-                        label: 'Sign In',
-                        variant: AppGlassButtonVariant.prominent,
-                        onPressed: () {},
-                      ),
-                      GoogleAuthSection(
-                        isBusy: false,
-                        onPressed: () {},
-                      ),
-                    ],
+                child: AuthBackgroundShell(child: child),
+              ),
+              routes: [
+                GoRoute(
+                  path: '/login',
+                  pageBuilder: (context, state) => buildAuthRoutePage(
+                    context: context,
+                    key: state.pageKey,
+                    isRootLanding: true,
+                    child: _StatefulLoginProbe(
+                      onInit: () => loginInitCount++,
+                      onOpenForgot: () => context.push('/forgot-password'),
+                    ),
                   ),
                 ),
-              ),
-            ),
-            GoRoute(
-              path: '/forgot-password',
-              builder: (context, state) => AuthScaffold(
-                title: 'Reset Password',
-                subtitle: 'Enter email',
-                onBack: () => context.pop(),
-                formChild: AppGlassButton(
-                  label: 'Send Reset Link',
-                  variant: AppGlassButtonVariant.prominent,
-                  onPressed: () {},
+                GoRoute(
+                  path: '/forgot-password',
+                  pageBuilder: (context, state) => buildAuthRoutePage(
+                    context: context,
+                    key: state.pageKey,
+                    child: _InitCountProbe(
+                      onInit: () => forgotInitCount++,
+                      child: AuthScaffold(
+                        title: 'Reset Password',
+                        subtitle: 'Enter email',
+                        onBack: () => context.pop(),
+                        formChild: AppGlassButton(
+                          label: 'Send Reset Link',
+                          variant: AppGlassButtonVariant.prominent,
+                          onPressed: () {},
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ],
         );
@@ -1162,34 +1174,154 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        expect(loginInitCount, 1);
 
-        // Sign In landing page mounts native iOS 26/27 Liquid Glass ONLY on the
-        // top-right Theme & Language buttons (2), while Sign In & Continue with
-        // Google stay in 120fps pure-Flutter pill Liquid Glass.
-        expect(find.byType(NativeLiquidGlassButton), findsNWidgets(2));
+        // Enter email into Login's OWN internal TextEditingController to prove
+        // _LoginPageState is NEVER unmounted across sequential handoff boundaries.
+        await tester.enterText(find.byType(TextField), 'hasan@example.com');
+        await tester.pump();
+
+        // Sign In landing page mounts genuine native iOS 26/27 Liquid Glass on
+        // Theme, Language, Sign In, AND Continue with Google (4 total) and
+        // NEVER mounts Android UI widgets on iOS.
+        expect(find.byType(NativeLiquidGlassButton), findsNWidgets(4));
+        expect(find.byType(IosGlassButton), findsWidgets);
+        expect(find.byType(IosGoogleAuthButton), findsOneWidget);
+        expect(find.byType(AndroidGlassButton), findsNothing);
+        expect(find.byType(AndroidGoogleAuthButton), findsNothing);
         expect(find.text('Sign In'), findsOneWidget);
-        final googleBtnFinder = find.byKey(const ValueKey('google_liquid_glass_btn'));
-        expect(googleBtnFinder, findsOneWidget);
-        final googleBox =
-            tester.widget<Container>(googleBtnFinder).decoration as BoxDecoration;
-        expect(googleBox.borderRadius, BorderRadius.circular(999));
 
-        // Push Forgot Password -> SecondaryRouteNativeGlassGate immediately
-        // unmounts Login's top-bar UiKitViews so navigation is 100% glitch-free.
+        final googleNative = tester.widget<NativeLiquidGlassButton>(
+          find.byKey(const ValueKey('google_liquid_glass_btn')),
+        );
+        expect(googleNative.sfSymbol, 'brand.google');
+        expect(googleNative.variantName, 'glass');
+
+        // Push Forgot Password -> verify ZERO simultaneous UiKitView overlap
+        // across every phase of the 220ms sequential transition AND zero
+        // State teardown/recreation at t=0ms or t=220ms:
         await tester.tap(find.text('Forgot password?'));
-        await tester.pumpAndSettle();
+        await tester.pump();
+        // Phase 1 (~55ms, t ≈ 0.25): ONLY Login's 4 buttons mounted.
+        await tester.pump(const Duration(milliseconds: 55));
+        expect(find.byType(NativeLiquidGlassButton), findsNWidgets(4));
+        expect(find.text('Sign In'), findsOneWidget);
+        expect(find.text('Send Reset Link'), findsNothing);
+        expect(loginInitCount, 1);
 
+        // Deadband (~110ms, t = 0.50): ZERO native buttons mounted (clean UIKit flush).
+        await tester.pump(const Duration(milliseconds: 55));
         expect(find.byType(NativeLiquidGlassButton), findsNothing);
+
+        // Phase 2 (~165ms, t ≈ 0.75): ONLY Forgot Password's 4 buttons mounted.
+        await tester.pump(const Duration(milliseconds: 55));
+        expect(find.byType(NativeLiquidGlassButton), findsNWidgets(4));
+        expect(find.text('Send Reset Link'), findsOneWidget);
+        expect(find.text('Sign In'), findsNothing);
+        expect(forgotInitCount, 1);
+
+        await tester.pumpAndSettle();
+        expect(find.byType(NativeLiquidGlassButton), findsNWidgets(4));
+        expect(find.byType(AndroidGlassButton), findsNothing);
         expect(find.text('Reset Password'), findsOneWidget);
         expect(find.text('Send Reset Link'), findsOneWidget);
+        // Constant widget topology guarantees zero re-init at t=220ms!
+        expect(forgotInitCount, 1);
+        expect(loginInitCount, 1);
 
-        // Pop back to Login -> native Theme & Language buttons cleanly remount.
-        await tester.tap(find.byTooltip('Back to Sign In'));
+        // Verify edge-swipe gesture and system popRoute CANNOT leave Reset
+        // Password — ONLY tapping the top-bar back arrow button returns to Login.
+        await tester.dragFrom(const Offset(4, 300), const Offset(280, 0));
         await tester.pumpAndSettle();
+        expect(find.text('Reset Password'), findsOneWidget);
+        expect(find.text('Welcome Back'), findsNothing);
 
-        expect(find.byType(NativeLiquidGlassButton), findsNWidgets(2));
+        await router.routerDelegate.popRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Reset Password'), findsOneWidget);
+        expect(find.text('Welcome Back'), findsNothing);
+
+        // Pop back to Login via the top-bar back arrow button -> verify zero
+        // simultaneous overlap in reverse AND typed email preserved inside
+        // _StatefulLoginProbe's own controller.
+        await tester.tap(find.byTooltip('Back to Sign In'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 55));
+        expect(find.byType(NativeLiquidGlassButton), findsNWidgets(4));
+        expect(find.text('Send Reset Link'), findsOneWidget);
+        expect(find.text('Sign In'), findsNothing);
+
+        await tester.pump(const Duration(milliseconds: 55));
+        expect(find.byType(NativeLiquidGlassButton), findsNothing);
+
+        await tester.pumpAndSettle();
+        expect(find.byType(NativeLiquidGlassButton), findsNWidgets(4));
+        expect(find.byType(AndroidGlassButton), findsNothing);
         expect(find.text('Welcome Back'), findsOneWidget);
         expect(find.text('Sign In'), findsOneWidget);
+        expect(loginInitCount, 1);
+        expect(find.text('hasan@example.com'), findsOneWidget);
+
+        // Verify strict Android isolation: zero iOS widgets when running on Android.
+        PlatformLiquidGlass.isIosNativeOverride = false;
+        await tester.pumpWidget(
+          _wrapTestApp(
+            child: Theme(
+              data: AppTheme.light().copyWith(platform: TargetPlatform.android),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppGlassButton(label: 'Android Primary', onPressed: () {}),
+                  AppGlassIconButton(
+                    icon: LucideIcons.moon,
+                    sfSymbol: 'moon',
+                    onPressed: () {},
+                  ),
+                  GoogleAuthSection(isBusy: false, onPressed: () {}),
+                  GlassPillButton(label: 'Android Pill', onTap: () {}),
+                  GlassSegmentedControl<int>(
+                    selected: 0,
+                    onChanged: (_) {},
+                    segments: const [
+                      GlassSegment(value: 0, label: 'A'),
+                      GlassSegment(value: 1, label: 'B'),
+                    ],
+                  ),
+                  AppAdaptiveBottomNavBar(
+                    currentIndex: 0,
+                    onSelect: (_) {},
+                    items: const [
+                      AppBottomNavItem(
+                        label: 'Home',
+                        icon: LucideIcons.house,
+                        sfSymbol: 'house',
+                      ),
+                      AppBottomNavItem(
+                        label: 'Add',
+                        icon: LucideIcons.circlePlus,
+                        sfSymbol: 'plus.circle',
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AndroidGlassButton), findsOneWidget);
+        expect(find.byType(AndroidGlassIconButton), findsOneWidget);
+        expect(find.byType(AndroidGoogleAuthButton), findsOneWidget);
+        expect(find.byType(AndroidGlassPillButton), findsOneWidget);
+        expect(find.byType(AndroidGlassSegmentedControl<int>), findsOneWidget);
+        expect(find.byType(AndroidBottomNavBar), findsOneWidget);
+        expect(find.byType(IosGlassButton), findsNothing);
+        expect(find.byType(IosGlassIconButton), findsNothing);
+        expect(find.byType(IosGoogleAuthButton), findsNothing);
+        expect(find.byType(IosGlassPillButton), findsNothing);
+        expect(find.byType(IosGlassSegmentedControl<int>), findsNothing);
+        expect(find.byType(IosBottomNavBar), findsNothing);
       },
     );
 
@@ -1278,7 +1410,277 @@ void main() {
       expect(find.text('154.5'), findsOneWidget);
       expect(find.text('155'), findsOneWidget);
     });
+
+    testWidgets(
+      'GlassConfirmDialog(waitForDismissAnimation: true) resolves only after exit animation finishes',
+      (tester) async {
+        PlatformLiquidGlass.isIosNativeOverride = true;
+        bool? dialogResult;
+
+        await tester.pumpWidget(
+          _wrapTestApp(
+            child: Builder(
+              builder: (ctx) => ElevatedButton(
+                onPressed: () async {
+                  dialogResult = await GlassConfirmDialog.show(
+                    ctx,
+                    title: 'Sign out?',
+                    message: 'Confirm sign out',
+                    confirmLabel: 'Confirm Sign Out',
+                    waitForDismissAnimation: true,
+                  );
+                },
+                child: const Text('Trigger Sign Out'),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Trigger Sign Out'));
+        await tester.pumpAndSettle();
+        expect(find.text('Confirm Sign Out'), findsOneWidget);
+
+        // Tap confirm -> dialog begins 210ms exit fade; future must NOT resolve yet.
+        await tester.tap(find.text('Confirm Sign Out'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(dialogResult, isNull);
+
+        // After exit animation finishes -> route is removed and future resolves true.
+        await tester.pumpAndSettle();
+        expect(dialogResult, isTrue);
+        expect(find.text('Confirm Sign Out'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'AppShellHeader mounts native iOS 26/27 Liquid Glass Refresh next to Today Rate, shows spinner during refresh, hides on modal cover, and isolates Android UI',
+      (tester) async {
+        PlatformLiquidGlass.isIosNativeOverride = true;
+        final connectivity = ConnectivityMonitor(
+          overrideStream: const Stream<bool>.empty(),
+          initialOnline: true,
+          debounceDuration: Duration.zero,
+        );
+        await connectivity.initialize();
+
+        final fetchCompleter = Completer<LiveExchangeRateEntity>();
+        var fetchCount = 0;
+        bool? lastForceRefresh;
+        final fakeLiveRepo = _ControllableLiveExchangeRateRepository(
+          onFetch: ({required bool forceRefresh}) {
+            fetchCount++;
+            lastForceRefresh = forceRefresh;
+            return fetchCompleter.future;
+          },
+        );
+
+        final settingsCtrl = AppSettingsController(
+          repository: _InMemorySettingsRepository(),
+          connectivityMonitor: connectivity,
+          fetchLiveExchangeRate: FetchLiveExchangeRateUseCase(fakeLiveRepo),
+        );
+        final refreshCtrl = AppRefreshController(
+          settingsController: settingsCtrl,
+          minFeedbackDuration: Duration.zero,
+        );
+        Get.put<AppSettingsController>(settingsCtrl);
+        Get.put<AppRefreshController>(refreshCtrl);
+        addTearDown(() {
+          Get.reset();
+          connectivity.dispose();
+        });
+
+        await tester.pumpWidget(
+          _wrapTestApp(
+            child: const AppShellHeader(
+              currentIndex: 0,
+              showBrand: true,
+              hideNativeChrome: false,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // iOS 26/27: mounts BOTH Today's Rate pill and Refresh circle in native
+        // Liquid Glass (`NativeLiquidGlassButton`) with ZERO Android widgets.
+        expect(find.byType(IosGlassButton), findsOneWidget);
+        expect(find.byType(IosGlassIconButton), findsOneWidget);
+        expect(find.byType(AndroidGlassButton), findsNothing);
+        expect(find.byType(AndroidGlassIconButton), findsNothing);
+        expect(find.byType(NativeLiquidGlassButton), findsNWidgets(2));
+
+        final refreshNativeBefore = tester.widget<NativeLiquidGlassButton>(
+          find.descendant(
+            of: find.byKey(const ValueKey('app_header_refresh_btn')),
+            matching: find.byType(NativeLiquidGlassButton),
+          ),
+        );
+        expect(refreshNativeBefore.sfSymbol, 'arrow.clockwise');
+        expect(refreshNativeBefore.isIconOnly, isTrue);
+        expect(refreshNativeBefore.variantName, 'glass');
+        expect(refreshNativeBefore.height, 38);
+        expect(refreshNativeBefore.isLoading, isFalse);
+
+        // Tap Refresh -> switches native button into loading state & triggers
+        // forceRefresh on live rate; second tap while busy is ignored.
+        await tester.tap(find.byKey(const ValueKey('app_header_refresh_btn')));
+        await tester.pump();
+        expect(fetchCount, 1);
+        expect(lastForceRefresh, isTrue);
+
+        final refreshNativeBusy = tester.widget<NativeLiquidGlassButton>(
+          find.descendant(
+            of: find.byKey(const ValueKey('app_header_refresh_btn')),
+            matching: find.byType(NativeLiquidGlassButton),
+          ),
+        );
+        expect(refreshNativeBusy.isLoading, isTrue);
+
+        // Second tap while refreshing must not start a duplicate refresh.
+        await tester.tap(find.byKey(const ValueKey('app_header_refresh_btn')));
+        await tester.pump();
+        expect(fetchCount, 1);
+
+        // Complete refresh -> spinner stops & confirmation toast appears.
+        fetchCompleter.complete(
+          LiveExchangeRateEntity(
+            market: ExchangeRateQuote(
+              buyCanonical: 15500,
+              sellCanonical: 15600,
+              midCanonical: 15550,
+              timestampUtc: DateTime.utc(2026, 12, 8, 16, 0),
+            ),
+            centralBank: ExchangeRateQuote(
+              buyCanonical: 13400,
+              sellCanonical: 13500,
+              midCanonical: 13450,
+              timestampUtc: DateTime.utc(2026, 12, 8, 2, 0),
+            ),
+            timestampUtc: DateTime.utc(2026, 12, 8, 16, 0),
+            fetchedAtUtc: DateTime.utc(2026, 12, 8, 16, 0),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final refreshNativeDone = tester.widget<NativeLiquidGlassButton>(
+          find.descendant(
+            of: find.byKey(const ValueKey('app_header_refresh_btn')),
+            matching: find.byType(NativeLiquidGlassButton),
+          ),
+        );
+        expect(refreshNativeDone.isLoading, isFalse);
+        expect(find.text('Data refreshed'), findsOneWidget);
+
+        // When a modal covers the shell (`hideNativeChrome: true`), BOTH header
+        // native buttons unmount cleanly so zero background UiKitViews leak.
+        await tester.pumpWidget(
+          _wrapTestApp(
+            child: const AppShellHeader(
+              currentIndex: 0,
+              showBrand: true,
+              hideNativeChrome: true,
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(find.byType(NativeLiquidGlassButton), findsNothing);
+
+        // Android: renders strictly AndroidGlassButton + AndroidGlassIconButton
+        // matching Android Material theme, with CircularProgressIndicator when loading.
+        PlatformLiquidGlass.isIosNativeOverride = false;
+        refreshCtrl.isRefreshing.value = true;
+        await tester.pumpWidget(
+          _wrapTestApp(
+            child: Theme(
+              data: AppTheme.light().copyWith(platform: TargetPlatform.android),
+              child: const AppShellHeader(
+                currentIndex: 0,
+                showBrand: true,
+                hideNativeChrome: false,
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.byType(AndroidGlassButton), findsOneWidget);
+        expect(find.byType(AndroidGlassIconButton), findsOneWidget);
+        expect(find.byType(IosGlassButton), findsNothing);
+        expect(find.byType(IosGlassIconButton), findsNothing);
+        expect(find.byType(NativeLiquidGlassButton), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('app_header_refresh_btn')),
+            matching: find.byType(CircularProgressIndicator),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
   });
+}
+
+class _StatefulLoginProbe extends StatefulWidget {
+  const _StatefulLoginProbe({
+    required this.onInit,
+    required this.onOpenForgot,
+  });
+
+  final VoidCallback onInit;
+  final VoidCallback onOpenForgot;
+
+  @override
+  State<_StatefulLoginProbe> createState() => _StatefulLoginProbeState();
+}
+
+class _StatefulLoginProbeState extends State<_StatefulLoginProbe> {
+  final TextEditingController _emailCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.onInit();
+  }
+
+  @override
+  void dispose() {
+    _emailCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AuthScaffold(
+      title: 'Welcome Back',
+      subtitle: 'Sign in',
+      formChild: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          GlassTextField(
+            controller: _emailCtrl,
+            label: 'Email',
+            hintText: 'name@example.com',
+          ),
+          AppGlassButton(
+            label: 'Forgot password?',
+            variant: AppGlassButtonVariant.plain,
+            expand: false,
+            onPressed: widget.onOpenForgot,
+          ),
+          AppGlassButton(
+            label: 'Sign In',
+            variant: AppGlassButtonVariant.prominent,
+            onPressed: () {},
+          ),
+          GoogleAuthSection(
+            isBusy: false,
+            onPressed: () {},
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _InitCountProbe extends StatefulWidget {
@@ -1370,5 +1772,20 @@ class _FakeLiveExchangeRateRepository implements LiveExchangeRateRepository {
     bool forceRefresh = false,
   }) async {
     return entity;
+  }
+}
+
+class _ControllableLiveExchangeRateRepository
+    implements LiveExchangeRateRepository {
+  _ControllableLiveExchangeRateRepository({required this.onFetch});
+  final Future<LiveExchangeRateEntity> Function({required bool forceRefresh})
+      onFetch;
+
+  @override
+  Future<LiveExchangeRateEntity> fetchLatestUsdRate({
+    String lang = 'en',
+    bool forceRefresh = false,
+  }) {
+    return onFetch(forceRefresh: forceRefresh);
   }
 }

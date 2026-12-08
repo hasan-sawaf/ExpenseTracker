@@ -1001,4 +1001,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get toastLiveRateActivated => 'تم تفعيل سعر الصرف المباشر';
+
+  @override
+  String get refreshAppTooltip => 'تحديث';
+
+  @override
+  String get appRefreshedToast => 'تم تحديث البيانات';
+
+  @override
+  String get appRefreshedOfflineToast => 'غير متصل — تم تحديث البيانات المحلية';
 }

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -221,7 +219,6 @@ class NativeLiquidGlassButton extends StatefulWidget {
     this.isLoading = false,
     this.fixedWidth,
     this.horizontalPadding,
-    this.backingPlaceholder,
     super.key,
   });
 
@@ -240,12 +237,6 @@ class NativeLiquidGlassButton extends StatefulWidget {
   final double? fixedWidth;
   final double? horizontalPadding;
 
-  /// Optional pixel-matched pure-Flutter capsule painted on Slice 0 directly
-  /// behind `UiKitView` ONLY during the 1–2 frames UIKit takes to create and
-  /// composite a newly-mounted prominent `UIButton` (eliminates any 1-frame
-  /// blank disappearance on route return with zero extra overlay).
-  final Widget? backingPlaceholder;
-
   @override
   State<NativeLiquidGlassButton> createState() =>
       _NativeLiquidGlassButtonState();
@@ -254,8 +245,6 @@ class NativeLiquidGlassButton extends StatefulWidget {
 class _NativeLiquidGlassButtonState extends State<NativeLiquidGlassButton> {
   MethodChannel? _channel;
   Map<String, dynamic>? _lastParams;
-  bool _platformViewReady = false;
-  Timer? _readyTimer;
 
   Map<String, dynamic> _buildParams(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -321,8 +310,6 @@ class _NativeLiquidGlassButtonState extends State<NativeLiquidGlassButton> {
 
   @override
   void dispose() {
-    _readyTimer?.cancel();
-    _readyTimer = null;
     _channel?.setMethodCallHandler(null);
     super.dispose();
   }
@@ -339,14 +326,6 @@ class _NativeLiquidGlassButtonState extends State<NativeLiquidGlassButton> {
       }
       return null;
     });
-    if (!_platformViewReady && widget.backingPlaceholder != null) {
-      _readyTimer?.cancel();
-      _readyTimer = Timer(const Duration(milliseconds: 45), () {
-        if (mounted && !_platformViewReady) {
-          setState(() => _platformViewReady = true);
-        }
-      });
-    }
   }
 
   Future<void> _pushUpdate() async {
@@ -387,34 +366,18 @@ class _NativeLiquidGlassButtonState extends State<NativeLiquidGlassButton> {
     final creationParams = _buildParams(context);
     _lastParams ??= creationParams;
 
-    final uiKitView = UiKitView(
-      viewType: 'expense_tracker/liquid_glass_button',
-      creationParams: creationParams,
-      creationParamsCodec: const StandardMessageCodec(),
-      onPlatformViewCreated: _onPlatformViewCreated,
-      gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
-        Factory<TapGestureRecognizer>(() => TapGestureRecognizer()),
-      },
-    );
-
-    if (widget.backingPlaceholder != null && !_platformViewReady) {
-      return SizedBox(
-        width: width,
-        height: widget.height,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            IgnorePointer(child: widget.backingPlaceholder!),
-            uiKitView,
-          ],
-        ),
-      );
-    }
-
     return SizedBox(
       width: width,
       height: widget.height,
-      child: uiKitView,
+      child: UiKitView(
+        viewType: 'expense_tracker/liquid_glass_button',
+        creationParams: creationParams,
+        creationParamsCodec: const StandardMessageCodec(),
+        onPlatformViewCreated: _onPlatformViewCreated,
+        gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
+          Factory<TapGestureRecognizer>(() => TapGestureRecognizer()),
+        },
+      ),
     );
   }
 }

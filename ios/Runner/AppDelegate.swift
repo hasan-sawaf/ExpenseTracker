@@ -87,27 +87,38 @@ fileprivate final class ExpenseTrackerLiquidGlassButtonFactory: NSObject, Flutte
 
 /// Synchronously sizes its hosted native UIKit control inside
 /// `UIView.performWithoutAnimation` the instant Flutter assigns non-zero
-/// PlatformView bounds — eliminating AutoLayout deferral and Frame-0 flash.
+/// PlatformView bounds — eliminating AutoLayout deferral and Frame-0 black
+/// `CABackdropLayer` artifacts when `UiKitView` starts at `CGRect.zero`.
 fileprivate final class _ImmediateLayoutContainer: UIView {
   weak var hostedControl: UIView?
   var clipToCapsule: Bool = false
 
   override func layoutSubviews() {
     super.layoutSubviews()
-    guard let hosted = hostedControl, bounds.width > 0, bounds.height > 0 else { return }
-    if clipToCapsule {
-      clipsToBounds = true
-      if #available(iOS 26.0, *) {
-        cornerConfiguration = .capsule()
-      } else {
-        layer.cornerCurve = .continuous
-        layer.cornerRadius = min(bounds.width, bounds.height) * 0.5
-      }
+    guard let hosted = hostedControl else { return }
+    guard bounds.width > 0, bounds.height > 0 else {
+      hosted.isHidden = true
+      return
     }
-    if hosted.frame != bounds {
-      UIView.performWithoutAnimation {
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    defer { CATransaction.commit() }
+    UIView.performWithoutAnimation {
+      if clipToCapsule {
+        clipsToBounds = true
+        if #available(iOS 26.0, *) {
+          cornerConfiguration = .capsule()
+        } else {
+          layer.cornerCurve = .continuous
+          layer.cornerRadius = min(bounds.width, bounds.height) * 0.5
+        }
+      }
+      if hosted.frame != bounds {
         hosted.frame = bounds
         hosted.layoutIfNeeded()
+      }
+      if hosted.isHidden {
+        hosted.isHidden = false
       }
     }
   }
@@ -143,10 +154,13 @@ fileprivate final class ExpenseTrackerLiquidGlassButtonPlatformView: NSObject, F
 
     container.backgroundColor = .clear
     container.isOpaque = false
-    container.clipsToBounds = false
+    container.clipsToBounds = true
     container.hostedControl = button
 
+    button.backgroundColor = .clear
+    button.isOpaque = false
     button.frame = container.bounds
+    button.isHidden = container.bounds.width <= 0 || container.bounds.height <= 0
     button.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     button.addTarget(self, action: #selector(handleTap), for: .touchUpInside)
     container.addSubview(button)
@@ -208,9 +222,10 @@ fileprivate final class ExpenseTrackerLiquidGlassButtonPlatformView: NSObject, F
     defer { CATransaction.commit() }
 
     UIView.performWithoutAnimation {
-      container.clipToCapsule = isIconOnly
-      if isIconOnly {
-        container.clipsToBounds = true
+      let shouldClip = variant != "plain"
+      container.clipToCapsule = shouldClip
+      container.clipsToBounds = shouldClip
+      if shouldClip {
         if #available(iOS 26.0, *) {
           container.cornerConfiguration = .capsule()
         } else if container.bounds.width > 0, container.bounds.height > 0 {
@@ -314,15 +329,23 @@ fileprivate final class ExpenseTrackerLiquidGlassButtonPlatformView: NSObject, F
         }
       }
 
-      if !isLoading, let symbolName = sfSymbol, !symbolName.isEmpty,
-         let symbolImg = UIImage(systemName: symbolName) {
-        config.image = symbolImg
-        config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(
-          pointSize: iconSize,
-          weight: .semibold
-        )
-        config.imagePadding = isIconOnly ? 0 : 6
-        config.imagePlacement = .leading
+      if !isLoading, let symbolName = sfSymbol, !symbolName.isEmpty {
+        if symbolName == "brand.google" {
+          config.image = Self.renderGoogleMark(size: max(18, iconSize))
+          config.preferredSymbolConfigurationForImage = nil
+          config.imagePadding = 10
+          config.imagePlacement = .leading
+        } else if let symbolImg = UIImage(systemName: symbolName) {
+          config.image = symbolImg
+          config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(
+            pointSize: iconSize,
+            weight: .semibold
+          )
+          config.imagePadding = isIconOnly ? 0 : 6
+          config.imagePlacement = .leading
+        } else {
+          config.image = nil
+        }
       } else {
         config.image = nil
       }
@@ -332,9 +355,90 @@ fileprivate final class ExpenseTrackerLiquidGlassButtonPlatformView: NSObject, F
     } else {
       button.setTitle(isIconOnly || isLoading ? nil : label, for: .normal)
       if let symbolName = sfSymbol, !symbolName.isEmpty {
-        button.setImage(UIImage(systemName: symbolName), for: .normal)
+        if symbolName == "brand.google" {
+          button.setImage(Self.renderGoogleMark(size: max(18, iconSize)), for: .normal)
+        } else {
+          button.setImage(UIImage(systemName: symbolName), for: .normal)
+        }
       }
     }
+  }
+
+  private static var googleMarkCache: [Int: UIImage] = [:]
+
+  /// Renders the official 4-color Google "G" mark at native retina resolution
+  /// with `.alwaysOriginal` so Apple's `UIButton.Configuration.glass()` keeps
+  /// all four vivid brand colors intact on top of optical Liquid Glass.
+  private static func renderGoogleMark(size: CGFloat) -> UIImage {
+    let key = Int(size.rounded())
+    if let cached = googleMarkCache[key] {
+      return cached
+    }
+
+    let format = UIGraphicsImageRendererFormat.preferred()
+    format.opaque = false
+    let renderer = UIGraphicsImageRenderer(
+      size: CGSize(width: size, height: size),
+      format: format
+    )
+    let img = renderer.image { ctx in
+      let cg = ctx.cgContext
+      let center = CGPoint(x: size / 2, y: size / 2)
+      let stroke = size * 0.21
+      let radius = (size - stroke) / 2
+
+      func drawArc(start: CGFloat, sweep: CGFloat, hex: UInt32) {
+        let color = UIColor(
+          red: CGFloat((hex >> 16) & 0xFF) / 255.0,
+          green: CGFloat((hex >> 8) & 0xFF) / 255.0,
+          blue: CGFloat(hex & 0xFF) / 255.0,
+          alpha: 1.0
+        )
+        cg.saveGState()
+        cg.setStrokeColor(color.cgColor)
+        cg.setLineWidth(stroke)
+        cg.setLineCap(.butt)
+        cg.addArc(
+          center: center,
+          radius: radius,
+          startAngle: start,
+          endAngle: start + sweep,
+          clockwise: false
+        )
+        cg.strokePath()
+        cg.restoreGState()
+      }
+
+      // Red (top-left -> top-right)
+      drawArc(start: -.pi * 0.84, sweep: .pi * 0.62, hex: 0xEA4335)
+      // Yellow (left)
+      drawArc(start: .pi * 0.78, sweep: .pi * 0.39, hex: 0xFBBC05)
+      // Green (bottom)
+      drawArc(start: .pi * 0.19, sweep: .pi * 0.60, hex: 0x34A853)
+      // Blue (right bottom curve)
+      drawArc(start: -.pi * 0.03, sweep: .pi * 0.24, hex: 0x4285F4)
+
+      // Blue horizontal crossbar of the "G"
+      let blue = UIColor(
+        red: 0x42 / 255.0,
+        green: 0x85 / 255.0,
+        blue: 0xF4 / 255.0,
+        alpha: 1.0
+      )
+      cg.setFillColor(blue.cgColor)
+      let barHeight = stroke * 0.96
+      cg.fill(
+        CGRect(
+          x: center.x,
+          y: center.y - barHeight / 2,
+          width: size / 2 - stroke * 0.05,
+          height: barHeight
+        )
+      )
+    }.withRenderingMode(.alwaysOriginal)
+
+    googleMarkCache[key] = img
+    return img
   }
 }
 

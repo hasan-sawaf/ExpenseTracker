@@ -1341,5 +1341,17 @@
   "toastLiveRateActivated": "Live exchange rate active",
   "@toastLiveRateActivated": {
     "description": "Toast shown after applying and activating live API exchange rate"
+  },
+  "refreshAppTooltip": "Refresh",
+  "@refreshAppTooltip": {
+    "description": "Tooltip and accessibility label for the global header refresh button"
+  },
+  "appRefreshedToast": "Data refreshed",
+  "@appRefreshedToast": {
+    "description": "Toast shown after the global refresh finishes online"
+  },
+  "appRefreshedOfflineToast": "Offline — local data refreshed",
+  "@appRefreshedOfflineToast": {
+    "description": "Toast shown after the global refresh finishes while offline"
   }
 }

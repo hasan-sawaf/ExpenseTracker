@@ -1957,6 +1957,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Live exchange rate active'**
   String get toastLiveRateActivated;
+
+  /// Tooltip and accessibility label for the global header refresh button
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get refreshAppTooltip;
+
+  /// Toast shown after the global refresh finishes online
+  ///
+  /// In en, this message translates to:
+  /// **'Data refreshed'**
+  String get appRefreshedToast;
+
+  /// Toast shown after the global refresh finishes while offline
+  ///
+  /// In en, this message translates to:
+  /// **'Offline — local data refreshed'**
+  String get appRefreshedOfflineToast;
 }
 
 class _AppLocalizationsDelegate

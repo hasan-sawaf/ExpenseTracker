@@ -247,27 +247,6 @@ class _RegisterPageState extends State<RegisterPage> {
             ],
           ),
         ),
-        footer: Wrap(
-          alignment: WrapAlignment.center,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 6,
-          children: [
-            Text(
-              l10n.authHaveAccountPrompt,
-              style: TextStyle(fontSize: 14, color: tokens.textMuted),
-            ),
-            AppGlassButton(
-              label: l10n.authSignInBtn,
-              variant: AppGlassButtonVariant.plain,
-              tint: tokens.primary,
-              height: 34,
-              expand: false,
-              fontSize: 14,
-              horizontalPadding: 6,
-              onPressed: isBusy ? null : _goBackToLogin,
-            ),
-          ],
-        ),
       );
     });
   }
