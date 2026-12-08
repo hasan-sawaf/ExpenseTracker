@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/platform/platform_liquid_glass.dart';
+import 'package:expense_tracker/core/platform/ui/android/android_bottom_nav_bar.dart';
+import 'package:expense_tracker/core/platform/ui/ios/ios_bottom_nav_bar.dart';
 import 'package:expense_tracker/core/security/secure_storage_service.dart';
 import 'package:expense_tracker/core/session/account_session_coordinator.dart';
 import 'package:expense_tracker/core/storage/account_hive_storage.dart';
@@ -9,12 +11,15 @@ import 'package:expense_tracker/core/sync/connectivity_monitor.dart';
 import 'package:expense_tracker/core/sync/offline_sync_engine.dart';
 import 'package:expense_tracker/core/theme/app_theme.dart';
 import 'package:expense_tracker/features/add_edit_transaction/presentation/controllers/transaction_form_controller.dart';
+import 'package:expense_tracker/features/add_edit_transaction/presentation/views/add_entry_page.dart';
 import 'package:expense_tracker/features/auth/data/firebase_auth_service.dart';
 import 'package:expense_tracker/features/auth/domain/entities/app_user.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:expense_tracker/features/conversions/presentation/views/exchanges_page.dart';
+import 'package:expense_tracker/features/navigation/presentation/views/app_shell_view.dart';
 import 'package:expense_tracker/features/overview/presentation/controllers/overview_controller.dart';
 import 'package:expense_tracker/features/overview/presentation/views/overview_page.dart';
+import 'package:expense_tracker/features/profile/presentation/views/profile_page.dart';
 import 'package:expense_tracker/features/settings/domain/entities/app_settings.dart';
 import 'package:expense_tracker/features/settings/domain/entities/exchange_rate_entities.dart';
 import 'package:expense_tracker/features/settings/domain/repositories/settings_repository.dart';
@@ -30,10 +35,12 @@ import 'package:expense_tracker/features/transactions/domain/usecases/compute_mo
 import 'package:expense_tracker/features/transactions/domain/usecases/filter_transactions_usecase.dart';
 import 'package:expense_tracker/features/transactions/domain/usecases/transaction_usecases.dart';
 import 'package:expense_tracker/features/transactions/domain/usecases/validate_transaction_usecase.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     as flutter_localizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -163,10 +170,12 @@ Future<({TransactionsController txCtrl, OverviewController overviewCtrl})>
     secureStorage: secure,
     legacyPrefs: prefs,
   );
-  final syncEngine = OfflineSyncEngine(
-    storage: storage,
-    connectivity: connectivity,
-    observeLifecycle: false,
+  final syncEngine = Get.put<OfflineSyncEngine>(
+    OfflineSyncEngine(
+      storage: storage,
+      connectivity: connectivity,
+      observeLifecycle: false,
+    ),
   );
   final coordinator = AccountSessionCoordinator(
     storage: storage,
@@ -457,5 +466,305 @@ void main() {
     await tester.tap(giftBtn);
     await tester.pumpAndSettle();
     expect(ctx.txCtrl.filter.value.categories, {TransactionCategory.gift});
+  });
+
+  testWidgets(
+      'Re-tapping active tab on AndroidBottomNavBar scrolls Overview, Exchange, and History back to top',
+      (tester) async {
+    PlatformLiquidGlass.isIosNativeOverride = false;
+    final items = _buildSampleTransactions();
+    final ctx = await _setupControllers(tester, initialItems: items);
+    ctx.overviewCtrl.summary.value = const ComputeMonthlySummaryUseCase()(
+      transactions: items,
+      year: DateTime.now().toUtc().year,
+      month: DateTime.now().toUtc().month,
+      currentRate: 15000,
+    );
+
+    final router = GoRouter(
+      initialLocation: '/overview',
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (context, state, shell) =>
+              AppShellView(navigationShell: shell),
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/overview',
+                  builder: (_, _) => const OverviewPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/add',
+                  builder: (_, _) => const AddEntryPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/exchanges',
+                  builder: (_, _) => const ExchangesPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/transactions',
+                  builder: (_, _) => const TransactionsPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/profile',
+                  builder: (_, _) => const ProfilePage(),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    tester.view.physicalSize = const Size(430, 740);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      MaterialApp.router(
+        theme: AppTheme.light(),
+        themeAnimationDuration: Duration.zero,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+          // ignore: deprecated_member_use
+          flutter_localizations.GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Future<double> scrollOffsetOf(Finder parent) async {
+      final state = tester.state<ScrollableState>(
+        find.descendant(of: parent, matching: find.byType(Scrollable)),
+      );
+      return state.position.pixels;
+    }
+
+    // 1. Overview scroll down -> re-tap Overview tab in AndroidBottomNavBar -> scrolls to 0
+    final overviewScroll = find.byKey(const ValueKey('overview_scrollable_body'));
+    await tester.drag(overviewScroll, const Offset(0, -320));
+    await tester.pumpAndSettle();
+    expect(await scrollOffsetOf(overviewScroll), greaterThan(120));
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AndroidBottomNavBar),
+        matching: find.text('Overview'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(await scrollOffsetOf(overviewScroll), 0.0);
+
+    // 2. Switch to Exchange -> scroll down -> re-tap Exchange tab -> scrolls to 0
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AndroidBottomNavBar),
+        matching: find.text('Exchange'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final exchangeScroll = find.byKey(const ValueKey('exchanges_scroll_view'));
+    await tester.drag(exchangeScroll, const Offset(0, -320));
+    await tester.pumpAndSettle();
+    expect(await scrollOffsetOf(exchangeScroll), greaterThan(120));
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AndroidBottomNavBar),
+        matching: find.text('Exchange'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(await scrollOffsetOf(exchangeScroll), 0.0);
+
+    // 3. Switch to History -> scroll down -> re-tap History tab -> scrolls to 0
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AndroidBottomNavBar),
+        matching: find.text('History'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final historyScroll =
+        find.byKey(const ValueKey('transactions_scrollable_cards'));
+    await tester.drag(historyScroll, const Offset(0, -320));
+    await tester.pumpAndSettle();
+    expect(await scrollOffsetOf(historyScroll), greaterThan(120));
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AndroidBottomNavBar),
+        matching: find.text('History'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(await scrollOffsetOf(historyScroll), 0.0);
+  });
+
+  testWidgets(
+      'Re-tapping active tab via native iOS IosBottomNavBar channel scrolls Overview, Exchange, and History back to top',
+      (tester) async {
+    PlatformLiquidGlass.isIosNativeOverride = true;
+    final items = _buildSampleTransactions();
+    final ctx = await _setupControllers(tester, initialItems: items);
+    ctx.overviewCtrl.summary.value = const ComputeMonthlySummaryUseCase()(
+      transactions: items,
+      year: DateTime.now().toUtc().year,
+      month: DateTime.now().toUtc().month,
+      currentRate: 15000,
+    );
+
+    final router = GoRouter(
+      initialLocation: '/overview',
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (context, state, shell) =>
+              AppShellView(navigationShell: shell),
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/overview',
+                  builder: (_, _) => const OverviewPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/add',
+                  builder: (_, _) => const AddEntryPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/exchanges',
+                  builder: (_, _) => const ExchangesPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/transactions',
+                  builder: (_, _) => const TransactionsPage(),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/profile',
+                  builder: (_, _) => const ProfilePage(),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    tester.view.physicalSize = const Size(430, 740);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      MaterialApp.router(
+        theme: AppTheme.light(),
+        themeAnimationDuration: Duration.zero,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+          // ignore: deprecated_member_use
+          flutter_localizations.GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(IosBottomNavBar), findsOneWidget);
+
+    Future<void> simulateIosNativeRetap(int displayIndex) async {
+      final bytes = const StandardMethodCodec().encodeMethodCall(
+        MethodCall('tabTapped', {'index': displayIndex}),
+      );
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'com.expensetracker/native_tab_bar',
+        bytes,
+        (_) {},
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<double> scrollOffsetOf(Finder parent) async {
+      final state = tester.state<ScrollableState>(
+        find.descendant(of: parent, matching: find.byType(Scrollable)),
+      );
+      return state.position.pixels;
+    }
+
+    // Overview scroll & native iOS tabTapped re-tap
+    final overviewScroll = find.byKey(const ValueKey('overview_scrollable_body'));
+    await tester.drag(overviewScroll, const Offset(0, -320));
+    await tester.pumpAndSettle();
+    expect(await scrollOffsetOf(overviewScroll), greaterThan(120));
+
+    await simulateIosNativeRetap(0);
+    expect(await scrollOffsetOf(overviewScroll), 0.0);
+
+    // Switch to Exchange via router -> scroll & re-tap index 2 -> scrolls to 0
+    router.go('/exchanges');
+    await tester.pumpAndSettle();
+    final exchangeScroll = find.byKey(const ValueKey('exchanges_scroll_view'));
+    await tester.drag(exchangeScroll, const Offset(0, -320));
+    await tester.pumpAndSettle();
+    expect(await scrollOffsetOf(exchangeScroll), greaterThan(120));
+
+    await simulateIosNativeRetap(2);
+    expect(await scrollOffsetOf(exchangeScroll), 0.0);
+
+    // Switch to History -> scroll & re-tap index 3 -> scrolls to 0
+    router.go('/transactions');
+    await tester.pumpAndSettle();
+    final historyScroll =
+        find.byKey(const ValueKey('transactions_scrollable_cards'));
+    await tester.drag(historyScroll, const Offset(0, -320));
+    await tester.pumpAndSettle();
+    expect(await scrollOffsetOf(historyScroll), greaterThan(120));
+
+    await simulateIosNativeRetap(3);
+    expect(await scrollOffsetOf(historyScroll), 0.0);
   });
 }

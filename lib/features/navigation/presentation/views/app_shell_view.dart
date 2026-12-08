@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:expense_tracker/core/constants/app_assets.dart';
 import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
@@ -12,6 +14,7 @@ import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/keyboard_dismiss_scope.dart';
 import 'package:expense_tracker/core/widgets/navigation/app_adaptive_bottom_nav_bar.dart';
+import 'package:expense_tracker/core/widgets/navigation/tab_scroll_coordinator.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:expense_tracker/features/navigation/presentation/controllers/app_refresh_controller.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
@@ -25,18 +28,29 @@ import 'package:material_ui/material_ui.dart';
 /// Adaptive Liquid Glass shell driven by [GoRouter] [StatefulNavigationShell].
 ///
 /// Mobile uses a single uncluttered header (Greeting/Title + Rate Chip) and a
-/// 4-tab floating glass bottom bar (Overview, Add, History, Profile).
-class AppShellView extends StatelessWidget {
+/// 5-tab floating glass bottom bar (Overview, Add, Exchange, History, Profile).
+class AppShellView extends StatefulWidget {
   const AppShellView({required this.navigationShell, super.key});
 
   final StatefulNavigationShell navigationShell;
 
+  @override
+  State<AppShellView> createState() => _AppShellViewState();
+}
+
+class _AppShellViewState extends State<AppShellView> {
+  final TabScrollCoordinator _scrollCoordinator = TabScrollCoordinator();
+
   void _goBranch(int index) {
     dismissKeyboard();
-    navigationShell.goBranch(
+    final isRetap = index == widget.navigationShell.currentIndex;
+    widget.navigationShell.goBranch(
       index,
-      initialLocation: index == navigationShell.currentIndex,
+      initialLocation: isRetap,
     );
+    if (isRetap) {
+      unawaited(_scrollCoordinator.scrollToTop(index));
+    }
   }
 
   @override
@@ -96,98 +110,106 @@ class AppShellView extends StatelessWidget {
         final hideBackgroundNative =
             isShellCovered || NativeBackdropFreeze.unmountNativeViews.value;
 
-        final Widget liveShell = ActiveBranchScope(
-          activeIndex: navigationShell.currentIndex,
-          isCoveredByModal: hideBackgroundNative,
-          child: AmbientBackground(
-            child: isDesktop
-                ? Scaffold(
-                    backgroundColor: Colors.transparent,
-                    body: Row(
-                      children: [
-                        _DesktopSidebar(
-                          currentIndex: navigationShell.currentIndex,
-                          onSelect: _goBranch,
-                          l10n: l10n,
-                        ),
-                        Expanded(
-                          child: Column(
-                            children: [
-                               AppShellHeader(
-                                currentIndex: navigationShell.currentIndex,
-                                showBrand: false,
-                                hideNativeChrome: hideBackgroundNative,
-                              ),
-                              Expanded(child: navigationShell),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                : Scaffold(
-                    backgroundColor: Colors.transparent,
-                    // Prevent Scaffold from shrinking the whole screen & squishing
-                    // the native iOS Liquid Glass CNTabBar when a keyboard opens.
-                    resizeToAvoidBottomInset: false,
-                    body: SafeArea(
-                      bottom: false,
-                      child: Stack(
+        final Widget liveShell = TabScrollScope(
+          coordinator: _scrollCoordinator,
+          child: ActiveBranchScope(
+            activeIndex: widget.navigationShell.currentIndex,
+            isCoveredByModal: hideBackgroundNative,
+            child: AmbientBackground(
+              child: isDesktop
+                  ? Scaffold(
+                      backgroundColor: Colors.transparent,
+                      body: Row(
                         children: [
-                          Column(
-                            children: [
-                              AppShellHeader(
-                                currentIndex: navigationShell.currentIndex,
-                                showBrand: true,
-                                hideNativeChrome: hideBackgroundNative,
-                              ),
-                              Expanded(
-                                child: Padding(
-                                  padding: EdgeInsets.only(bottom: keyboardInset),
-                                  child: navigationShell,
-                                ),
-                              ),
-                            ],
+                          _DesktopSidebar(
+                            currentIndex: widget.navigationShell.currentIndex,
+                            onSelect: _goBranch,
+                            l10n: l10n,
                           ),
-                          // On native iOS 26/27, unmount CNTabBar whenever ANY
-                          // modal/sheet covers the shell (zero background
-                          // UiKitViews prevents the Impeller y≈88% overlay
-                          // z-order occlusion bug; while frozen, RawImage paints
-                          // the pixel-exact native bar). On Android/legacy iOS,
-                          // keep the pure-Flutter bar visible unless keyboard opens.
-                          if (!isKeyboardOpen)
-                            if (isNativeIos)
-                              if (!hideBackgroundNative)
-                                Positioned(
-                                  left: 0,
-                                  right: 0,
-                                  bottom: 0,
-                                  child: AppAdaptiveBottomNavBar(
-                                    items: navItems,
-                                    currentIndex: navigationShell.currentIndex,
-                                    onSelect: _goBranch,
-                                  ),
-                                )
-                              else
-                                const SizedBox.shrink()
-                            else
-                              Positioned(
-                                left: 14,
-                                right: 14,
-                                bottom: 12,
-                                child: SafeArea(
-                                  top: false,
-                                  child: AppAdaptiveBottomNavBar(
-                                    items: navItems,
-                                    currentIndex: navigationShell.currentIndex,
-                                    onSelect: _goBranch,
-                                  ),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                AppShellHeader(
+                                  currentIndex:
+                                      widget.navigationShell.currentIndex,
+                                  showBrand: false,
+                                  hideNativeChrome: hideBackgroundNative,
                                 ),
-                              ),
+                                Expanded(child: widget.navigationShell),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
+                    )
+                  : Scaffold(
+                      backgroundColor: Colors.transparent,
+                      // Prevent Scaffold from shrinking the whole screen & squishing
+                      // the native iOS Liquid Glass CNTabBar when a keyboard opens.
+                      resizeToAvoidBottomInset: false,
+                      body: SafeArea(
+                        bottom: false,
+                        child: Stack(
+                          children: [
+                            Column(
+                              children: [
+                                AppShellHeader(
+                                  currentIndex:
+                                      widget.navigationShell.currentIndex,
+                                  showBrand: true,
+                                  hideNativeChrome: hideBackgroundNative,
+                                ),
+                                Expanded(
+                                  child: Padding(
+                                    padding:
+                                        EdgeInsets.only(bottom: keyboardInset),
+                                    child: widget.navigationShell,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            // On native iOS 26/27, unmount CNTabBar whenever ANY
+                            // modal/sheet covers the shell (zero background
+                            // UiKitViews prevents the Impeller y≈88% overlay
+                            // z-order occlusion bug; while frozen, RawImage paints
+                            // the pixel-exact native bar). On Android/legacy iOS,
+                            // keep the pure-Flutter bar visible unless keyboard opens.
+                            if (!isKeyboardOpen)
+                              if (isNativeIos)
+                                if (!hideBackgroundNative)
+                                  Positioned(
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 0,
+                                    child: AppAdaptiveBottomNavBar(
+                                      items: navItems,
+                                      currentIndex:
+                                          widget.navigationShell.currentIndex,
+                                      onSelect: _goBranch,
+                                    ),
+                                  )
+                                else
+                                  const SizedBox.shrink()
+                              else
+                                Positioned(
+                                  left: 14,
+                                  right: 14,
+                                  bottom: 12,
+                                  child: SafeArea(
+                                    top: false,
+                                    child: AppAdaptiveBottomNavBar(
+                                      items: navItems,
+                                      currentIndex:
+                                          widget.navigationShell.currentIndex,
+                                      onSelect: _goBranch,
+                                    ),
+                                  ),
+                                ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
+            ),
           ),
         );
 

@@ -12,6 +12,7 @@ import 'package:expense_tracker/core/widgets/glass_confirm_dialog.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/glass_shimmer.dart';
 import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
+import 'package:expense_tracker/core/widgets/navigation/tab_scroll_coordinator.dart';
 import 'package:expense_tracker/features/add_edit_transaction/presentation/controllers/transaction_form_controller.dart';
 import 'package:expense_tracker/features/conversions/presentation/views/convert_income_sheet.dart';
 import 'package:expense_tracker/features/conversions/presentation/widgets/usd_income_exchange_card.dart';
@@ -39,7 +40,10 @@ class ExchangesPage extends StatefulWidget {
   State<ExchangesPage> createState() => _ExchangesPageState();
 }
 
-class _ExchangesPageState extends State<ExchangesPage> {
+class _ExchangesPageState extends State<ExchangesPage>
+    with BranchScrollMixin<ExchangesPage> {
+  @override
+  int get branchIndex => 2;
   _ExchangeFilter _filter = _ExchangeFilter.all;
 
   Future<void> _confirmAndDeleteConversion(
@@ -121,6 +125,7 @@ class _ExchangesPageState extends State<ExchangesPage> {
           constraints: const BoxConstraints(maxWidth: 760),
           child: CustomScrollView(
             key: const ValueKey('exchanges_scroll_view'),
+            controller: branchScrollController,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [
               // 1. Calm Top USD -> SYP Summary Card (scrolls up naturally away)

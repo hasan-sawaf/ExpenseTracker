@@ -11,6 +11,7 @@ import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/glass_shimmer.dart';
 import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
+import 'package:expense_tracker/core/widgets/navigation/tab_scroll_coordinator.dart';
 import 'package:expense_tracker/features/add_edit_transaction/presentation/controllers/transaction_form_controller.dart';
 import 'package:expense_tracker/features/overview/presentation/controllers/overview_controller.dart';
 import 'package:expense_tracker/features/overview/presentation/widgets/cash_flow_chart_card.dart';
@@ -31,8 +32,17 @@ import 'package:material_ui/material_ui.dart';
 /// Unified Dual-Currency Net Balance Card (live USD | SYP conversion toggle +
 /// Current USD & Current SYP balances + Income/Spent split), Quick-Action Row,
 /// and Interactive Cash Flow & Breakdown Charts.
-class OverviewPage extends StatelessWidget {
+class OverviewPage extends StatefulWidget {
   const OverviewPage({super.key});
+
+  @override
+  State<OverviewPage> createState() => _OverviewPageState();
+}
+
+class _OverviewPageState extends State<OverviewPage>
+    with BranchScrollMixin<OverviewPage> {
+  @override
+  int get branchIndex => 0;
 
   Future<void> _openMonthPickerSheet(
     BuildContext context, {
@@ -767,6 +777,7 @@ class OverviewPage extends StatelessWidget {
                   Expanded(
                     child: ListView(
                       key: const ValueKey('overview_scrollable_body'),
+                      controller: branchScrollController,
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 108),
                       children: [
                         // 3. Unified Dual-Currency Net Balance Card (or Shimmer while loading)

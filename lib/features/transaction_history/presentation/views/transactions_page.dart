@@ -12,6 +12,7 @@ import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/glass_shimmer.dart';
 import 'package:expense_tracker/core/widgets/glass_text_field.dart';
 import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
+import 'package:expense_tracker/core/widgets/navigation/tab_scroll_coordinator.dart';
 import 'package:expense_tracker/features/conversions/presentation/views/convert_income_sheet.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
 import 'package:expense_tracker/features/transaction_history/presentation/controllers/transactions_controller.dart';
@@ -34,7 +35,10 @@ class TransactionsPage extends StatefulWidget {
   State<TransactionsPage> createState() => _TransactionsPageState();
 }
 
-class _TransactionsPageState extends State<TransactionsPage> {
+class _TransactionsPageState extends State<TransactionsPage>
+    with BranchScrollMixin<TransactionsPage> {
+  @override
+  int get branchIndex => 3;
   final TextEditingController _searchCtrl = TextEditingController();
 
   @override
@@ -289,6 +293,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
               Expanded(
                 child: ListView(
                   key: const ValueKey('transactions_scrollable_cards'),
+                  controller: branchScrollController,
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 108),

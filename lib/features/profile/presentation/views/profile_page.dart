@@ -9,6 +9,7 @@ import 'package:expense_tracker/core/widgets/glass_confirm_dialog.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/google_logo_mark.dart';
 import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
+import 'package:expense_tracker/core/widgets/navigation/tab_scroll_coordinator.dart';
 import 'package:expense_tracker/features/auth/domain/entities/app_user.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:expense_tracker/features/auth/presentation/utils/auth_error_mapper.dart';
@@ -28,7 +29,10 @@ class ProfilePage extends StatefulWidget {
   State<ProfilePage> createState() => _ProfilePageState();
 }
 
-class _ProfilePageState extends State<ProfilePage> {
+class _ProfilePageState extends State<ProfilePage>
+    with BranchScrollMixin<ProfilePage> {
+  @override
+  int get branchIndex => 4;
   // Retains the last signed-in user identity while Sign Out fades cleanly to
   // LoginPage on Android so the avatar/name never flash blank mid-transition.
   AppUser? _lastSignedInUser;
@@ -232,6 +236,7 @@ class _ProfilePageState extends State<ProfilePage> {
               (pending > 0 || syncStatus == SyncStatus.error);
 
           return ListView(
+            controller: branchScrollController,
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 112),
             children: [
               // 1. User Account Card

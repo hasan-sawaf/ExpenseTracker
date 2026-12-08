@@ -12,6 +12,7 @@ import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/glass_text_field.dart';
 import 'package:expense_tracker/core/widgets/keyboard_dismiss_scope.dart';
 import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
+import 'package:expense_tracker/core/widgets/navigation/tab_scroll_coordinator.dart';
 import 'package:expense_tracker/features/add_edit_transaction/presentation/controllers/transaction_form_controller.dart';
 import 'package:expense_tracker/features/settings/domain/entities/exchange_rate_entities.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
@@ -30,7 +31,10 @@ class AddEntryPage extends StatefulWidget {
   State<AddEntryPage> createState() => _AddEntryPageState();
 }
 
-class _AddEntryPageState extends State<AddEntryPage> {
+class _AddEntryPageState extends State<AddEntryPage>
+    with BranchScrollMixin<AddEntryPage> {
+  @override
+  int get branchIndex => 1;
   late final TransactionFormController _formCtrl;
   late final TextEditingController _titleCtrl;
   late final TextEditingController _amountCtrl;
@@ -161,6 +165,7 @@ class _AddEntryPageState extends State<AddEntryPage> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
         child: ListView(
+          controller: branchScrollController,
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 112),
           children: [
