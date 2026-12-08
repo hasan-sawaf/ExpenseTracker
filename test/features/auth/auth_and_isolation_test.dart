@@ -225,6 +225,7 @@ void main() {
       final deleteConv = DeleteIncomeConversionUseCase(txRepo);
 
       final overviewCtrl = OverviewController(
+        watchTransactions: WatchTransactionsUseCase(txRepo),
         watchTransactionsInRange: WatchTransactionsInRangeUseCase(txRepo),
         computeMonthlySummary: const ComputeMonthlySummaryUseCase(),
         authController: authCtrl,

@@ -1228,5 +1228,118 @@
   "filterTypeLabel": "Type",
   "@filterTypeLabel": {
     "description": "Section header label for filtering transactions by type (All, Expenses, Income)"
+  },
+  "scopeMonth": "Month",
+  "@scopeMonth": {
+    "description": "Overview period scope segment label for a single month"
+  },
+  "scopeYear": "Year",
+  "@scopeYear": {
+    "description": "Overview period scope segment label for a full calendar year"
+  },
+  "scopeAllTime": "All Time",
+  "@scopeAllTime": {
+    "description": "Overview period scope segment label for all recorded history"
+  },
+  "prevYear": "Previous year",
+  "@prevYear": {
+    "description": "Tooltip for stepping to the previous calendar year"
+  },
+  "nextYear": "Next year",
+  "@nextYear": {
+    "description": "Tooltip for stepping to the next calendar year"
+  },
+  "currentYearBtn": "This Year",
+  "@currentYearBtn": {
+    "description": "Button label to jump back to the current calendar year"
+  },
+  "selectYearTitle": "Select Year",
+  "@selectYearTitle": {
+    "description": "Bottom sheet title for choosing a calendar year"
+  },
+  "noIncomeRecordedPeriod": "No income recorded in this period",
+  "@noIncomeRecordedPeriod": {
+    "description": "Caption shown when no income exists in the selected year or all-time scope"
+  },
+  "noBreakdownDataPeriod": "No matching records for this period.",
+  "@noBreakdownDataPeriod": {
+    "description": "Empty state shown in breakdown card for year or all-time scope"
+  },
+  "sypUnitNew": "New",
+  "@sypUnitNew": {
+    "description": "Segment label for redenominated New SYP (Old SYP divided by 100)"
+  },
+  "sypUnitOld": "Old",
+  "@sypUnitOld": {
+    "description": "Segment label for Old SYP currency denomination"
+  },
+  "rateModeManual": "Manual",
+  "@rateModeManual": {
+    "description": "Segment label for manual daily exchange rate entry"
+  },
+  "rateModeLiveApi": "Live API",
+  "@rateModeLiveApi": {
+    "description": "Segment label for automatic live exchange rate fetched from API"
+  },
+  "rateSourceMarket": "Market",
+  "@rateSourceMarket": {
+    "description": "Segment label for parallel market live exchange rate feed"
+  },
+  "rateSourceCentralBank": "Central Bank",
+  "@rateSourceCentralBank": {
+    "description": "Segment label for Central Bank official live exchange rate feed"
+  },
+  "rateBuyLabel": "Buy",
+  "@rateBuyLabel": {
+    "description": "Label for live exchange rate buy price"
+  },
+  "rateMidLabel": "Mid",
+  "@rateMidLabel": {
+    "description": "Label for live exchange rate mid reference price"
+  },
+  "rateSellLabel": "Sell",
+  "@rateSellLabel": {
+    "description": "Label for live exchange rate sell price"
+  },
+  "applyLiveRateBtn": "Use Live Rate",
+  "@applyLiveRateBtn": {
+    "description": "Primary button label to apply and activate the live API exchange rate"
+  },
+  "refreshRateTooltip": "Refresh live rate",
+  "@refreshRateTooltip": {
+    "description": "Tooltip for refreshing the live exchange rate"
+  },
+  "liveRateUpdatedLabel": "Updated {time}",
+  "@liveRateUpdatedLabel": {
+    "description": "Caption showing when the live rate was last updated",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "liveRateLoadingLabel": "Fetching latest USD/SYP rate...",
+  "@liveRateLoadingLabel": {
+    "description": "Loading label shown while requesting the latest live exchange rate"
+  },
+  "liveRateOfflineCachedHint": "Offline — showing last saved live rate.",
+  "@liveRateOfflineCachedHint": {
+    "description": "Banner shown when offline while displaying a cached live exchange rate"
+  },
+  "liveRateFetchError": "Could not load live rate. Check your connection and try again.",
+  "@liveRateFetchError": {
+    "description": "User-friendly error shown when live rate fetch fails"
+  },
+  "liveRateLimitError": "Too many requests. Please wait a moment and try again.",
+  "@liveRateLimitError": {
+    "description": "User-friendly error shown when API rate limit is exceeded"
+  },
+  "retryBtn": "Retry",
+  "@retryBtn": {
+    "description": "Action button label to retry loading live exchange rate"
+  },
+  "toastLiveRateActivated": "Live exchange rate active",
+  "@toastLiveRateActivated": {
+    "description": "Toast shown after applying and activating live API exchange rate"
   }
 }

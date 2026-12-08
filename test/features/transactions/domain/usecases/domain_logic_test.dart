@@ -328,4 +328,106 @@ void main() {
       expect(apply(decFmt, '', '.5').text, '0.5');
     });
   });
+
+  group('BalancePeriodScope (Month / Year / All Time)', () {
+    test('aggregates Month, Year, and All Time Net Balance, Wallets, and Trends accurately', () {
+      const computeSummary = ComputeMonthlySummaryUseCase();
+      final txs = <TransactionEntity>[
+        // 2025 transaction
+        TransactionEntity(
+          id: 'tx-2025-inc',
+          type: TransactionType.income,
+          title: '',
+          amount: 500,
+          currency: CurrencyCode.usd,
+          category: TransactionCategory.salary,
+          date: DateTime.utc(2025, 11, 10),
+        ),
+        // 2026 Jan USD income with partial conversion ($100 -> 1,500,000 SYP)
+        TransactionEntity(
+          id: 'tx-2026-jan-inc',
+          type: TransactionType.income,
+          title: '',
+          amount: 400,
+          currency: CurrencyCode.usd,
+          category: TransactionCategory.salary,
+          date: DateTime.utc(2026, 1, 5),
+          conversions: [
+            ConversionEntity(
+              id: 'conv-1',
+              usdAmount: 100,
+              exchangeRate: 15000,
+              sypAmount: 1500000,
+              date: DateTime.utc(2026, 1, 6),
+            ),
+          ],
+        ),
+        // 2026 Dec USD expense ($50) & SYP expense (300,000 SYP)
+        TransactionEntity(
+          id: 'tx-2026-dec-exp-usd',
+          type: TransactionType.expense,
+          title: 'Rent',
+          amount: 50,
+          currency: CurrencyCode.usd,
+          date: DateTime.utc(2026, 12, 3),
+        ),
+        TransactionEntity(
+          id: 'tx-2026-dec-exp-syp',
+          type: TransactionType.expense,
+          title: 'Groceries',
+          amount: 300000,
+          currency: CurrencyCode.syp,
+          date: DateTime.utc(2026, 12, 4),
+        ),
+      ];
+
+      // 1. Month scope (Dec 2026): only the 2 Dec expenses
+      final monthSummary = computeSummary(
+        transactions: txs,
+        year: 2026,
+        month: 12,
+        scope: BalancePeriodScope.month,
+        currentRate: 15000,
+      );
+      expect(monthSummary.scope, BalancePeriodScope.month);
+      expect(monthSummary.totalTransactions, 2);
+      expect(monthSummary.wallet.walletUSD, -50.0);
+      expect(monthSummary.wallet.walletSYP, -300000);
+      expect(monthSummary.monthlyTrend.length, 6);
+
+      // 2. Year scope (2026): Jan income ($400, $100 converted -> 1.5M SYP) + Dec expenses
+      final yearSummary = computeSummary(
+        transactions: txs,
+        year: 2026,
+        month: 12,
+        scope: BalancePeriodScope.year,
+        currentRate: 15000,
+      );
+      expect(yearSummary.scope, BalancePeriodScope.year);
+      expect(yearSummary.totalTransactions, 3);
+      // walletUSD = 400 - 100 - 50 = 250; walletSYP = 0 + 1,500,000 - 300,000 = 1,200,000
+      expect(yearSummary.wallet.walletUSD, 250.0);
+      expect(yearSummary.wallet.walletSYP, 1200000);
+      expect(yearSummary.monthlyTrend.length, 12);
+      expect(yearSummary.monthlyTrend.first.month, 1);
+      expect(yearSummary.monthlyTrend.last.month, 12);
+
+      // 3. All Time scope: includes 2025 ($500 USD) + all of 2026
+      final allTimeSummary = computeSummary(
+        transactions: txs,
+        year: 2026,
+        month: 12,
+        scope: BalancePeriodScope.allTime,
+        currentRate: 15000,
+      );
+      expect(allTimeSummary.scope, BalancePeriodScope.allTime);
+      expect(allTimeSummary.totalTransactions, 4);
+      // walletUSD = (500 + 400) - 100 - 50 = 750; walletSYP = 1,200,000
+      expect(allTimeSummary.wallet.walletUSD, 750.0);
+      expect(allTimeSummary.wallet.walletSYP, 1200000);
+      expect(allTimeSummary.monthlyTrend.length, 12);
+      expect(allTimeSummary.monthlyTrend.last.year, 2026);
+      expect(allTimeSummary.monthlyTrend.last.month, 12);
+    });
+  });
 }

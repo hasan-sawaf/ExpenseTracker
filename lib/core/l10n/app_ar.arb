@@ -1228,5 +1228,118 @@
   "filterTypeLabel": "النوع",
   "@filterTypeLabel": {
     "description": "Section header label for filtering transactions by type (All, Expenses, Income)"
+  },
+  "scopeMonth": "الشهر",
+  "@scopeMonth": {
+    "description": "Overview period scope segment label for a single month"
+  },
+  "scopeYear": "السنة",
+  "@scopeYear": {
+    "description": "Overview period scope segment label for a full calendar year"
+  },
+  "scopeAllTime": "الكل",
+  "@scopeAllTime": {
+    "description": "Overview period scope segment label for all recorded history"
+  },
+  "prevYear": "السنة السابقة",
+  "@prevYear": {
+    "description": "Tooltip for stepping to the previous calendar year"
+  },
+  "nextYear": "السنة التالية",
+  "@nextYear": {
+    "description": "Tooltip for stepping to the next calendar year"
+  },
+  "currentYearBtn": "هذه السنة",
+  "@currentYearBtn": {
+    "description": "Button label to jump back to the current calendar year"
+  },
+  "selectYearTitle": "اختر السنة",
+  "@selectYearTitle": {
+    "description": "Bottom sheet title for choosing a calendar year"
+  },
+  "noIncomeRecordedPeriod": "لا يوجد دخل مسجّل في هذه الفترة",
+  "@noIncomeRecordedPeriod": {
+    "description": "Caption shown when no income exists in the selected year or all-time scope"
+  },
+  "noBreakdownDataPeriod": "لا توجد سجلات مطابقة لهذه الفترة.",
+  "@noBreakdownDataPeriod": {
+    "description": "Empty state shown in breakdown card for year or all-time scope"
+  },
+  "sypUnitNew": "جديد",
+  "@sypUnitNew": {
+    "description": "Segment label for redenominated New SYP (Old SYP divided by 100)"
+  },
+  "sypUnitOld": "قديم",
+  "@sypUnitOld": {
+    "description": "Segment label for Old SYP currency denomination"
+  },
+  "rateModeManual": "يدوي",
+  "@rateModeManual": {
+    "description": "Segment label for manual daily exchange rate entry"
+  },
+  "rateModeLiveApi": "مباشر",
+  "@rateModeLiveApi": {
+    "description": "Segment label for automatic live exchange rate fetched from API"
+  },
+  "rateSourceMarket": "السوق",
+  "@rateSourceMarket": {
+    "description": "Segment label for parallel market live exchange rate feed"
+  },
+  "rateSourceCentralBank": "المركزي",
+  "@rateSourceCentralBank": {
+    "description": "Segment label for Central Bank official live exchange rate feed"
+  },
+  "rateBuyLabel": "شراء",
+  "@rateBuyLabel": {
+    "description": "Label for live exchange rate buy price"
+  },
+  "rateMidLabel": "الوسطي",
+  "@rateMidLabel": {
+    "description": "Label for live exchange rate mid reference price"
+  },
+  "rateSellLabel": "مبيع",
+  "@rateSellLabel": {
+    "description": "Label for live exchange rate sell price"
+  },
+  "applyLiveRateBtn": "اعتماد السعر المباشر",
+  "@applyLiveRateBtn": {
+    "description": "Primary button label to apply and activate the live API exchange rate"
+  },
+  "refreshRateTooltip": "تحديث السعر المباشر",
+  "@refreshRateTooltip": {
+    "description": "Tooltip for refreshing the live exchange rate"
+  },
+  "liveRateUpdatedLabel": "آخر تحديث {time}",
+  "@liveRateUpdatedLabel": {
+    "description": "Caption showing when the live rate was last updated",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "liveRateLoadingLabel": "جاري جلب أحدث سعر صرف...",
+  "@liveRateLoadingLabel": {
+    "description": "Loading label shown while requesting the latest live exchange rate"
+  },
+  "liveRateOfflineCachedHint": "غير متصل — يتم عرض آخر سعر مباشر محفوظ.",
+  "@liveRateOfflineCachedHint": {
+    "description": "Banner shown when offline while displaying a cached live exchange rate"
+  },
+  "liveRateFetchError": "تعذّر جلب السعر المباشر. تحقّق من الاتصال وحاول مجدداً.",
+  "@liveRateFetchError": {
+    "description": "User-friendly error shown when live rate fetch fails"
+  },
+  "liveRateLimitError": "طلبات كثيرة جداً. يرجى الانتظار قليلاً ثم المحاولة مجدداً.",
+  "@liveRateLimitError": {
+    "description": "User-friendly error shown when API rate limit is exceeded"
+  },
+  "retryBtn": "إعادة المحاولة",
+  "@retryBtn": {
+    "description": "Action button label to retry loading live exchange rate"
+  },
+  "toastLiveRateActivated": "تم تفعيل سعر الصرف المباشر",
+  "@toastLiveRateActivated": {
+    "description": "Toast shown after applying and activating live API exchange rate"
   }
 }

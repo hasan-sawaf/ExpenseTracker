@@ -86,11 +86,14 @@ class MonthlyTrendPointEntity extends Equatable {
       ];
 }
 
-/// Complete analytics payload for a single UTC (year, month) computed at the active rate.
+/// Complete analytics payload for a UTC period ([BalancePeriodScope.month],
+/// [BalancePeriodScope.year], or [BalancePeriodScope.allTime]) computed at the
+/// active exchange rate.
 class MonthlySummaryEntity extends Equatable {
   const MonthlySummaryEntity({
     required this.year,
     required this.month,
+    this.scope = BalancePeriodScope.month,
     required this.totalIncomeUSD,
     required this.totalIncomeSYP,
     required this.incomeCount,
@@ -111,6 +114,7 @@ class MonthlySummaryEntity extends Equatable {
 
   final int year;
   final int month;
+  final BalancePeriodScope scope;
   final double totalIncomeUSD;
   final int totalIncomeSYP;
   final int incomeCount;
@@ -132,6 +136,7 @@ class MonthlySummaryEntity extends Equatable {
   List<Object?> get props => [
         year,
         month,
+        scope,
         totalIncomeUSD,
         totalIncomeSYP,
         incomeCount,

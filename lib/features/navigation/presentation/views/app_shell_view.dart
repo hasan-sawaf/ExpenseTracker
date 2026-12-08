@@ -234,7 +234,9 @@ class _CleanAppHeader extends StatelessWidget {
 
     return Obx(() {
       final firstName = auth.firstName;
-      final dailyRate = settings.settings.value.dailyRate;
+      final settingsVal = settings.settings.value;
+      final dailyRate = settingsVal.dailyRate;
+      final sypUnit = settingsVal.sypDenomination;
 
       final headline = switch (currentIndex) {
         0 => firstName.isNotEmpty
@@ -298,7 +300,8 @@ class _CleanAppHeader extends StatelessWidget {
                 child: Directionality(
                   textDirection: TextDirection.ltr,
                   child: AppGlassButton(
-                    label: '1\$ = ${AppFormatters.formatRate(dailyRate)}',
+                    label:
+                        '1\$ = ${AppFormatters.formatRate(dailyRate, sypDenomination: sypUnit)}',
                     icon: LucideIcons.arrowLeftRight,
                     sfSymbol: 'arrow.left.arrow.right',
                     onPressed: () => ExchangeRateSheet.show(context),

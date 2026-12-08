@@ -360,6 +360,292 @@ class OverviewPage extends StatelessWidget {
     );
   }
 
+  Future<void> _openYearPickerSheet(
+    BuildContext context, {
+    required int year,
+    required ValueChanged<int> onSelected,
+  }) async {
+    final l10n = AppLocalizations.of(context);
+    final now = DateTime.now().toUtc();
+    // Align 12-year page around the selected year (e.g., 2020..2031)
+    var pageStartYear = year - ((year - 2020) % 12);
+    if (year < 2020) {
+      pageStartYear = ((year ~/ 12) * 12);
+    }
+
+    await NativeBackdropFreeze.runWithFrozenBackdrop<void>(
+      context,
+      () => showModalBottomSheet<void>(
+        context: context,
+        useRootNavigator: true,
+        useSafeArea: true,
+        isScrollControlled: true,
+        enableDrag: true,
+        backgroundColor: Colors.transparent,
+        builder: (sheetCtx) {
+          return StatefulBuilder(
+            builder: (ctx, setModalState) {
+              final tokens = ctx.glass;
+              final isRtl = Directionality.of(ctx) == TextDirection.rtl;
+              final isDark = Theme.of(ctx).brightness == Brightness.dark;
+              final isViewingCurrentYear = year == now.year;
+
+              final groupedTileBg =
+                  isDark ? const Color(0xFF2C2C2E) : const Color(0xFFF1F5F9);
+              final rangeLabel = '$pageStartYear – ${pageStartYear + 11}';
+
+              return GlassSheetSurface(
+                maxWidth: 460,
+                padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Header Row
+                      Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: tokens.primarySoft,
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            child: Icon(
+                              LucideIcons.calendarRange,
+                              size: 18,
+                              color: tokens.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  l10n.selectYearTitle,
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.2,
+                                    color: tokens.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 1),
+                                LtrNumberText(
+                                  '$year',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: tokens.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          AppGlassIconButton(
+                            onPressed: () => Navigator.of(ctx).pop(),
+                            icon: LucideIcons.x,
+                            sfSymbol: 'xmark',
+                            tint: tokens.textMuted,
+                            size: 36,
+                            iconSize: 15,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+
+                      // Decade Range Stepper Bar
+                      Container(
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          color: groupedTileBg,
+                          borderRadius: BorderRadius.circular(
+                            GlassThemeTokens.pillRadius,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            AppGlassIconButton(
+                              onPressed: () {
+                                HapticFeedback.selectionClick();
+                                setModalState(() {
+                                  if (pageStartYear > 1976) {
+                                    pageStartYear -= 12;
+                                  }
+                                });
+                              },
+                              icon: isRtl
+                                  ? LucideIcons.chevronRight
+                                  : LucideIcons.chevronLeft,
+                              sfSymbol:
+                                  isRtl ? 'chevron.right' : 'chevron.left',
+                              size: 38,
+                              iconSize: 16,
+                            ),
+                            Expanded(
+                              child: Center(
+                                child: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 180),
+                                  child: LtrNumberText(
+                                    rangeLabel,
+                                    key: ValueKey<int>(pageStartYear),
+                                    style: TextStyle(
+                                      fontSize: 17.5,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.2,
+                                      color: tokens.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            AppGlassIconButton(
+                              onPressed: () {
+                                HapticFeedback.selectionClick();
+                                setModalState(() => pageStartYear += 12);
+                              },
+                              icon: isRtl
+                                  ? LucideIcons.chevronLeft
+                                  : LucideIcons.chevronRight,
+                              sfSymbol:
+                                  isRtl ? 'chevron.left' : 'chevron.right',
+                              size: 38,
+                              iconSize: 16,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Spacious 3x4 Year Grid
+                      GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: 12,
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          childAspectRatio: 1.72,
+                        ),
+                        itemBuilder: (_, idx) {
+                          final y = pageStartYear + idx;
+                          final isSelected = y == year;
+                          final isCurrentYear = y == now.year;
+
+                          return Material(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(18),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(18),
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                onSelected(y);
+                                Navigator.of(ctx).pop();
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 160),
+                                curve: Curves.easeOutCubic,
+                                decoration: BoxDecoration(
+                                  gradient: isSelected
+                                      ? LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            Color.lerp(
+                                              tokens.primary,
+                                              Colors.white,
+                                              0.14,
+                                            )!,
+                                            tokens.primary,
+                                          ],
+                                        )
+                                      : null,
+                                  color: isSelected
+                                      ? null
+                                      : isCurrentYear
+                                          ? tokens.primary.withValues(
+                                              alpha: isDark ? 0.18 : 0.10,
+                                            )
+                                          : groupedTileBg,
+                                  borderRadius: BorderRadius.circular(18),
+                                  boxShadow: isSelected
+                                      ? [
+                                          BoxShadow(
+                                            color: tokens.primary
+                                                .withValues(alpha: 0.30),
+                                            blurRadius: 12,
+                                            offset: const Offset(0, 4),
+                                          ),
+                                        ]
+                                      : null,
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    LtrNumberText(
+                                      '$y',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: isSelected || isCurrentYear
+                                            ? FontWeight.w800
+                                            : FontWeight.w700,
+                                        color: isSelected
+                                            ? Colors.white
+                                            : isCurrentYear
+                                                ? tokens.primary
+                                                : tokens.textPrimary,
+                                      ),
+                                    ),
+                                    if (isCurrentYear) ...[
+                                      const SizedBox(height: 4),
+                                      Container(
+                                        width: 5,
+                                        height: 5,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: isSelected
+                                              ? Colors.white
+                                              : tokens.primary,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      if (!isViewingCurrentYear) ...[
+                        const SizedBox(height: 16),
+                        AppGlassButton(
+                          label: l10n.currentYearBtn,
+                          icon: LucideIcons.calendarCheck,
+                          variant: AppGlassButtonVariant.tinted,
+                          tint: tokens.primary,
+                          height: 48,
+                          fontSize: 14.5,
+                          onPressed: () {
+                            onSelected(now.year);
+                            Navigator.of(ctx).pop();
+                          },
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -374,6 +660,7 @@ class OverviewPage extends StatelessWidget {
       final balanceCurrency = settings.balanceCurrency;
       final dailyRate = settings.dailyRate;
       final summary = overviewCtrl.summary.value;
+      final scope = overviewCtrl.scope.value;
       final year = overviewCtrl.year.value;
       final month = overviewCtrl.month.value;
       final flowMode = overviewCtrl.flowMode.value;
@@ -384,6 +671,7 @@ class OverviewPage extends StatelessWidget {
 
       final now = DateTime.now().toUtc();
       final isCurrentMonth = year == now.year && month == now.month;
+      final isCurrentYear = year == now.year;
 
       return LayoutBuilder(
         builder: (context, constraints) {
@@ -396,32 +684,83 @@ class OverviewPage extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 108),
                 children: [
-                  // 1. Centered Month Switcher
-                  _MonthSwitcherBar(
-                    year: year,
-                    month: month,
-                    languageCode: lang,
-                    isCurrentMonth: isCurrentMonth,
-                    l10n: l10n,
-                    onPrev: overviewCtrl.previousMonth,
-                    onNext: overviewCtrl.nextMonth,
-                    onJumpCurrent: overviewCtrl.jumpToCurrentMonth,
-                    onTapLabel: () => _openMonthPickerSheet(
-                      context,
-                      year: year,
-                      month: month,
-                      languageCode: lang,
-                      onSelected: overviewCtrl.selectMonth,
-                    ),
+                  // 1. Native iOS 26/27 Liquid Glass Period Scope Switch (Month | Year | All Time)
+                  GlassSegmentedControl<BalancePeriodScope>(
+                    selected: scope,
+                    onChanged: overviewCtrl.setScope,
+                    expand: true,
+                    selectedColor: context.glass.primary,
+                    segments: [
+                      GlassSegment(
+                        value: BalancePeriodScope.month,
+                        label: l10n.scopeMonth,
+                      ),
+                      GlassSegment(
+                        value: BalancePeriodScope.year,
+                        label: l10n.scopeYear,
+                      ),
+                      GlassSegment(
+                        value: BalancePeriodScope.allTime,
+                        label: l10n.scopeAllTime,
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 14),
 
-                  // 2. Unified Dual-Currency Net Balance Card (or Shimmer while loading)
+                  // 2. Contextual Month / Year Navigator (collapses cleanly for All Time)
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: scope == BalancePeriodScope.allTime
+                        ? const SizedBox(height: 14)
+                        : Padding(
+                            padding: const EdgeInsets.only(top: 12, bottom: 14),
+                            child: scope == BalancePeriodScope.month
+                                ? _PeriodNavigatorBar(
+                                    label:
+                                        '${AppFormatters.monthName(month, languageCode: lang)} $year',
+                                    isCurrentPeriod: isCurrentMonth,
+                                    jumpCurrentLabel: l10n.currentMonthBtn,
+                                    prevTooltip: l10n.prevMonth,
+                                    nextTooltip: l10n.nextMonth,
+                                    onPrev: overviewCtrl.previousMonth,
+                                    onNext: overviewCtrl.nextMonth,
+                                    onJumpCurrent:
+                                        overviewCtrl.jumpToCurrentMonth,
+                                    onTapLabel: () => _openMonthPickerSheet(
+                                      context,
+                                      year: year,
+                                      month: month,
+                                      languageCode: lang,
+                                      onSelected: overviewCtrl.selectMonth,
+                                    ),
+                                  )
+                                : _PeriodNavigatorBar(
+                                    label: '$year',
+                                    isCurrentPeriod: isCurrentYear,
+                                    jumpCurrentLabel: l10n.currentYearBtn,
+                                    prevTooltip: l10n.prevYear,
+                                    nextTooltip: l10n.nextYear,
+                                    onPrev: overviewCtrl.previousYear,
+                                    onNext: overviewCtrl.nextYear,
+                                    onJumpCurrent:
+                                        overviewCtrl.jumpToCurrentYear,
+                                    onTapLabel: () => _openYearPickerSheet(
+                                      context,
+                                      year: year,
+                                      onSelected: overviewCtrl.selectYear,
+                                    ),
+                                  ),
+                          ),
+                  ),
+
+                  // 3. Unified Dual-Currency Net Balance Card (or Shimmer while loading)
                   if (isInitialLoading)
                     const _OverviewHeroShimmerCard()
                   else
                     _HeroNetBalanceCard(
                       summary: summary,
+                      scope: scope,
                       balanceCurrency: balanceCurrency,
                       dailyRate: dailyRate,
                       languageCode: lang,
@@ -431,7 +770,7 @@ class OverviewPage extends StatelessWidget {
                     ),
                   const SizedBox(height: 14),
 
-                  // 3. Spacious 2-Button Quick-Action Row
+                  // 4. Spacious 2-Button Quick-Action Row
                   Row(
                     children: [
                       Expanded(
@@ -463,7 +802,7 @@ class OverviewPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
 
-                  // 4. Interactive Flow & Breakdown Charts (or Shimmer while loading)
+                  // 5. Interactive Flow & Breakdown Charts (or Shimmer while loading)
                   if (isInitialLoading)
                     if (chartsSideBySide)
                       const Row(
@@ -517,12 +856,14 @@ class OverviewPage extends StatelessWidget {
                                   type: TransactionType.income,
                                   year: year,
                                   month: month,
+                                  scope: scope,
                                 );
                               } else {
                                 txCtrl.drillDownExpenseTitle(
                                   title: item.label,
                                   year: year,
                                   month: month,
+                                  scope: scope,
                                 );
                               }
                               context.go(AppRoutes.transactions);
@@ -554,12 +895,14 @@ class OverviewPage extends StatelessWidget {
                             type: TransactionType.income,
                             year: year,
                             month: month,
+                            scope: scope,
                           );
                         } else {
                           txCtrl.drillDownExpenseTitle(
                             title: item.label,
                             year: year,
                             month: month,
+                            scope: scope,
                           );
                         }
                         context.go(AppRoutes.transactions);
@@ -576,24 +919,24 @@ class OverviewPage extends StatelessWidget {
   }
 }
 
-class _MonthSwitcherBar extends StatelessWidget {
-  const _MonthSwitcherBar({
-    required this.year,
-    required this.month,
-    required this.languageCode,
-    required this.isCurrentMonth,
-    required this.l10n,
+class _PeriodNavigatorBar extends StatelessWidget {
+  const _PeriodNavigatorBar({
+    required this.label,
+    required this.isCurrentPeriod,
+    required this.jumpCurrentLabel,
+    required this.prevTooltip,
+    required this.nextTooltip,
     required this.onPrev,
     required this.onNext,
     required this.onJumpCurrent,
     required this.onTapLabel,
   });
 
-  final int year;
-  final int month;
-  final String languageCode;
-  final bool isCurrentMonth;
-  final AppLocalizations l10n;
+  final String label;
+  final bool isCurrentPeriod;
+  final String jumpCurrentLabel;
+  final String prevTooltip;
+  final String nextTooltip;
   final VoidCallback onPrev;
   final VoidCallback onNext;
   final VoidCallback onJumpCurrent;
@@ -602,15 +945,13 @@ class _MonthSwitcherBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isRtl = Directionality.of(context) == TextDirection.rtl;
-    final label =
-        '${AppFormatters.monthName(month, languageCode: languageCode)} $year';
 
     return Row(
       children: [
         _CircleStepBtn(
           icon: isRtl ? LucideIcons.chevronRight : LucideIcons.chevronLeft,
           sfSymbol: isRtl ? 'chevron.right' : 'chevron.left',
-          tooltip: l10n.prevMonth,
+          tooltip: prevTooltip,
           onTap: onPrev,
         ),
         const SizedBox(width: 8),
@@ -630,10 +971,10 @@ class _MonthSwitcherBar extends StatelessWidget {
             ),
           ),
         ),
-        if (!isCurrentMonth) ...[
+        if (!isCurrentPeriod) ...[
           const SizedBox(width: 6),
           AppGlassButton(
-            label: l10n.currentMonthBtn,
+            label: jumpCurrentLabel,
             onPressed: onJumpCurrent,
             variant: AppGlassButtonVariant.tinted,
             height: 36,
@@ -647,7 +988,7 @@ class _MonthSwitcherBar extends StatelessWidget {
         _CircleStepBtn(
           icon: isRtl ? LucideIcons.chevronLeft : LucideIcons.chevronRight,
           sfSymbol: isRtl ? 'chevron.left' : 'chevron.right',
-          tooltip: l10n.nextMonth,
+          tooltip: nextTooltip,
           onTap: onNext,
         ),
       ],
@@ -690,6 +1031,7 @@ class _CircleStepBtn extends StatelessWidget {
 class _HeroNetBalanceCard extends StatelessWidget {
   const _HeroNetBalanceCard({
     required this.summary,
+    required this.scope,
     required this.balanceCurrency,
     required this.dailyRate,
     required this.languageCode,
@@ -699,6 +1041,7 @@ class _HeroNetBalanceCard extends StatelessWidget {
   });
 
   final MonthlySummaryEntity? summary;
+  final BalancePeriodScope scope;
   final CurrencyCode balanceCurrency;
   final double dailyRate;
   final String languageCode;
@@ -944,7 +1287,9 @@ class _HeroNetBalanceCard extends StatelessWidget {
           Text(
             spentPct != null
                 ? l10n.incomeVsSpentHint(spentPct.toStringAsFixed(1))
-                : l10n.noIncomeRecorded,
+                : (scope == BalancePeriodScope.month
+                    ? l10n.noIncomeRecorded
+                    : l10n.noIncomeRecordedPeriod),
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,

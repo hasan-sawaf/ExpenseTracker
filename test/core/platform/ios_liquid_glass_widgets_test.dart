@@ -9,6 +9,7 @@ import 'package:expense_tracker/core/platform/native_glass_scope.dart';
 import 'package:expense_tracker/core/platform/platform_liquid_glass.dart';
 import 'package:expense_tracker/core/sync/connectivity_monitor.dart';
 import 'package:expense_tracker/core/theme/app_theme.dart';
+import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/widgets/app_glass_button.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
@@ -18,8 +19,12 @@ import 'package:expense_tracker/core/widgets/navigation/app_adaptive_bottom_nav_
 import 'package:expense_tracker/features/auth/presentation/widgets/auth_scaffold.dart';
 import 'package:expense_tracker/features/overview/presentation/widgets/cash_flow_chart_card.dart';
 import 'package:expense_tracker/features/settings/domain/entities/app_settings.dart';
+import 'package:expense_tracker/features/settings/domain/entities/exchange_rate_entities.dart';
+import 'package:expense_tracker/features/settings/domain/repositories/live_exchange_rate_repository.dart';
 import 'package:expense_tracker/features/settings/domain/repositories/settings_repository.dart';
+import 'package:expense_tracker/features/settings/domain/usecases/fetch_live_exchange_rate_usecase.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
+import 'package:expense_tracker/features/settings/presentation/widgets/exchange_rate_sheet.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
 // Matches `cupertino_native`'s internal `flutter/cupertino.dart` dependency.
 // ignore: deprecated_member_use
@@ -406,30 +411,66 @@ void main() {
       expect(arStyle.style.fontFamily, contains('Cairo'));
     });
 
-    testWidgets('GlassSheetSurface renders clean borderless iOS concentric sheet',
+    testWidgets(
+        'GlassSheetSurface renders flush edge-to-edge bottom sheet with top grabber handle',
         (tester) async {
       PlatformLiquidGlass.isIosNativeOverride = true;
+      tester.view.physicalSize = const Size(430, 932);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
         _wrapTestApp(
-          child: const GlassSheetSurface(
-            child: Text('Clean iOS Sheet'),
+          child: Builder(
+            builder: (ctx) => ElevatedButton(
+              onPressed: () {
+                showModalBottomSheet<void>(
+                  context: ctx,
+                  useRootNavigator: true,
+                  useSafeArea: true,
+                  isScrollControlled: true,
+                  enableDrag: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (_) => const GlassSheetSurface(
+                    child: Text('Clean iOS Sheet'),
+                  ),
+                );
+              },
+              child: const Text('Open Sheet'),
+            ),
           ),
         ),
       );
 
+      await tester.tap(find.text('Open Sheet'));
+      await tester.pumpAndSettle();
+
       expect(find.byType(SheetNativeGlassGate), findsOneWidget);
-      final decoratedBox = tester.widget<DecoratedBox>(
-        find
-            .descendant(
-              of: find.byType(GlassSheetSurface),
-              matching: find.byType(DecoratedBox),
-            )
-            .first,
-      );
+      // Standard top drag-handle rectangle must be present
+      final handleFinder = find.byKey(const ValueKey('sheet_drag_handle'));
+      expect(handleFinder, findsOneWidget);
+
+      final decoratedBoxFinder = find
+          .descendant(
+            of: find.byType(GlassSheetSurface),
+            matching: find.byType(DecoratedBox),
+          )
+          .first;
+      final decoratedBox = tester.widget<DecoratedBox>(decoratedBoxFinder);
       final boxDec = decoratedBox.decoration as BoxDecoration;
-      // Verified: ZERO top border line
+      // Verified: ZERO harsh top border line & top-only rounded corners
       expect(boxDec.border, isNull);
+      expect(
+        boxDec.borderRadius,
+        const BorderRadius.vertical(top: Radius.circular(28)),
+      );
+
+      // Verified: flush edge-to-edge width and bottom docking (zero side/bottom gaps)
+      final sheetRect = tester.getRect(decoratedBoxFinder);
+      expect(sheetRect.left, 0.0);
+      expect(sheetRect.right, 430.0);
+      expect(sheetRect.bottom, 932.0);
     });
 
     testWidgets(
@@ -1138,6 +1179,92 @@ void main() {
         expect(find.text('Sign In'), findsOneWidget);
       },
     );
+
+    testWidgets(
+        'ExchangeRateSheet mounts native iOS 26/27 New|Old SYP & Manual|Live API switches and rescales live',
+        (tester) async {
+      PlatformLiquidGlass.isIosNativeOverride = true;
+      tester.view.physicalSize = const Size(430, 932);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final connectivity = ConnectivityMonitor();
+      final repo = _InMemorySettingsRepository();
+      final fakeLiveRepo = _FakeLiveExchangeRateRepository(
+        LiveExchangeRateEntity(
+          market: ExchangeRateQuote(
+            buyCanonical: 15450,
+            sellCanonical: 15500,
+            midCanonical: 15475,
+            timestampUtc: DateTime.utc(2026, 12, 8, 13, 0),
+          ),
+          centralBank: ExchangeRateQuote(
+            buyCanonical: 13400,
+            sellCanonical: 13500,
+            midCanonical: 13450,
+            timestampUtc: DateTime.utc(2026, 12, 8, 2, 0),
+          ),
+          timestampUtc: DateTime.utc(2026, 12, 8, 13, 24),
+          fetchedAtUtc: DateTime.utc(2026, 12, 8, 13, 25),
+        ),
+      );
+
+      Get.put<AppSettingsController>(
+        AppSettingsController(
+          repository: repo,
+          connectivityMonitor: connectivity,
+          fetchLiveExchangeRate: FetchLiveExchangeRateUseCase(fakeLiveRepo),
+        ),
+      );
+      addTearDown(() {
+        Get.reset();
+        connectivity.dispose();
+        AppFormatters.activeSypDenomination = SypDenomination.oldSyp;
+      });
+
+      await tester.pumpWidget(
+        _wrapTestApp(
+          child: const ExchangeRateSheet(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Top-right New | Old SYP switch and Manual | Live API switch are mounted
+      final sypSwitchFinder =
+          find.byKey(const ValueKey('syp_denomination_switch'));
+      final modeSwitchFinder =
+          find.byKey(const ValueKey('exchange_rate_mode_switch'));
+      expect(sypSwitchFinder, findsOneWidget);
+      expect(modeSwitchFinder, findsOneWidget);
+      expect(find.byType(NativeLiquidGlassSegmentedControl), findsNWidgets(2));
+
+      // Starts in Old SYP (15,000, -500/+500)
+      expect(find.textContaining('15,000'), findsWidgets);
+
+      // Flip top-right switch to New SYP -> rescales instantaneously to 150
+      final sypControl = tester.widget<GlassSegmentedControl<SypDenomination>>(
+        sypSwitchFinder,
+      );
+      sypControl.onChanged(SypDenomination.newSyp);
+      await tester.pumpAndSettle();
+      expect(
+        Get.find<AppSettingsController>().sypDenomination,
+        SypDenomination.newSyp,
+      );
+      expect(find.textContaining('150'), findsWidgets);
+
+      // Switch to Live API mode -> fetches & displays 154.75 (Buy 154.5 / Mid 154.75 / Sell 155)
+      final modeControl =
+          tester.widget<GlassSegmentedControl<ExchangeRateMode>>(
+        modeSwitchFinder,
+      );
+      modeControl.onChanged(ExchangeRateMode.liveApi);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('154.75'), findsWidgets);
+      expect(find.text('154.5'), findsOneWidget);
+      expect(find.text('155'), findsOneWidget);
+    });
   });
 }
 
@@ -1186,5 +1313,49 @@ class _InMemorySettingsRepository implements SettingsRepository {
   @override
   Future<void> saveDailyRate(double rate, {String? uid}) async {
     _settings = _settings.copyWith(dailyRate: rate);
+  }
+
+  @override
+  Future<void> saveManualDailyRate(double rate, {String? uid}) async {
+    _settings = _settings.copyWith(manualDailyRate: rate);
+  }
+
+  @override
+  Future<void> saveSypDenomination(SypDenomination unit, {String? uid}) async {
+    _settings = _settings.copyWith(sypDenomination: unit);
+  }
+
+  @override
+  Future<void> saveExchangeRateMode(ExchangeRateMode mode, {String? uid}) async {
+    _settings = _settings.copyWith(exchangeRateMode: mode);
+  }
+
+  @override
+  Future<void> saveLiveFeedSource(
+    ExchangeRateFeedSource source, {
+    String? uid,
+  }) async {
+    _settings = _settings.copyWith(liveFeedSource: source);
+  }
+
+  @override
+  Future<void> saveCachedLiveRate(
+    LiveExchangeRateEntity rate, {
+    String? uid,
+  }) async {
+    _settings = _settings.copyWith(cachedLiveRate: () => rate);
+  }
+}
+
+class _FakeLiveExchangeRateRepository implements LiveExchangeRateRepository {
+  _FakeLiveExchangeRateRepository(this.entity);
+  final LiveExchangeRateEntity entity;
+
+  @override
+  Future<LiveExchangeRateEntity> fetchLatestUsdRate({
+    String lang = 'en',
+    bool forceRefresh = false,
+  }) async {
+    return entity;
   }
 }

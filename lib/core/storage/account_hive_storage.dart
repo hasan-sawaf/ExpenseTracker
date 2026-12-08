@@ -5,6 +5,8 @@ import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/error/exceptions.dart';
 import 'package:expense_tracker/core/security/secure_storage_service.dart';
 import 'package:expense_tracker/core/storage/transaction_hive_codec.dart';
+import 'package:expense_tracker/features/settings/data/models/live_exchange_rate_model.dart';
+import 'package:expense_tracker/features/settings/domain/entities/exchange_rate_entities.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
 import 'package:flutter/foundation.dart';
@@ -36,6 +38,11 @@ class AccountHiveStorage {
   final Future<Uint8List> Function(String uidHash)? keyProvider;
 
   static const String _prefDailyRate = 'daily_rate';
+  static const String _prefManualDailyRate = 'manual_daily_rate';
+  static const String _prefSypDenomination = 'syp_denomination';
+  static const String _prefExchangeRateMode = 'exchange_rate_mode';
+  static const String _prefLiveFeedSource = 'live_feed_source';
+  static const String _prefCachedLiveRate = 'cached_live_rate';
   static const String _prefBalanceCurrency = 'balance_currency';
   static const String _prefLastSyncedAt = 'last_synced_at';
   static const String _prefOutboxSequence = 'outbox_seq';
@@ -382,6 +389,95 @@ class AccountHiveStorage {
   Future<void> saveDailyRate(String expectedUid, double rate) async {
     final box = _requirePrefsBox(expectedUid);
     await box.put(_prefDailyRate, rate);
+    await box.flush();
+  }
+
+  double? readManualDailyRate(String expectedUid) {
+    if (_activeUid != expectedUid || _prefsBox == null || !_prefsBox!.isOpen) {
+      return null;
+    }
+    final raw = _prefsBox!.get(_prefManualDailyRate);
+    if (raw is num && raw > 0) return raw.toDouble();
+    return null;
+  }
+
+  Future<void> saveManualDailyRate(String expectedUid, double rate) async {
+    final box = _requirePrefsBox(expectedUid);
+    await box.put(_prefManualDailyRate, rate);
+    await box.flush();
+  }
+
+  SypDenomination? readSypDenomination(String expectedUid) {
+    if (_activeUid != expectedUid || _prefsBox == null || !_prefsBox!.isOpen) {
+      return null;
+    }
+    final raw = _prefsBox!.get(_prefSypDenomination) as String?;
+    if (raw == null || raw.isEmpty) return null;
+    return SypDenomination.fromValue(raw);
+  }
+
+  Future<void> saveSypDenomination(
+    String expectedUid,
+    SypDenomination unit,
+  ) async {
+    final box = _requirePrefsBox(expectedUid);
+    await box.put(_prefSypDenomination, unit.value);
+    await box.flush();
+  }
+
+  ExchangeRateMode? readExchangeRateMode(String expectedUid) {
+    if (_activeUid != expectedUid || _prefsBox == null || !_prefsBox!.isOpen) {
+      return null;
+    }
+    final raw = _prefsBox!.get(_prefExchangeRateMode) as String?;
+    if (raw == null || raw.isEmpty) return null;
+    return ExchangeRateMode.fromValue(raw);
+  }
+
+  Future<void> saveExchangeRateMode(
+    String expectedUid,
+    ExchangeRateMode mode,
+  ) async {
+    final box = _requirePrefsBox(expectedUid);
+    await box.put(_prefExchangeRateMode, mode.value);
+    await box.flush();
+  }
+
+  ExchangeRateFeedSource? readLiveFeedSource(String expectedUid) {
+    if (_activeUid != expectedUid || _prefsBox == null || !_prefsBox!.isOpen) {
+      return null;
+    }
+    final raw = _prefsBox!.get(_prefLiveFeedSource) as String?;
+    if (raw == null || raw.isEmpty) return null;
+    return ExchangeRateFeedSource.fromValue(raw);
+  }
+
+  Future<void> saveLiveFeedSource(
+    String expectedUid,
+    ExchangeRateFeedSource source,
+  ) async {
+    final box = _requirePrefsBox(expectedUid);
+    await box.put(_prefLiveFeedSource, source.value);
+    await box.flush();
+  }
+
+  LiveExchangeRateEntity? readCachedLiveRate(String expectedUid) {
+    if (_activeUid != expectedUid || _prefsBox == null || !_prefsBox!.isOpen) {
+      return null;
+    }
+    final raw = _prefsBox!.get(_prefCachedLiveRate);
+    if (raw is Map) {
+      return LiveExchangeRateModel.fromCacheJson(raw);
+    }
+    return null;
+  }
+
+  Future<void> saveCachedLiveRate(
+    String expectedUid,
+    LiveExchangeRateEntity rate,
+  ) async {
+    final box = _requirePrefsBox(expectedUid);
+    await box.put(_prefCachedLiveRate, LiveExchangeRateModel.toCacheJson(rate));
     await box.flush();
   }
 

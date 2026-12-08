@@ -58,31 +58,46 @@ class _EditTransactionSheetState extends State<EditTransactionSheet> {
   @override
   void initState() {
     super.initState();
+    final settingsCtrl = Get.find<AppSettingsController>();
+    final sypUnit = settingsCtrl.sypDenomination;
     _ctrl = TransactionFormController(
       createTransaction: Get.find<CreateTransactionUseCase>(),
       updateTransaction: Get.find<UpdateTransactionUseCase>(),
-      settingsController: Get.find<AppSettingsController>(),
+      settingsController: settingsCtrl,
     )..onInit();
     _ctrl.loadForEdit(widget.transaction);
 
+    final isSyp = widget.transaction.currency == CurrencyCode.syp;
+    final displayAmount = isSyp
+        ? sypUnit.toDisplay(widget.transaction.amount)
+        : widget.transaction.amount;
     _titleCtrl = TextEditingController(
       text: widget.transaction.isExpense ? widget.transaction.title : '',
     );
     _amountCtrl = TextEditingController(
       text: AppFormatters.formatInputNumber(
-        widget.transaction.amount,
-        allowDecimal: widget.transaction.currency == CurrencyCode.usd,
+        displayAmount,
+        allowDecimal: !isSyp || sypUnit.allowsDecimals,
       ),
     );
     _notesCtrl = TextEditingController(text: widget.transaction.notes);
   }
 
   void _switchCurrency(CurrencyCode next) {
+    final sypUnit = Get.find<AppSettingsController>().sypDenomination;
+    final currentText = AppFormatters.parseFormattedNumber(_amountCtrl.text);
     _ctrl.setCurrency(next);
-    if (_ctrl.amount.value > 0) {
+    if (currentText != null && currentText > 0) {
+      final allowDecimal = next == CurrencyCode.usd || sypUnit.allowsDecimals;
+      _ctrl.amount.value = next == CurrencyCode.syp
+          ? sypUnit.toCanonical(currentText)
+          : currentText;
+      final displayVal = next == CurrencyCode.syp
+          ? sypUnit.toDisplay(_ctrl.amount.value)
+          : _ctrl.amount.value;
       final formatted = AppFormatters.formatInputNumber(
-        _ctrl.amount.value,
-        allowDecimal: next == CurrencyCode.usd,
+        displayVal,
+        allowDecimal: allowDecimal,
       );
       _amountCtrl.value = TextEditingValue(
         text: formatted,
@@ -310,20 +325,30 @@ class _EditTransactionSheetState extends State<EditTransactionSheet> {
                             child: GlassTextField(
                               controller: _amountCtrl,
                               label: l10n.amountLabel,
-                              hintText: currency == CurrencyCode.usd
+                              hintText: (currency == CurrencyCode.usd ||
+                                      settings.sypDenomination.allowsDecimals)
                                   ? '0.00'
                                   : '0',
                               keyboardType: TextInputType.numberWithOptions(
-                                decimal: currency == CurrencyCode.usd,
+                                decimal: currency == CurrencyCode.usd ||
+                                    settings.sypDenomination.allowsDecimals,
                               ),
                               inputFormatters: [
                                 ThousandsSeparatorInputFormatter(
-                                  allowDecimal: currency == CurrencyCode.usd,
+                                  allowDecimal: currency == CurrencyCode.usd ||
+                                      settings.sypDenomination.allowsDecimals,
                                 ),
                               ],
                               textDirection: TextDirection.ltr,
-                              onChanged: (v) => _ctrl.amount.value =
-                                  AppFormatters.parseFormattedNumber(v) ?? 0,
+                              onChanged: (v) {
+                                final parsed =
+                                    AppFormatters.parseFormattedNumber(v) ?? 0;
+                                _ctrl.amount.value =
+                                    currency == CurrencyCode.syp
+                                        ? settings.sypDenomination
+                                            .toCanonical(parsed)
+                                        : parsed;
+                              },
                             ),
                           ),
                           const SizedBox(width: 10),

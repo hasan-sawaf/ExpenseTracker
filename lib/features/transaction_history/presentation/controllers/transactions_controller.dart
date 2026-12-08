@@ -235,9 +235,13 @@ class TransactionsController extends GetxController {
     required TransactionType type,
     required int year,
     required int month,
+    BalancePeriodScope scope = BalancePeriodScope.month,
   }) {
-    final start = DateTime.utc(year, month, 1);
-    final end = DateTime.utc(year, month + 1, 0);
+    final (start, end, preset) = _dateWindowForScope(
+      scope: scope,
+      year: year,
+      month: month,
+    );
     searchText.value = '';
     filter.value = filter.value.copyWith(
       type: () => type,
@@ -245,7 +249,7 @@ class TransactionsController extends GetxController {
       search: '',
       startDate: () => start,
       endDate: () => end,
-      preset: DatePreset.custom,
+      preset: preset,
     );
     _recompute();
   }
@@ -255,9 +259,13 @@ class TransactionsController extends GetxController {
     required String title,
     required int year,
     required int month,
+    BalancePeriodScope scope = BalancePeriodScope.month,
   }) {
-    final start = DateTime.utc(year, month, 1);
-    final end = DateTime.utc(year, month + 1, 0);
+    final (start, end, preset) = _dateWindowForScope(
+      scope: scope,
+      year: year,
+      month: month,
+    );
     searchText.value = title;
     filter.value = filter.value.copyWith(
       type: () => TransactionType.expense,
@@ -265,9 +273,29 @@ class TransactionsController extends GetxController {
       search: title,
       startDate: () => start,
       endDate: () => end,
-      preset: DatePreset.custom,
+      preset: preset,
     );
     _recompute();
+  }
+
+  (DateTime?, DateTime?, DatePreset) _dateWindowForScope({
+    required BalancePeriodScope scope,
+    required int year,
+    required int month,
+  }) {
+    return switch (scope) {
+      BalancePeriodScope.month => (
+          DateTime.utc(year, month, 1),
+          DateTime.utc(year, month + 1, 0),
+          DatePreset.custom,
+        ),
+      BalancePeriodScope.year => (
+          DateTime.utc(year, 1, 1),
+          DateTime.utc(year, 12, 31),
+          DatePreset.custom,
+        ),
+      BalancePeriodScope.allTime => (null, null, DatePreset.all),
+    };
   }
 
   void resetFilters() {

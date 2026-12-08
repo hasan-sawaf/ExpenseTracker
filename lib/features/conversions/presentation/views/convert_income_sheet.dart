@@ -87,6 +87,7 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
     _notesCtrl = TextEditingController();
 
     _syncWorker = ever(_ctrl.fieldSyncNonce, (_) {
+      final sypUnit = Get.find<AppSettingsController>().sypDenomination;
       _usdCtrl.text = _ctrl.usdAmount.value > 0
           ? AppFormatters.formatInputNumber(
               _ctrl.usdAmount.value,
@@ -95,8 +96,8 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
           : '';
       _rateCtrl.text = _ctrl.exchangeRate.value > 0
           ? AppFormatters.formatInputNumber(
-              _ctrl.exchangeRate.value,
-              allowDecimal: false,
+              sypUnit.toDisplay(_ctrl.exchangeRate.value),
+              allowDecimal: sypUnit.allowsDecimals,
             )
           : '';
       _notesCtrl.text = _ctrl.notes.value;
@@ -117,13 +118,16 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final tokens = context.glass;
-    final lang = Get.find<AppSettingsController>().languageCode;
+    final settingsCtrl = Get.find<AppSettingsController>();
 
     return GlassSheetSurface(
       maxWidth: 500,
       maxHeightFactor: 0.90,
       padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
       child: Obx(() {
+              final settings = settingsCtrl.settings.value;
+              final lang = settings.locale.languageCode;
+              final sypUnit = settings.sypDenomination;
               final income = _ctrl.income.value;
               final isFullyExchanged = _ctrl.isFullyExchanged;
               final receiveSyp = _ctrl.receiveSypPreview;
@@ -318,19 +322,22 @@ class _ConvertIncomeSheetState extends State<ConvertIncomeSheet> {
                             child: GlassTextField(
                               controller: _rateCtrl,
                               label: l10n.convertRateLabel,
-                              hintText: '15,000',
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                decimal: false,
+                              hintText: sypUnit.rateHint,
+                              keyboardType: TextInputType.numberWithOptions(
+                                decimal: sypUnit.allowsDecimals,
                               ),
-                              inputFormatters: const [
+                              inputFormatters: [
                                 ThousandsSeparatorInputFormatter(
-                                  allowDecimal: false,
+                                  allowDecimal: sypUnit.allowsDecimals,
                                 ),
                               ],
                               textDirection: TextDirection.ltr,
-                              onChanged: (v) => _ctrl.exchangeRate.value =
-                                  AppFormatters.parseFormattedNumber(v) ?? 0,
+                              onChanged: (v) {
+                                final parsed =
+                                    AppFormatters.parseFormattedNumber(v) ?? 0;
+                                _ctrl.exchangeRate.value =
+                                    sypUnit.toCanonical(parsed);
+                              },
                             ),
                           ),
                         ],

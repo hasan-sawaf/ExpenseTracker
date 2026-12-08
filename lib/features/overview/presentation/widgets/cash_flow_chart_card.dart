@@ -47,6 +47,7 @@ class _CashFlowChartCardState extends State<CashFlowChartCard> {
   void didUpdateWidget(covariant CashFlowChartCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.flowMode != widget.flowMode ||
+        oldWidget.summary?.scope != widget.summary?.scope ||
         oldWidget.summary?.year != widget.summary?.year ||
         oldWidget.summary?.month != widget.summary?.month) {
       _selectedIndex = null;
@@ -79,14 +80,15 @@ class _CashFlowChartCardState extends State<CashFlowChartCard> {
 
   List<int> _visibleLabelIndices(int count, bool isDaily) {
     if (count <= 0) return const [];
-    if (!isDaily || count <= 7) {
+    if (count <= 7) {
       return List<int>.generate(count, (i) => i);
     }
-    // 6–7 evenly spaced clean timeline markers for Daily mode (e.g., 1, 6, 11, 16, 21, 26, 31)
+    // 6–7 evenly spaced clean timeline markers for Daily (28–31d) or 12-Month views
     final result = <int>[0];
-    const step = 5;
+    final step = isDaily ? 5 : math.max(2, (count / 6).round());
+    final minTailGap = isDaily ? 3 : 2;
     for (var i = step; i < count - 1; i += step) {
-      if ((count - 1) - i >= 3) {
+      if ((count - 1) - i >= minTailGap) {
         result.add(i);
       }
     }
@@ -101,7 +103,9 @@ class _CashFlowChartCardState extends State<CashFlowChartCard> {
     final isRtl = Directionality.of(context) == TextDirection.rtl;
     final useSyp = widget.balanceCurrency == CurrencyCode.syp;
     final summary = widget.summary;
-    final isDaily = widget.flowMode == CashFlowMode.daily;
+    final scope = summary?.scope ?? BalancePeriodScope.month;
+    final isMonthScope = scope == BalancePeriodScope.month;
+    final isDaily = isMonthScope && widget.flowMode == CashFlowMode.daily;
 
     final dailyPoints = summary?.dailyFlow ?? const <DailyFlowPointEntity>[];
     final monthlyPoints =
@@ -186,6 +190,48 @@ class _CashFlowChartCardState extends State<CashFlowChartCard> {
                   color: tokens.textPrimary,
                 ),
               );
+
+              if (!isMonthScope) {
+                final scopeBadgeLabel = scope == BalancePeriodScope.year
+                    ? '${summary?.year ?? DateTime.now().toUtc().year}'
+                    : l10n.scopeAllTime;
+                return Row(
+                  children: [
+                    Expanded(child: titleWidget),
+                    const SizedBox(width: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tokens.primarySoft,
+                        borderRadius: BorderRadius.circular(
+                          GlassThemeTokens.pillRadius,
+                        ),
+                      ),
+                      child: scope == BalancePeriodScope.year
+                          ? LtrNumberText(
+                              scopeBadgeLabel,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: tokens.primary,
+                              ),
+                            )
+                          : Text(
+                              scopeBadgeLabel,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: tokens.primary,
+                              ),
+                            ),
+                    ),
+                  ],
+                );
+              }
+
               final switchWidget = GlassSegmentedControl<CashFlowMode>(
                 selected: widget.flowMode,
                 onChanged: widget.onFlowModeChanged,

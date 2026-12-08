@@ -11,6 +11,7 @@ import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/glass_text_field.dart';
 import 'package:expense_tracker/core/widgets/keyboard_dismiss_scope.dart';
 import 'package:expense_tracker/features/add_edit_transaction/presentation/controllers/transaction_form_controller.dart';
+import 'package:expense_tracker/features/settings/domain/entities/exchange_rate_entities.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
 import 'package:get/get.dart';
@@ -34,24 +35,49 @@ class _AddEntryPageState extends State<AddEntryPage> {
   late final TextEditingController _notesCtrl;
   final FocusNode _amountFocus = FocusNode();
   Worker? _resetWorker;
+  Worker? _settingsWorker;
+  SypDenomination _lastSypUnit = SypDenomination.oldSyp;
 
   @override
   void initState() {
     super.initState();
     _formCtrl = Get.find<TransactionFormController>();
-    final isUsd = _formCtrl.currency.value == CurrencyCode.usd;
+    final settingsCtrl = Get.find<AppSettingsController>();
+    _lastSypUnit = settingsCtrl.sypDenomination;
+    final currency = _formCtrl.currency.value;
+    final allowDecimal =
+        currency == CurrencyCode.usd || _lastSypUnit.allowsDecimals;
+    final initialDisplay = currency == CurrencyCode.syp
+        ? _lastSypUnit.toDisplay(_formCtrl.amount.value)
+        : _formCtrl.amount.value;
     _titleCtrl = TextEditingController(text: _formCtrl.title.value);
     _amountCtrl = TextEditingController(
-      text: _formCtrl.amount.value > 0
+      text: initialDisplay > 0
           ? AppFormatters.formatInputNumber(
-              _formCtrl.amount.value,
-              allowDecimal: isUsd,
+              initialDisplay,
+              allowDecimal: allowDecimal,
             )
           : '',
     );
     _notesCtrl = TextEditingController(text: _formCtrl.notes.value);
 
     _resetWorker = ever(_formCtrl.formResetNonce, (_) => _syncControllers());
+    _settingsWorker = ever(settingsCtrl.settings, (next) {
+      if (next.sypDenomination != _lastSypUnit) {
+        _lastSypUnit = next.sypDenomination;
+        if (_formCtrl.currency.value == CurrencyCode.syp &&
+            _formCtrl.amount.value > 0) {
+          final formatted = AppFormatters.formatInputNumber(
+            _lastSypUnit.toDisplay(_formCtrl.amount.value),
+            allowDecimal: _lastSypUnit.allowsDecimals,
+          );
+          _amountCtrl.value = TextEditingValue(
+            text: formatted,
+            selection: TextSelection.collapsed(offset: formatted.length),
+          );
+        }
+      }
+    });
   }
 
   void _syncControllers() {
@@ -67,11 +93,20 @@ class _AddEntryPageState extends State<AddEntryPage> {
   }
 
   void _switchCurrency(CurrencyCode next) {
+    final sypUnit = Get.find<AppSettingsController>().sypDenomination;
+    final currentText = AppFormatters.parseFormattedNumber(_amountCtrl.text);
     _formCtrl.setCurrency(next);
-    if (_formCtrl.amount.value > 0) {
+    if (currentText != null && currentText > 0) {
+      final allowDecimal = next == CurrencyCode.usd || sypUnit.allowsDecimals;
+      _formCtrl.amount.value = next == CurrencyCode.syp
+          ? sypUnit.toCanonical(currentText)
+          : currentText;
+      final displayVal = next == CurrencyCode.syp
+          ? sypUnit.toDisplay(_formCtrl.amount.value)
+          : _formCtrl.amount.value;
       final formatted = AppFormatters.formatInputNumber(
-        _formCtrl.amount.value,
-        allowDecimal: next == CurrencyCode.usd,
+        displayVal,
+        allowDecimal: allowDecimal,
       );
       _amountCtrl.value = TextEditingValue(
         text: formatted,
@@ -83,6 +118,7 @@ class _AddEntryPageState extends State<AddEntryPage> {
   @override
   void dispose() {
     _resetWorker?.dispose();
+    _settingsWorker?.dispose();
     _amountFocus.dispose();
     _titleCtrl.dispose();
     _amountCtrl.dispose();
@@ -231,11 +267,15 @@ class _AddEntryPageState extends State<AddEntryPage> {
                                 controller: _amountCtrl,
                                 focusNode: _amountFocus,
                                 keyboardType: TextInputType.numberWithOptions(
-                                  decimal: currency == CurrencyCode.usd,
+                                  decimal: currency == CurrencyCode.usd ||
+                                      settings.sypDenomination.allowsDecimals,
                                 ),
                                 inputFormatters: [
                                   ThousandsSeparatorInputFormatter(
-                                    allowDecimal: currency == CurrencyCode.usd,
+                                    allowDecimal:
+                                        currency == CurrencyCode.usd ||
+                                            settings
+                                                .sypDenomination.allowsDecimals,
                                   ),
                                 ],
                                 textInputAction: TextInputAction.done,
@@ -244,8 +284,16 @@ class _AddEntryPageState extends State<AddEntryPage> {
                                     dismissKeyboard(node: _amountFocus),
                                 onSubmitted: (_) =>
                                     dismissKeyboard(node: _amountFocus),
-                                onChanged: (v) => _formCtrl.amount.value =
-                                    AppFormatters.parseFormattedNumber(v) ?? 0,
+                                onChanged: (v) {
+                                  final parsed =
+                                      AppFormatters.parseFormattedNumber(v) ??
+                                          0;
+                                  _formCtrl.amount.value =
+                                      currency == CurrencyCode.syp
+                                          ? settings.sypDenomination
+                                              .toCanonical(parsed)
+                                          : parsed;
+                                },
                                 style: TextStyle(
                                   fontSize: 34,
                                   fontWeight: FontWeight.w800,
@@ -257,7 +305,9 @@ class _AddEntryPageState extends State<AddEntryPage> {
                                 ),
                                 cursorColor: accent,
                                 decoration: InputDecoration(
-                                  hintText: currency == CurrencyCode.usd
+                                  hintText: (currency == CurrencyCode.usd ||
+                                          settings
+                                              .sypDenomination.allowsDecimals)
                                       ? '0.00'
                                       : '0',
                                   hintStyle: TextStyle(

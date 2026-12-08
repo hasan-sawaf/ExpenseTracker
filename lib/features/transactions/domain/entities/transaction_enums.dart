@@ -66,4 +66,7 @@ enum TransactionSort {
 
 enum CashFlowMode { daily, monthly }
 
+/// Time horizon for Overview analytics & Net Balance aggregation.
+enum BalancePeriodScope { month, year, allTime }
+
 enum DatePreset { all, today, week, month, custom }

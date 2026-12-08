@@ -915,4 +915,90 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get filterTypeLabel => 'النوع';
+
+  @override
+  String get scopeMonth => 'الشهر';
+
+  @override
+  String get scopeYear => 'السنة';
+
+  @override
+  String get scopeAllTime => 'الكل';
+
+  @override
+  String get prevYear => 'السنة السابقة';
+
+  @override
+  String get nextYear => 'السنة التالية';
+
+  @override
+  String get currentYearBtn => 'هذه السنة';
+
+  @override
+  String get selectYearTitle => 'اختر السنة';
+
+  @override
+  String get noIncomeRecordedPeriod => 'لا يوجد دخل مسجّل في هذه الفترة';
+
+  @override
+  String get noBreakdownDataPeriod => 'لا توجد سجلات مطابقة لهذه الفترة.';
+
+  @override
+  String get sypUnitNew => 'جديد';
+
+  @override
+  String get sypUnitOld => 'قديم';
+
+  @override
+  String get rateModeManual => 'يدوي';
+
+  @override
+  String get rateModeLiveApi => 'مباشر';
+
+  @override
+  String get rateSourceMarket => 'السوق';
+
+  @override
+  String get rateSourceCentralBank => 'المركزي';
+
+  @override
+  String get rateBuyLabel => 'شراء';
+
+  @override
+  String get rateMidLabel => 'الوسطي';
+
+  @override
+  String get rateSellLabel => 'مبيع';
+
+  @override
+  String get applyLiveRateBtn => 'اعتماد السعر المباشر';
+
+  @override
+  String get refreshRateTooltip => 'تحديث السعر المباشر';
+
+  @override
+  String liveRateUpdatedLabel(String time) {
+    return 'آخر تحديث $time';
+  }
+
+  @override
+  String get liveRateLoadingLabel => 'جاري جلب أحدث سعر صرف...';
+
+  @override
+  String get liveRateOfflineCachedHint =>
+      'غير متصل — يتم عرض آخر سعر مباشر محفوظ.';
+
+  @override
+  String get liveRateFetchError =>
+      'تعذّر جلب السعر المباشر. تحقّق من الاتصال وحاول مجدداً.';
+
+  @override
+  String get liveRateLimitError =>
+      'طلبات كثيرة جداً. يرجى الانتظار قليلاً ثم المحاولة مجدداً.';
+
+  @override
+  String get retryBtn => 'إعادة المحاولة';
+
+  @override
+  String get toastLiveRateActivated => 'تم تفعيل سعر الصرف المباشر';
 }

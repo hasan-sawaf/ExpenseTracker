@@ -8,9 +8,13 @@ import 'package:expense_tracker/features/add_edit_transaction/presentation/contr
 import 'package:expense_tracker/features/auth/data/firebase_auth_service.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:expense_tracker/features/overview/presentation/controllers/overview_controller.dart';
+import 'package:expense_tracker/features/settings/data/datasources/lirascope_api_datasource.dart';
 import 'package:expense_tracker/features/settings/data/datasources/local_settings_datasource.dart';
+import 'package:expense_tracker/features/settings/data/repositories/live_exchange_rate_repository_impl.dart';
 import 'package:expense_tracker/features/settings/data/repositories/settings_repository_impl.dart';
+import 'package:expense_tracker/features/settings/domain/repositories/live_exchange_rate_repository.dart';
 import 'package:expense_tracker/features/settings/domain/repositories/settings_repository.dart';
+import 'package:expense_tracker/features/settings/domain/usecases/fetch_live_exchange_rate_usecase.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
 import 'package:expense_tracker/features/transaction_history/presentation/controllers/transactions_controller.dart';
 import 'package:expense_tracker/features/transactions/data/datasources/firestore_transaction_datasource.dart';
@@ -105,6 +109,21 @@ Future<void> initAppDependencies({
     permanent: true,
   );
 
+  final liraScopeDataSource = Get.put<LiraScopeApiDataSource>(
+    LiraScopeApiDataSource(),
+    permanent: true,
+  );
+
+  final liveRateRepo = Get.put<LiveExchangeRateRepository>(
+    LiveExchangeRateRepositoryImpl(liraScopeDataSource),
+    permanent: true,
+  );
+
+  final fetchLiveRateUseCase = Get.put<FetchLiveExchangeRateUseCase>(
+    FetchLiveExchangeRateUseCase(liveRateRepo),
+    permanent: true,
+  );
+
   Get.put<TransactionRepository>(
     OfflineFirstTransactionRepository(
       storage: hiveStorage,
@@ -148,6 +167,7 @@ Future<void> initAppDependencies({
       repository: Get.find<SettingsRepository>(),
       connectivityMonitor: connectivityMonitor,
       syncEngine: syncEngine,
+      fetchLiveExchangeRate: fetchLiveRateUseCase,
     ),
     permanent: true,
   );
@@ -155,6 +175,7 @@ Future<void> initAppDependencies({
 
   final overviewController = Get.put(
     OverviewController(
+      watchTransactions: Get.find<WatchTransactionsUseCase>(),
       watchTransactionsInRange: Get.find<WatchTransactionsInRangeUseCase>(),
       computeMonthlySummary: computeSummary,
       authController: authController,

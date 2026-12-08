@@ -1795,6 +1795,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Type'**
   String get filterTypeLabel;
+
+  /// Overview period scope segment label for a single month
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get scopeMonth;
+
+  /// Overview period scope segment label for a full calendar year
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get scopeYear;
+
+  /// Overview period scope segment label for all recorded history
+  ///
+  /// In en, this message translates to:
+  /// **'All Time'**
+  String get scopeAllTime;
+
+  /// Tooltip for stepping to the previous calendar year
+  ///
+  /// In en, this message translates to:
+  /// **'Previous year'**
+  String get prevYear;
+
+  /// Tooltip for stepping to the next calendar year
+  ///
+  /// In en, this message translates to:
+  /// **'Next year'**
+  String get nextYear;
+
+  /// Button label to jump back to the current calendar year
+  ///
+  /// In en, this message translates to:
+  /// **'This Year'**
+  String get currentYearBtn;
+
+  /// Bottom sheet title for choosing a calendar year
+  ///
+  /// In en, this message translates to:
+  /// **'Select Year'**
+  String get selectYearTitle;
+
+  /// Caption shown when no income exists in the selected year or all-time scope
+  ///
+  /// In en, this message translates to:
+  /// **'No income recorded in this period'**
+  String get noIncomeRecordedPeriod;
+
+  /// Empty state shown in breakdown card for year or all-time scope
+  ///
+  /// In en, this message translates to:
+  /// **'No matching records for this period.'**
+  String get noBreakdownDataPeriod;
+
+  /// Segment label for redenominated New SYP (Old SYP divided by 100)
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get sypUnitNew;
+
+  /// Segment label for Old SYP currency denomination
+  ///
+  /// In en, this message translates to:
+  /// **'Old'**
+  String get sypUnitOld;
+
+  /// Segment label for manual daily exchange rate entry
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get rateModeManual;
+
+  /// Segment label for automatic live exchange rate fetched from API
+  ///
+  /// In en, this message translates to:
+  /// **'Live API'**
+  String get rateModeLiveApi;
+
+  /// Segment label for parallel market live exchange rate feed
+  ///
+  /// In en, this message translates to:
+  /// **'Market'**
+  String get rateSourceMarket;
+
+  /// Segment label for Central Bank official live exchange rate feed
+  ///
+  /// In en, this message translates to:
+  /// **'Central Bank'**
+  String get rateSourceCentralBank;
+
+  /// Label for live exchange rate buy price
+  ///
+  /// In en, this message translates to:
+  /// **'Buy'**
+  String get rateBuyLabel;
+
+  /// Label for live exchange rate mid reference price
+  ///
+  /// In en, this message translates to:
+  /// **'Mid'**
+  String get rateMidLabel;
+
+  /// Label for live exchange rate sell price
+  ///
+  /// In en, this message translates to:
+  /// **'Sell'**
+  String get rateSellLabel;
+
+  /// Primary button label to apply and activate the live API exchange rate
+  ///
+  /// In en, this message translates to:
+  /// **'Use Live Rate'**
+  String get applyLiveRateBtn;
+
+  /// Tooltip for refreshing the live exchange rate
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh live rate'**
+  String get refreshRateTooltip;
+
+  /// Caption showing when the live rate was last updated
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time}'**
+  String liveRateUpdatedLabel(String time);
+
+  /// Loading label shown while requesting the latest live exchange rate
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching latest USD/SYP rate...'**
+  String get liveRateLoadingLabel;
+
+  /// Banner shown when offline while displaying a cached live exchange rate
+  ///
+  /// In en, this message translates to:
+  /// **'Offline — showing last saved live rate.'**
+  String get liveRateOfflineCachedHint;
+
+  /// User-friendly error shown when live rate fetch fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load live rate. Check your connection and try again.'**
+  String get liveRateFetchError;
+
+  /// User-friendly error shown when API rate limit is exceeded
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Please wait a moment and try again.'**
+  String get liveRateLimitError;
+
+  /// Action button label to retry loading live exchange rate
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retryBtn;
+
+  /// Toast shown after applying and activating live API exchange rate
+  ///
+  /// In en, this message translates to:
+  /// **'Live exchange rate active'**
+  String get toastLiveRateActivated;
 }
 
 class _AppLocalizationsDelegate

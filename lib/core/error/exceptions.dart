@@ -31,3 +31,15 @@ final class SessionMismatchException extends AppException {
     super.message = 'Active account session changed. Operation aborted safely.',
   ]);
 }
+
+final class ExchangeRateApiException extends AppException {
+  const ExchangeRateApiException(
+    super.message, {
+    required this.code,
+    this.retryAfterSeconds,
+  });
+
+  /// Machine-readable error code (`rate_limited`, `network`, `server`, `parse`).
+  final String code;
+  final int? retryAfterSeconds;
+}

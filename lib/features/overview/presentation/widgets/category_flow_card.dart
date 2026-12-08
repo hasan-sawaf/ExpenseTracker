@@ -47,6 +47,7 @@ class _CategoryFlowCardState extends State<CategoryFlowCard> {
   void didUpdateWidget(covariant CategoryFlowCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.breakdownType != widget.breakdownType ||
+        oldWidget.summary?.scope != widget.summary?.scope ||
         oldWidget.summary?.year != widget.summary?.year ||
         oldWidget.summary?.month != widget.summary?.month) {
       _selectedIndex = null;
@@ -167,7 +168,10 @@ class _CategoryFlowCardState extends State<CategoryFlowCard> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    l10n.noBreakdownData,
+                    (widget.summary?.scope ?? BalancePeriodScope.month) ==
+                            BalancePeriodScope.month
+                        ? l10n.noBreakdownData
+                        : l10n.noBreakdownDataPeriod,
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 13.5, color: tokens.textMuted),
                   ),

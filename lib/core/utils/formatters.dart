@@ -1,5 +1,6 @@
 import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/utils/thousands_separator_input_formatter.dart';
+import 'package:expense_tracker/features/settings/domain/entities/exchange_rate_entities.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/transaction_enums.dart';
 import 'package:intl/intl.dart';
 
@@ -49,17 +50,48 @@ abstract final class AppFormatters {
     'تموز', 'آب', 'أيلول', 'ت1', 'ت2', 'ك1',
   ];
 
+  /// Active SYP denomination synced by `AppSettingsController` so every SYP
+  /// display across the app scales instantaneously between Old SYP (`15,000`)
+  /// and New SYP (`150` = Old ÷ 100). Can be explicitly overridden per call.
+  static SypDenomination activeSypDenomination = SypDenomination.oldSyp;
+
   static String formatUsd(double amount) => _usdFmt.format(amount);
 
-  static String formatSyp(num amount, {required String languageCode}) {
+  /// Formats a canonical Old SYP amount in the active (or specified) SYP
+  /// denomination (`oldSyp`: `150,000 SYP`, `newSyp`: `1,500 SYP` or `154.75 SYP`).
+  static String formatSyp(
+    num amount, {
+    required String languageCode,
+    SypDenomination? sypDenomination,
+  }) {
+    final unit = sypDenomination ?? activeSypDenomination;
     final symbol = languageCode == 'ar' ? 'ل.س' : 'SYP';
+    if (unit.isNew) {
+      final scaled = unit.toDisplay(amount);
+      return '${formatInputNumber(scaled, allowDecimal: true)} $symbol';
+    }
     return '${_sypFmt.format(amount.round())} $symbol';
   }
 
   static String formatWholeNumber(num amount) => _sypFmt.format(amount.round());
 
-  static String formatRate(num rate) =>
-      _sypFmt.format((rate > 0 ? rate : AppConstants.defaultExchangeRate).round());
+  /// Formats a canonical Old SYP exchange rate in the active (or specified)
+  /// SYP denomination (`oldSyp`: `15,475`, `newSyp`: `154.75`).
+  static String formatRate(
+    num rate, {
+    SypDenomination? sypDenomination,
+  }) {
+    final unit = sypDenomination ?? activeSypDenomination;
+    final safeCanonical =
+        (rate > 0 ? rate.toDouble() : AppConstants.defaultExchangeRate);
+    if (unit.isNew) {
+      return formatInputNumber(
+        unit.toDisplay(safeCanonical),
+        allowDecimal: true,
+      );
+    }
+    return _sypFmt.format(safeCanonical.round());
+  }
 
   /// Formats a numeric value for prefilling a comma-formatted monetary/rate text field
   /// (e.g. `150000` -> `150,000`, `1250.5` -> `1,250.5`, `1250.0` -> `1,250`).
@@ -70,11 +102,13 @@ abstract final class AppFormatters {
     if (!allowDecimal) {
       return _sypFmt.format(value.round());
     }
-    final fixed = value.toDouble().toStringAsFixed(2);
+    final isNeg = value < 0;
+    final fixed = value.abs().toDouble().toStringAsFixed(2);
     final parts = fixed.split('.');
     final intFormatted = _sypFmt.format(int.parse(parts[0]));
     final frac = parts[1].replaceFirst(RegExp(r'0+$'), '');
-    return frac.isEmpty ? intFormatted : '$intFormatted.$frac';
+    final core = frac.isEmpty ? intFormatted : '$intFormatted.$frac';
+    return isNeg && core != '0' ? '-$core' : core;
   }
 
   /// Parses a user-entered monetary/rate string that may include commas, spaces,
@@ -88,9 +122,17 @@ abstract final class AppFormatters {
     return double.tryParse(normalized);
   }
 
-  static String formatCompactAxis(double value, {required bool isSyp}) {
+  static String formatCompactAxis(
+    double value, {
+    required bool isSyp,
+    SypDenomination? sypDenomination,
+  }) {
     if (value == 0) return isSyp ? '0' : r'$0';
-    return isSyp ? _compactFmt.format(value) : '\$${_compactFmt.format(value)}';
+    if (isSyp) {
+      final unit = sypDenomination ?? activeSypDenomination;
+      return _compactFmt.format(unit.toDisplay(value));
+    }
+    return '\$${_compactFmt.format(value)}';
   }
 
   static String formatAmountForCurrency({

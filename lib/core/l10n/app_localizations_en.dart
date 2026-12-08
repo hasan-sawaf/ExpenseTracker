@@ -918,4 +918,90 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get filterTypeLabel => 'Type';
+
+  @override
+  String get scopeMonth => 'Month';
+
+  @override
+  String get scopeYear => 'Year';
+
+  @override
+  String get scopeAllTime => 'All Time';
+
+  @override
+  String get prevYear => 'Previous year';
+
+  @override
+  String get nextYear => 'Next year';
+
+  @override
+  String get currentYearBtn => 'This Year';
+
+  @override
+  String get selectYearTitle => 'Select Year';
+
+  @override
+  String get noIncomeRecordedPeriod => 'No income recorded in this period';
+
+  @override
+  String get noBreakdownDataPeriod => 'No matching records for this period.';
+
+  @override
+  String get sypUnitNew => 'New';
+
+  @override
+  String get sypUnitOld => 'Old';
+
+  @override
+  String get rateModeManual => 'Manual';
+
+  @override
+  String get rateModeLiveApi => 'Live API';
+
+  @override
+  String get rateSourceMarket => 'Market';
+
+  @override
+  String get rateSourceCentralBank => 'Central Bank';
+
+  @override
+  String get rateBuyLabel => 'Buy';
+
+  @override
+  String get rateMidLabel => 'Mid';
+
+  @override
+  String get rateSellLabel => 'Sell';
+
+  @override
+  String get applyLiveRateBtn => 'Use Live Rate';
+
+  @override
+  String get refreshRateTooltip => 'Refresh live rate';
+
+  @override
+  String liveRateUpdatedLabel(String time) {
+    return 'Updated $time';
+  }
+
+  @override
+  String get liveRateLoadingLabel => 'Fetching latest USD/SYP rate...';
+
+  @override
+  String get liveRateOfflineCachedHint =>
+      'Offline — showing last saved live rate.';
+
+  @override
+  String get liveRateFetchError =>
+      'Could not load live rate. Check your connection and try again.';
+
+  @override
+  String get liveRateLimitError =>
+      'Too many requests. Please wait a moment and try again.';
+
+  @override
+  String get retryBtn => 'Retry';
+
+  @override
+  String get toastLiveRateActivated => 'Live exchange rate active';
 }

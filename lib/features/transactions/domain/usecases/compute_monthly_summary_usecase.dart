@@ -29,25 +29,35 @@ class ComputeMonthlySummaryUseCase {
     required List<TransactionEntity> transactions,
     required int year,
     required int month,
+    BalancePeriodScope scope = BalancePeriodScope.month,
     double currentRate = AppConstants.defaultExchangeRate,
   }) {
     final rate =
         currentRate > 0 ? currentRate : AppConstants.defaultExchangeRate;
     final startOfMonth = DateTime.utc(year, month, 1);
     final startOfNextMonth = DateTime.utc(year, month + 1, 1);
+    final startOfYear = DateTime.utc(year, 1, 1);
+    final startOfNextYear = DateTime.utc(year + 1, 1, 1);
     final daysInMonth = DateTime.utc(year, month + 1, 0).day;
 
-    // 1. Filter current month docs (sorted date desc)
-    final monthDocs = transactions
-        .where(
+    // 1. Filter period docs according to the active scope (sorted date desc)
+    final periodDocs = (switch (scope) {
+      BalancePeriodScope.month => transactions.where(
           (tx) =>
               !tx.date.toUtc().isBefore(startOfMonth) &&
               tx.date.toUtc().isBefore(startOfNextMonth),
-        )
+        ),
+      BalancePeriodScope.year => transactions.where(
+          (tx) =>
+              !tx.date.toUtc().isBefore(startOfYear) &&
+              tx.date.toUtc().isBefore(startOfNextYear),
+        ),
+      BalancePeriodScope.allTime => transactions,
+    })
         .toList()
       ..sort((a, b) => b.date.compareTo(a.date));
 
-    // 2. Initialize contiguous daily flow buffers
+    // 2. Initialize contiguous daily flow buffers (populated for Month scope)
     final dailyIncomeUsd = List<double>.filled(daysInMonth + 1, 0);
     final dailySpentUsd = List<double>.filled(daysInMonth + 1, 0);
     final dailyIncomeSyp = List<double>.filled(daysInMonth + 1, 0);
@@ -73,8 +83,11 @@ class ComputeMonthlySummaryUseCase {
     final expenseTitleAgg = <String, _BreakdownAcc>{};
     final incomeCatAgg = <TransactionCategory, _BreakdownAcc>{};
 
-    for (final tx in monthDocs) {
-      final day = tx.date.toUtc().day;
+    for (final tx in periodDocs) {
+      final utc = tx.date.toUtc();
+      final day = utc.day;
+      final isSelectedMonth =
+          scope == BalancePeriodScope.month && day >= 1 && day <= daysInMonth;
       final txUsd = tx.exactUsd(rate);
       final txSyp = tx.exactSyp(rate);
 
@@ -83,8 +96,10 @@ class ComputeMonthlySummaryUseCase {
         totalIncomeSYP += txSyp;
         incomeCount++;
 
-        dailyIncomeUsd[day] += txUsd;
-        dailyIncomeSyp[day] += txSyp;
+        if (isSelectedMonth) {
+          dailyIncomeUsd[day] += txUsd;
+          dailyIncomeSyp[day] += txSyp;
+        }
 
         final cat = tx.incomeCategory;
         final acc = incomeCatAgg.putIfAbsent(
@@ -108,8 +123,10 @@ class ComputeMonthlySummaryUseCase {
         totalSpentSYP += txSyp;
         expenseCount++;
 
-        dailySpentUsd[day] += txUsd;
-        dailySpentSyp[day] += txSyp;
+        if (isSelectedMonth) {
+          dailySpentUsd[day] += txUsd;
+          dailySpentSyp[day] += txSyp;
+        }
 
         final rawTitle = tx.title.trim();
         final normalizedKey = rawTitle.isEmpty
@@ -156,13 +173,54 @@ class ComputeMonthlySummaryUseCase {
       );
     });
 
-    // 5. Build contiguous 6-month trend ending at (year, month)
+    // 5. Build contiguous monthly trend adapted to the active scope
     final trendBuckets = <(int, int), _MonthAcc>{};
-    final window = sixMonthWindow(year, month);
+    final List<DateTime> trendMonths;
+    switch (scope) {
+      case BalancePeriodScope.month:
+        trendMonths = List<DateTime>.generate(
+          6,
+          (i) => DateTime.utc(year, month - (5 - i), 1),
+        );
+      case BalancePeriodScope.year:
+        trendMonths = List<DateTime>.generate(
+          12,
+          (i) => DateTime.utc(year, i + 1, 1),
+        );
+      case BalancePeriodScope.allTime:
+        if (periodDocs.isEmpty) {
+          trendMonths = List<DateTime>.generate(
+            6,
+            (i) => DateTime.utc(year, month - (5 - i), 1),
+          );
+        } else {
+          // periodDocs is sorted newest-first
+          final latestUtc = periodDocs.first.date.toUtc();
+          final earliestUtc = periodDocs.last.date.toUtc();
+          final spanMonths = ((latestUtc.year - earliestUtc.year) * 12) +
+              (latestUtc.month - earliestUtc.month) +
+              1;
+          final bucketCount = spanMonths.clamp(6, 12);
+          trendMonths = List<DateTime>.generate(
+            bucketCount,
+            (i) => DateTime.utc(
+              latestUtc.year,
+              latestUtc.month - (bucketCount - 1 - i),
+              1,
+            ),
+          );
+        }
+    }
+
+    final trendStart = trendMonths.first;
+    final trendEndExclusive = DateTime.utc(
+      trendMonths.last.year,
+      trendMonths.last.month + 1,
+      1,
+    );
     for (final tx in transactions) {
       final utc = tx.date.toUtc();
-      if (utc.isBefore(window.startInclusive) ||
-          !utc.isBefore(window.endExclusive)) {
+      if (utc.isBefore(trendStart) || !utc.isBefore(trendEndExclusive)) {
         continue;
       }
       final txUsd = tx.exactUsd(rate);
@@ -177,28 +235,26 @@ class ComputeMonthlySummaryUseCase {
       }
     }
 
-    final monthlyTrend = <MonthlyTrendPointEntity>[];
-    for (int offset = 5; offset >= 0; offset--) {
-      final d = DateTime.utc(year, month - offset, 1);
-      final acc = trendBuckets[(d.year, d.month)];
-      final rawIncUSD = acc?.incomeUSD ?? 0;
-      final rawExpUSD = acc?.spentUSD ?? 0;
-      final rawIncSYP = acc?.incomeSYP ?? 0;
-      final rawExpSYP = acc?.spentSYP ?? 0;
-
-      monthlyTrend.add(
-        MonthlyTrendPointEntity(
-          year: d.year,
-          month: d.month,
-          incomeUSD: CurrencyCalculator.round2(rawIncUSD),
-          spentUSD: CurrencyCalculator.round2(rawExpUSD),
-          netUSD: CurrencyCalculator.round2(rawIncUSD - rawExpUSD),
-          incomeSYP: rawIncSYP.round(),
-          spentSYP: rawExpSYP.round(),
-          netSYP: (rawIncSYP - rawExpSYP).round(),
-        ),
-      );
-    }
+    final monthlyTrend = <MonthlyTrendPointEntity>[
+      for (final d in trendMonths)
+        () {
+          final acc = trendBuckets[(d.year, d.month)];
+          final rawIncUSD = acc?.incomeUSD ?? 0;
+          final rawExpUSD = acc?.spentUSD ?? 0;
+          final rawIncSYP = acc?.incomeSYP ?? 0;
+          final rawExpSYP = acc?.spentSYP ?? 0;
+          return MonthlyTrendPointEntity(
+            year: d.year,
+            month: d.month,
+            incomeUSD: CurrencyCalculator.round2(rawIncUSD),
+            spentUSD: CurrencyCalculator.round2(rawExpUSD),
+            netUSD: CurrencyCalculator.round2(rawIncUSD - rawExpUSD),
+            incomeSYP: rawIncSYP.round(),
+            spentSYP: rawExpSYP.round(),
+            netSYP: (rawIncSYP - rawExpSYP).round(),
+          );
+        }(),
+    ];
 
     // 6. Current Cash Balances in Hand per Currency
     final wallet = CashWalletEntity(
@@ -246,6 +302,7 @@ class ComputeMonthlySummaryUseCase {
     return MonthlySummaryEntity(
       year: year,
       month: month,
+      scope: scope,
       totalIncomeUSD: roundedIncomeUSD,
       totalIncomeSYP: roundedIncomeSYP,
       incomeCount: incomeCount,
