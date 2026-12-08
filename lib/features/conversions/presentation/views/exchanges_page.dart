@@ -119,232 +119,339 @@ class _ExchangesPageState extends State<ExchangesPage> {
       return Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 112),
-            children: [
-              // 1. Calm Top Summary Card
-              GlassCard(
-                borderRadius: 24,
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
+          child: CustomScrollView(
+            key: const ValueKey('exchanges_scroll_view'),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            slivers: [
+              // 1. Calm Top USD -> SYP Summary Card (scrolls up naturally away)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  6,
+                  16,
+                  allUsdIncomes.isNotEmpty ? 8 : 14,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: GlassCard(
+                    key: const ValueKey('exchanges_summary_card'),
+                    borderRadius: 24,
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: tokens.primarySoft,
-                            borderRadius: BorderRadius.circular(13),
-                          ),
-                          child: Icon(
-                            LucideIcons.arrowLeftRight,
-                            size: 19,
-                            color: tokens.primary,
-                          ),
+                        Row(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: tokens.primarySoft,
+                                borderRadius: BorderRadius.circular(13),
+                              ),
+                              child: Icon(
+                                LucideIcons.arrowLeftRight,
+                                size: 19,
+                                color: tokens.primary,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l10n.usdConversionsTitle,
+                                    style: TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w800,
+                                      color: tokens.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    l10n.exchangePageSubtitle,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: tokens.textMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                        const SizedBox(height: 16),
+                        if (showShimmer)
+                          const GlassShimmer(
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: ShimmerBox(
+                                    height: 76,
+                                    borderRadius: 16,
+                                  ),
+                                ),
+                                SizedBox(width: 10),
+                                Expanded(
+                                  child: ShimmerBox(
+                                    height: 76,
+                                    borderRadius: 16,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          Row(
                             children: [
-                              Text(
-                                l10n.usdConversionsTitle,
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w800,
-                                  color: tokens.textPrimary,
+                              Expanded(
+                                child: _SummaryStatTile(
+                                  label: l10n.exchangeReadyUsdLabel,
+                                  value: AppFormatters.formatUsd(
+                                    totalRemainingUsd,
+                                  ),
+                                  accent: tokens.income,
+                                  bg: tokens.incomeBg,
+                                  border: tokens.incomeBorder,
                                 ),
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                l10n.exchangePageSubtitle,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: tokens.textMuted,
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: _SummaryStatTile(
+                                  label: l10n.exchangeTotalSypReceivedLabel,
+                                  value: AppFormatters.formatSyp(
+                                    totalSypReceived,
+                                    languageCode: lang,
+                                  ),
+                                  accent: tokens.primary,
+                                  bg: tokens.primarySoft,
+                                  border:
+                                      tokens.primary.withValues(alpha: 0.25),
                                 ),
                               ),
                             ],
                           ),
-                        ),
                       ],
                     ),
-                    const SizedBox(height: 16),
-                    if (showShimmer)
-                      const GlassShimmer(
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: ShimmerBox(height: 76, borderRadius: 16),
-                            ),
-                            SizedBox(width: 10),
-                            Expanded(
-                              child: ShimmerBox(height: 76, borderRadius: 16),
-                            ),
-                          ],
-                        ),
-                      )
-                    else
-                      Row(
+                  ),
+                ),
+              ),
+
+              // 2. Sticky/Pinned Filter Switch (All | Available | Completed)
+              if (allUsdIncomes.isNotEmpty)
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _PinnedExchangeFilterDelegate(
+                    height: 56,
+                    backdropColor: tokens.canvasBg,
+                    child: Padding(
+                      key: const ValueKey('exchanges_pinned_filter_bar'),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                      child: GlassSegmentedControl<_ExchangeFilter>(
+                        expand: true,
+                        selected: _filter,
+                        selectedColor: tokens.primary,
+                        onChanged: (next) => setState(() => _filter = next),
+                        segments: [
+                          GlassSegment(
+                            value: _ExchangeFilter.all,
+                            label:
+                                '${l10n.exchangeFilterAll} (${allUsdIncomes.length})',
+                          ),
+                          GlassSegment(
+                            value: _ExchangeFilter.available,
+                            label:
+                                '${l10n.exchangeFilterAvailable} (${availableIncomes.length})',
+                          ),
+                          GlassSegment(
+                            value: _ExchangeFilter.completed,
+                            label:
+                                '${l10n.exchangeFilterCompleted} (${completedIncomes.length})',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+              // 3. USD Income Cards, Shimmer Skeleton, OR Clean Empty State
+              if (showShimmer)
+                const SliverPadding(
+                  padding: EdgeInsets.fromLTRB(16, 4, 16, 112),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      children: [
+                        _ExchangeCardShimmer(),
+                        SizedBox(height: 14),
+                        _ExchangeCardShimmer(),
+                      ],
+                    ),
+                  ),
+                )
+              else if (allUsdIncomes.isEmpty)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 112),
+                  sliver: SliverToBoxAdapter(
+                    child: GlassCard(
+                      borderRadius: 24,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 30,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Expanded(
-                            child: _SummaryStatTile(
-                              label: l10n.exchangeReadyUsdLabel,
-                              value: AppFormatters.formatUsd(totalRemainingUsd),
-                              accent: tokens.income,
-                              bg: tokens.incomeBg,
-                              border: tokens.incomeBorder,
+                          AppIllustration(
+                            assetPath: AppAssets.emptyExchanges,
+                            size: 132,
+                            haloColor: tokens.income,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            l10n.noUsdIncomes,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: tokens.textMuted,
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _SummaryStatTile(
-                              label: l10n.exchangeTotalSypReceivedLabel,
-                              value: AppFormatters.formatSyp(
-                                totalSypReceived,
-                                languageCode: lang,
-                              ),
-                              accent: tokens.primary,
-                              bg: tokens.primarySoft,
-                              border: tokens.primary.withValues(alpha: 0.25),
+                          const SizedBox(height: 18),
+                          AppGlassButton(
+                            label: l10n.addUsdIncomeBtn,
+                            icon: LucideIcons.circlePlus,
+                            variant: AppGlassButtonVariant.prominent,
+                            tint: tokens.income,
+                            height: 48,
+                            expand: false,
+                            borderRadius: 14,
+                            horizontalPadding: 20,
+                            onPressed: () => _goAddUsdIncome(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              else if (visible.isEmpty)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
+                  sliver: SliverToBoxAdapter(
+                    child: GlassCard(
+                      borderRadius: 22,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 22,
+                        vertical: 28,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AppIllustration(
+                            assetPath: AppAssets.emptyExchanges,
+                            size: 112,
+                            haloColor: tokens.primary,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            _filter == _ExchangeFilter.available
+                                ? l10n.noAvailableExchanges
+                                : l10n.noCompletedExchanges,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w600,
+                              color: tokens.textMuted,
                             ),
                           ),
                         ],
                       ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // 2. Smooth Sliding Filter Bar (shown when user has at least 1 USD income)
-              if (allUsdIncomes.isNotEmpty) ...[
-                GlassSegmentedControl<_ExchangeFilter>(
-                  expand: true,
-                  selected: _filter,
-                  selectedColor: tokens.primary,
-                  onChanged: (next) => setState(() => _filter = next),
-                  segments: [
-                    GlassSegment(
-                      value: _ExchangeFilter.all,
-                      label:
-                          '${l10n.exchangeFilterAll} (${allUsdIncomes.length})',
                     ),
-                    GlassSegment(
-                      value: _ExchangeFilter.available,
-                      label:
-                          '${l10n.exchangeFilterAvailable} (${availableIncomes.length})',
-                    ),
-                    GlassSegment(
-                      value: _ExchangeFilter.completed,
-                      label:
-                          '${l10n.exchangeFilterCompleted} (${completedIncomes.length})',
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-              ],
-
-              // 3. USD Income Cards, Shimmer Skeleton, OR Clean Empty State
-              if (showShimmer) ...[
-                const _ExchangeCardShimmer(),
-                const SizedBox(height: 14),
-                const _ExchangeCardShimmer(),
-              ] else if (allUsdIncomes.isEmpty)
-                GlassCard(
-                  borderRadius: 24,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 30,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AppIllustration(
-                        assetPath: AppAssets.emptyExchanges,
-                        size: 132,
-                        haloColor: tokens.income,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        l10n.noUsdIncomes,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: tokens.textMuted,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      AppGlassButton(
-                        label: l10n.addUsdIncomeBtn,
-                        icon: LucideIcons.circlePlus,
-                        variant: AppGlassButtonVariant.prominent,
-                        tint: tokens.income,
-                        height: 48,
-                        expand: false,
-                        borderRadius: 14,
-                        horizontalPadding: 20,
-                        onPressed: () => _goAddUsdIncome(context),
-                      ),
-                    ],
-                  ),
-                )
-              else if (visible.isEmpty)
-                GlassCard(
-                  borderRadius: 22,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 22,
-                    vertical: 28,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AppIllustration(
-                        assetPath: AppAssets.emptyExchanges,
-                        size: 112,
-                        haloColor: tokens.primary,
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        _filter == _ExchangeFilter.available
-                            ? l10n.noAvailableExchanges
-                            : l10n.noCompletedExchanges,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w600,
-                          color: tokens.textMuted,
-                        ),
-                      ),
-                    ],
                   ),
                 )
               else
-                ...visible.map((income) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: UsdIncomeExchangeCard(
-                      item: income,
-                      languageCode: lang,
-                      onExchangeTap: () => ConvertIncomeSheet.show(
-                        context,
-                        income: income,
-                      ),
-                      onDeleteConversionTap: (c) => _confirmAndDeleteConversion(
-                        context,
-                        transactionId: income.id,
-                        conversionId: c.id,
-                      ),
-                    ),
-                  );
-                }),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
+                  sliver: SliverList.builder(
+                    itemCount: visible.length,
+                    itemBuilder: (context, index) {
+                      final income = visible[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: UsdIncomeExchangeCard(
+                          item: income,
+                          languageCode: lang,
+                          onExchangeTap: () => ConvertIncomeSheet.show(
+                            context,
+                            income: income,
+                          ),
+                          onDeleteConversionTap: (c) =>
+                              _confirmAndDeleteConversion(
+                            context,
+                            transactionId: income.id,
+                            conversionId: c.id,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
             ],
           ),
         ),
       );
     });
   }
+}
+
+class _PinnedExchangeFilterDelegate extends SliverPersistentHeaderDelegate {
+  const _PinnedExchangeFilterDelegate({
+    required this.height,
+    required this.backdropColor,
+    required this.child,
+  });
+
+  final double height;
+  final Color backdropColor;
+  final Widget child;
+
+  @override
+  double get minExtent => height;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return Container(
+      height: height,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        gradient: overlapsContent
+            ? LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: const [0.0, 0.72, 1.0],
+                colors: [
+                  backdropColor.withValues(alpha: 0.78),
+                  backdropColor.withValues(alpha: 0.36),
+                  backdropColor.withValues(alpha: 0.0),
+                ],
+              )
+            : null,
+      ),
+      child: child,
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _PinnedExchangeFilterDelegate oldDelegate) =>
+      oldDelegate.height != height ||
+      oldDelegate.backdropColor != backdropColor ||
+      oldDelegate.child != child;
 }
 
 class _SummaryStatTile extends StatelessWidget {

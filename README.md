@@ -56,7 +56,7 @@
 | **Cloud Backend & Auth** | `firebase_auth` (Email/Password + `google_sign_in`), `cloud_firestore`, hardened owner-only `firestore.rules` |
 | **Offline Persistence & Crypto** | `hive_ce`, `hive_ce_flutter`, `flutter_secure_storage`, `crypto`, `connectivity_plus`, `flutter_dotenv` |
 | **Charts, Icons & Typography** | `fl_chart`, CustomPaint Bezier chart, `lucide_icons_flutter`, bundled `PlusJakartaSans` & `Cairo` fonts (`assets/fonts/`), `intl` |
-| **Testing & Quality** | `flutter_test`, `mocktail`, `flutter_lints` (`60` passing unit & widget tests, `0` analyzer issues) |
+| **Testing & Quality** | `flutter_test`, `mocktail`, `flutter_lints` (`64` passing unit & widget tests, `0` analyzer issues) |
 
 ---
 
@@ -143,7 +143,7 @@ npx -y firebase-tools@latest deploy --only firestore:rules
 flutter gen-l10n
 flutter analyze
 
-# Run automated unit & widget test suites (60 tests)
+# Run automated unit & widget test suites (64 tests)
 flutter test
 
 # Launch on iOS / Android / Desktop

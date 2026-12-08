@@ -357,33 +357,62 @@ class _TransactionFiltersSheetState extends State<TransactionFiltersSheet> {
                 ],
               ),
 
-              // 5. Income Sources Filter (only when not filtered exclusively to Expenses)
-              if (filter.type != TransactionType.expense) ...[
-                const SizedBox(height: 18),
-                _SheetSectionLabel(l10n.incomeSourcesTitle),
-                const SizedBox(height: 9),
-                Wrap(
-                  spacing: 7,
-                  runSpacing: 7,
-                  children: [
-                    GlassPillButton(
-                      label: l10n.filterQuickAll,
-                      compact: true,
-                      selected: filter.categories.isEmpty,
-                      onTap: txCtrl.clearCategoriesFilter,
-                    ),
-                    ...TransactionCategory.incomeCategories.map(
-                      (cat) => GlassPillButton(
-                        label: CategoryStyles.localizedLabel(cat, l10n),
-                        icon: CategoryStyles.of(cat).icon,
-                        compact: true,
-                        selected: filter.categories.contains(cat),
-                        onTap: () => txCtrl.toggleCategoryFilter(cat),
+              // 5. Income Sources Filter (always shown; disabled when Expenses-only is selected)
+              const SizedBox(height: 18),
+              Builder(
+                builder: (context) {
+                  final incomeDisabled =
+                      filter.type == TransactionType.expense;
+                  return Column(
+                    key: const ValueKey('filters_income_sources_section'),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      AnimatedOpacity(
+                        duration: const Duration(milliseconds: 160),
+                        opacity: incomeDisabled ? 0.48 : 1.0,
+                        child: _SheetSectionLabel(l10n.incomeSourcesTitle),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                      const SizedBox(height: 9),
+                      IgnorePointer(
+                        ignoring: incomeDisabled,
+                        child: Wrap(
+                          spacing: 7,
+                          runSpacing: 7,
+                          children: [
+                            GlassPillButton(
+                              key: const ValueKey('filter_income_cat_all'),
+                              label: l10n.filterQuickAll,
+                              compact: true,
+                              enabled: !incomeDisabled,
+                              selected:
+                                  !incomeDisabled && filter.categories.isEmpty,
+                              onTap: incomeDisabled
+                                  ? null
+                                  : txCtrl.clearCategoriesFilter,
+                            ),
+                            ...TransactionCategory.incomeCategories.map(
+                              (cat) => GlassPillButton(
+                                key: ValueKey(
+                                  'filter_income_cat_${cat.name}',
+                                ),
+                                label: CategoryStyles.localizedLabel(cat, l10n),
+                                icon: CategoryStyles.of(cat).icon,
+                                compact: true,
+                                enabled: !incomeDisabled,
+                                selected: !incomeDisabled &&
+                                    filter.categories.contains(cat),
+                                onTap: incomeDisabled
+                                    ? null
+                                    : () => txCtrl.toggleCategoryFilter(cat),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
               const SizedBox(height: 6),
             ],
           ),

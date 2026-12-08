@@ -681,80 +681,95 @@ class OverviewPage extends StatelessWidget {
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1120),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 108),
+              child: Column(
                 children: [
-                  // 1. Native iOS 26/27 Liquid Glass Period Scope Switch (Month | Year | All Time)
-                  GlassSegmentedControl<BalancePeriodScope>(
-                    selected: scope,
-                    onChanged: overviewCtrl.setScope,
-                    expand: true,
-                    selectedColor: context.glass.primary,
-                    segments: [
-                      GlassSegment(
-                        value: BalancePeriodScope.month,
-                        label: l10n.scopeMonth,
-                      ),
-                      GlassSegment(
-                        value: BalancePeriodScope.year,
-                        label: l10n.scopeYear,
-                      ),
-                      GlassSegment(
-                        value: BalancePeriodScope.allTime,
-                        label: l10n.scopeAllTime,
-                      ),
-                    ],
+                  // Fixed Header: Period Scope Switch + Contextual Month/Year Bar
+                  Padding(
+                    key: const ValueKey('overview_fixed_header'),
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        GlassSegmentedControl<BalancePeriodScope>(
+                          selected: scope,
+                          onChanged: overviewCtrl.setScope,
+                          expand: true,
+                          selectedColor: context.glass.primary,
+                          segments: [
+                            GlassSegment(
+                              value: BalancePeriodScope.month,
+                              label: l10n.scopeMonth,
+                            ),
+                            GlassSegment(
+                              value: BalancePeriodScope.year,
+                              label: l10n.scopeYear,
+                            ),
+                            GlassSegment(
+                              value: BalancePeriodScope.allTime,
+                              label: l10n.scopeAllTime,
+                            ),
+                          ],
+                        ),
+                        AnimatedSize(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          alignment: Alignment.topCenter,
+                          child: scope == BalancePeriodScope.allTime
+                              ? const SizedBox.shrink()
+                              : Padding(
+                                  padding: const EdgeInsets.only(top: 12),
+                                  child: scope == BalancePeriodScope.month
+                                      ? _PeriodNavigatorBar(
+                                          label:
+                                              '${AppFormatters.monthName(month, languageCode: lang)} $year',
+                                          isCurrentPeriod: isCurrentMonth,
+                                          jumpCurrentLabel:
+                                              l10n.currentMonthBtn,
+                                          prevTooltip: l10n.prevMonth,
+                                          nextTooltip: l10n.nextMonth,
+                                          onPrev: overviewCtrl.previousMonth,
+                                          onNext: overviewCtrl.nextMonth,
+                                          onJumpCurrent:
+                                              overviewCtrl.jumpToCurrentMonth,
+                                          onTapLabel: () =>
+                                              _openMonthPickerSheet(
+                                            context,
+                                            year: year,
+                                            month: month,
+                                            languageCode: lang,
+                                            onSelected:
+                                                overviewCtrl.selectMonth,
+                                          ),
+                                        )
+                                      : _PeriodNavigatorBar(
+                                          label: '$year',
+                                          isCurrentPeriod: isCurrentYear,
+                                          jumpCurrentLabel: l10n.currentYearBtn,
+                                          prevTooltip: l10n.prevYear,
+                                          nextTooltip: l10n.nextYear,
+                                          onPrev: overviewCtrl.previousYear,
+                                          onNext: overviewCtrl.nextYear,
+                                          onJumpCurrent:
+                                              overviewCtrl.jumpToCurrentYear,
+                                          onTapLabel: () => _openYearPickerSheet(
+                                            context,
+                                            year: year,
+                                            onSelected: overviewCtrl.selectYear,
+                                          ),
+                                        ),
+                                ),
+                        ),
+                      ],
+                    ),
                   ),
 
-                  // 2. Contextual Month / Year Navigator (collapses cleanly for All Time)
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.topCenter,
-                    child: scope == BalancePeriodScope.allTime
-                        ? const SizedBox(height: 14)
-                        : Padding(
-                            padding: const EdgeInsets.only(top: 12, bottom: 14),
-                            child: scope == BalancePeriodScope.month
-                                ? _PeriodNavigatorBar(
-                                    label:
-                                        '${AppFormatters.monthName(month, languageCode: lang)} $year',
-                                    isCurrentPeriod: isCurrentMonth,
-                                    jumpCurrentLabel: l10n.currentMonthBtn,
-                                    prevTooltip: l10n.prevMonth,
-                                    nextTooltip: l10n.nextMonth,
-                                    onPrev: overviewCtrl.previousMonth,
-                                    onNext: overviewCtrl.nextMonth,
-                                    onJumpCurrent:
-                                        overviewCtrl.jumpToCurrentMonth,
-                                    onTapLabel: () => _openMonthPickerSheet(
-                                      context,
-                                      year: year,
-                                      month: month,
-                                      languageCode: lang,
-                                      onSelected: overviewCtrl.selectMonth,
-                                    ),
-                                  )
-                                : _PeriodNavigatorBar(
-                                    label: '$year',
-                                    isCurrentPeriod: isCurrentYear,
-                                    jumpCurrentLabel: l10n.currentYearBtn,
-                                    prevTooltip: l10n.prevYear,
-                                    nextTooltip: l10n.nextYear,
-                                    onPrev: overviewCtrl.previousYear,
-                                    onNext: overviewCtrl.nextYear,
-                                    onJumpCurrent:
-                                        overviewCtrl.jumpToCurrentYear,
-                                    onTapLabel: () => _openYearPickerSheet(
-                                      context,
-                                      year: year,
-                                      onSelected: overviewCtrl.selectYear,
-                                    ),
-                                  ),
-                          ),
-                  ),
-
-                  // 3. Unified Dual-Currency Net Balance Card (or Shimmer while loading)
+                  // Scrollable Body: Net Balance Card + Quick Actions + Charts
+                  Expanded(
+                    child: ListView(
+                      key: const ValueKey('overview_scrollable_body'),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 108),
+                      children: [
+                        // 3. Unified Dual-Currency Net Balance Card (or Shimmer while loading)
                   if (isInitialLoading)
                     const _OverviewHeroShimmerCard()
                   else
@@ -909,6 +924,9 @@ class OverviewPage extends StatelessWidget {
                       },
                     ),
                   ],
+                ],
+                    ),
+                  ),
                 ],
               ),
             ),

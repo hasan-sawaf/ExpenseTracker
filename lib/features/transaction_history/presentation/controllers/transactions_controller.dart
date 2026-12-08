@@ -151,7 +151,10 @@ class TransactionsController extends GetxController {
   void setSearchQuery(String query) => searchText.value = query;
 
   void setTypeFilter(TransactionType? type) {
-    filter.value = filter.value.copyWith(type: () => type);
+    filter.value = filter.value.copyWith(
+      type: () => type,
+      categories: type == TransactionType.expense ? const {} : null,
+    );
     _recompute();
   }
 

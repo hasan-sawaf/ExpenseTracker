@@ -275,6 +275,7 @@ class AndroidGlassPillButton extends StatefulWidget {
     required this.label,
     required this.onTap,
     this.selected = false,
+    this.enabled = true,
     this.icon,
     this.tintColor,
     this.compact = false,
@@ -282,8 +283,9 @@ class AndroidGlassPillButton extends StatefulWidget {
   });
 
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool selected;
+  final bool enabled;
   final IconData? icon;
   final Color? tintColor;
   final bool compact;
@@ -306,6 +308,7 @@ class _AndroidGlassPillButtonState extends State<AndroidGlassPillButton> {
     final tokens = context.glass;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = widget.tintColor ?? tokens.primary;
+    final isEnabled = widget.enabled && widget.onTap != null;
 
     final fg = widget.selected
         ? Colors.white
@@ -328,16 +331,19 @@ class _AndroidGlassPillButtonState extends State<AndroidGlassPillButton> {
           : const [Color(0xF0FFFFFF), Color(0xD8F1F5F9)];
     }
 
-    return AnimatedScale(
-      duration: const Duration(milliseconds: 90),
-      curve: Curves.easeOutCubic,
-      scale: _pressed ? 0.95 : 1.0,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => _setPressed(true),
-        onTapUp: (_) => _setPressed(false),
-        onTapCancel: () => _setPressed(false),
-        onTap: widget.onTap,
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 140),
+      opacity: isEnabled ? 1.0 : 0.44,
+      child: AnimatedScale(
+        duration: const Duration(milliseconds: 90),
+        curve: Curves.easeOutCubic,
+        scale: _pressed && isEnabled ? 0.95 : 1.0,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: isEnabled ? (_) => _setPressed(true) : null,
+          onTapUp: isEnabled ? (_) => _setPressed(false) : null,
+          onTapCancel: isEnabled ? () => _setPressed(false) : null,
+          onTap: isEnabled ? widget.onTap : null,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           curve: Curves.easeOut,
@@ -397,6 +403,7 @@ class _AndroidGlassPillButtonState extends State<AndroidGlassPillButton> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

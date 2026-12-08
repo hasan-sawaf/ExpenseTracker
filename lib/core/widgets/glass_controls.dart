@@ -493,6 +493,7 @@ class GlassPillButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.selected = false,
+    this.enabled = true,
     this.icon,
     this.sfSymbol,
     this.tintColor,
@@ -501,8 +502,9 @@ class GlassPillButton extends StatelessWidget {
   });
 
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool selected;
+  final bool enabled;
   final IconData? icon;
   final String? sfSymbol;
   final Color? tintColor;
@@ -515,6 +517,7 @@ class GlassPillButton extends StatelessWidget {
         label: label,
         onTap: onTap,
         selected: selected,
+        enabled: enabled,
         icon: icon,
         sfSymbol: sfSymbol,
         tintColor: tintColor,
@@ -526,6 +529,7 @@ class GlassPillButton extends StatelessWidget {
       label: label,
       onTap: onTap,
       selected: selected,
+      enabled: enabled,
       icon: icon,
       tintColor: tintColor,
       compact: compact,

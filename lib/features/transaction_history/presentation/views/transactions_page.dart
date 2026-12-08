@@ -111,298 +111,321 @@ class _TransactionsPageState extends State<TransactionsPage> {
       return Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1120),
-          child: ListView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 108),
+          child: Column(
             children: [
-              // 1. Search Bar + Filters Bottom Sheet Trigger
-              Row(
-                children: [
-                  Expanded(
-                    child: GlassTextField(
-                      controller: _searchCtrl,
-                      hintText: l10n.searchSimplePlaceholder,
-                      prefixIcon: LucideIcons.search,
-                      showClearButton: true,
-                      onChanged: txCtrl.setSearchQuery,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 13,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  if (PlatformLiquidGlass.isIos(context))
-                    activeCount > 0
-                        ? AppGlassButton(
-                            label: '$activeCount',
-                            icon: LucideIcons.slidersHorizontal,
-                            sfSymbol: 'slider.horizontal.3',
-                            variant: AppGlassButtonVariant.prominent,
-                            tint: tokens.primary,
-                            height: 48,
-                            expand: false,
-                            fontSize: 14,
-                            horizontalPadding: 14,
-                            borderRadius: GlassThemeTokens.pillRadius,
-                            onPressed: () =>
-                                TransactionFiltersSheet.show(context),
-                          )
-                        : AppGlassIconButton(
-                            onPressed: () =>
-                                TransactionFiltersSheet.show(context),
-                            icon: LucideIcons.slidersHorizontal,
-                            sfSymbol: 'slider.horizontal.3',
-                            tooltip: l10n.filtersBtn,
-                            size: 48,
-                            iconSize: 18,
-                          )
-                  else
-                    InkWell(
-                      onTap: () => TransactionFiltersSheet.show(context),
-                      borderRadius: BorderRadius.circular(14),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        height: 50,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        decoration: BoxDecoration(
-                          color: activeCount > 0
-                              ? tokens.primary
-                              : tokens.inputFill,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: activeCount > 0
-                                ? tokens.primary
-                                : tokens.glassBorderSubtle,
+              // Fixed Header: Search + Filters, Type Pills, and (Income | Spent | Net) Bar
+              Padding(
+                key: const ValueKey('transactions_fixed_header'),
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // 1. Search Bar + Filters Bottom Sheet Trigger
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GlassTextField(
+                            controller: _searchCtrl,
+                            hintText: l10n.searchSimplePlaceholder,
+                            prefixIcon: LucideIcons.search,
+                            showClearButton: true,
+                            onChanged: txCtrl.setSearchQuery,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 13,
+                            ),
                           ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              LucideIcons.slidersHorizontal,
-                              size: 16,
-                              color: activeCount > 0
-                                  ? Colors.white
-                                  : tokens.textPrimary,
-                            ),
-                            if (activeCount > 0) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 1,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.25),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: LtrNumberText(
-                                  '$activeCount',
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: Colors.white,
-                                  ),
+                        const SizedBox(width: 10),
+                        if (PlatformLiquidGlass.isIos(context))
+                          activeCount > 0
+                              ? AppGlassButton(
+                                  label: '$activeCount',
+                                  icon: LucideIcons.slidersHorizontal,
+                                  sfSymbol: 'slider.horizontal.3',
+                                  variant: AppGlassButtonVariant.prominent,
+                                  tint: tokens.primary,
+                                  height: 48,
+                                  expand: false,
+                                  fontSize: 14,
+                                  horizontalPadding: 14,
+                                  borderRadius: GlassThemeTokens.pillRadius,
+                                  onPressed: () =>
+                                      TransactionFiltersSheet.show(context),
+                                )
+                              : AppGlassIconButton(
+                                  onPressed: () =>
+                                      TransactionFiltersSheet.show(context),
+                                  icon: LucideIcons.slidersHorizontal,
+                                  sfSymbol: 'slider.horizontal.3',
+                                  tooltip: l10n.filtersBtn,
+                                  size: 48,
+                                  iconSize: 18,
+                                )
+                        else
+                          InkWell(
+                            onTap: () => TransactionFiltersSheet.show(context),
+                            borderRadius: BorderRadius.circular(14),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              height: 50,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 14),
+                              decoration: BoxDecoration(
+                                color: activeCount > 0
+                                    ? tokens.primary
+                                    : tokens.inputFill,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: activeCount > 0
+                                      ? tokens.primary
+                                      : tokens.glassBorderSubtle,
                                 ),
                               ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              // 2. Type Filter Pills + Entries Count
-              Row(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          GlassPillButton(
-                            label: l10n.filterAll,
-                            compact: true,
-                            selected: filter.type == null,
-                            onTap: () => txCtrl.setTypeFilter(null),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    LucideIcons.slidersHorizontal,
+                                    size: 16,
+                                    color: activeCount > 0
+                                        ? Colors.white
+                                        : tokens.textPrimary,
+                                  ),
+                                  if (activeCount > 0) ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 1,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color:
+                                            Colors.white.withValues(alpha: 0.25),
+                                        borderRadius: BorderRadius.circular(999),
+                                      ),
+                                      child: LtrNumberText(
+                                        '$activeCount',
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
                           ),
-                          const SizedBox(width: 7),
-                          GlassPillButton(
-                            label: l10n.filterExpenses,
-                            compact: true,
-                            selected: filter.type == TransactionType.expense,
-                            onTap: () =>
-                                txCtrl.setTypeFilter(TransactionType.expense),
-                          ),
-                          const SizedBox(width: 7),
-                          GlassPillButton(
-                            label: l10n.filterIncome,
-                            compact: true,
-                            selected: filter.type == TransactionType.income,
-                            onTap: () =>
-                                txCtrl.setTypeFilter(TransactionType.income),
-                          ),
-                        ],
-                      ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    l10n.entriesCountLabel(items.length),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: tokens.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
+                    const SizedBox(height: 12),
 
-              // 3. Compact 3-Column Filtered Summary Card (or Shimmer while loading)
-              if (showShimmer)
-                const _TransactionsSummaryShimmer()
-              else
-                _FilteredSummaryBar(
-                  summary: summary,
-                  balanceCurrency: balanceCurrency,
-                  languageCode: lang,
-                  l10n: l10n,
-                ),
-              const SizedBox(height: 16),
-
-              // 4. Date-Grouped Clean Transactions List
-              if (showShimmer)
-                const _TransactionsListShimmer()
-              else if (items.isEmpty)
-                GlassCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 30,
-                  ),
-                  child: Column(
-                    children: [
-                      AppIllustration(
-                        assetPath: AppAssets.emptyTransactions,
-                        size: 132,
-                        haloColor: tokens.primary,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        l10n.emptyExpenses,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14,
-                          height: 1.45,
-                          color: tokens.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              else if (isSortedByDate)
-                ..._groupByDate(items, lang, l10n).map(
-                  (group) => Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                    // 2. Type Filter Pills + Entries Count
+                    Row(
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: 8,
-                            left: 4,
-                            right: 4,
-                          ),
-                          child: Text(
-                            group.label,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: tokens.textMuted,
+                        Expanded(
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                GlassPillButton(
+                                  label: l10n.filterAll,
+                                  compact: true,
+                                  selected: filter.type == null,
+                                  onTap: () => txCtrl.setTypeFilter(null),
+                                ),
+                                const SizedBox(width: 7),
+                                GlassPillButton(
+                                  label: l10n.filterExpenses,
+                                  compact: true,
+                                  selected:
+                                      filter.type == TransactionType.expense,
+                                  onTap: () => txCtrl
+                                      .setTypeFilter(TransactionType.expense),
+                                ),
+                                const SizedBox(width: 7),
+                                GlassPillButton(
+                                  label: l10n.filterIncome,
+                                  compact: true,
+                                  selected:
+                                      filter.type == TransactionType.income,
+                                  onTap: () => txCtrl
+                                      .setTypeFilter(TransactionType.income),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                        GlassCard(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          borderRadius: 20,
-                          child: Column(
-                            children: List.generate(group.items.length, (i) {
-                              final item = group.items[i];
-                              return Column(
-                                children: [
-                                  _CleanTransactionRow(
-                                    item: item,
-                                    dailyRate: dailyRate,
-                                    languageCode: lang,
-                                    l10n: l10n,
-                                    onTap: () => TransactionDetailSheet.show(
-                                      context,
-                                      transaction: item,
-                                    ),
-                                    onConvertTap: item.isUsdIncome
-                                        ? () => ConvertIncomeSheet.show(
-                                              context,
-                                              income: item,
-                                            )
-                                        : null,
-                                  ),
-                                  if (i < group.items.length - 1)
-                                    Divider(
-                                      height: 1,
-                                      indent: 66,
-                                      endIndent: 16,
-                                      color: tokens.glassBorderSubtle,
-                                    ),
-                                ],
-                              );
-                            }),
+                        const SizedBox(width: 8),
+                        Text(
+                          l10n.entriesCountLabel(items.length),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: tokens.textMuted,
                           ),
                         ),
                       ],
                     ),
-                  ),
-                )
-              else
-                GlassCard(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  borderRadius: 20,
-                  child: Column(
-                    children: List.generate(items.length, (i) {
-                      final item = items[i];
-                      return Column(
-                        children: [
-                          _CleanTransactionRow(
-                            item: item,
-                            dailyRate: dailyRate,
-                            languageCode: lang,
-                            l10n: l10n,
-                            showDateInSubtitle: true,
-                            onTap: () => TransactionDetailSheet.show(
-                              context,
-                              transaction: item,
-                            ),
-                            onConvertTap: item.isUsdIncome
-                                ? () => ConvertIncomeSheet.show(
-                                      context,
-                                      income: item,
-                                    )
-                                : null,
-                          ),
-                          if (i < items.length - 1)
-                            Divider(
-                              height: 1,
-                              indent: 66,
-                              endIndent: 16,
-                              color: tokens.glassBorderSubtle,
-                            ),
-                        ],
-                      );
-                    }),
-                  ),
+                    const SizedBox(height: 12),
+
+                    // 3. Compact 3-Column Filtered Summary Card (or Shimmer)
+                    if (showShimmer)
+                      const _TransactionsSummaryShimmer()
+                    else
+                      _FilteredSummaryBar(
+                        summary: summary,
+                        balanceCurrency: balanceCurrency,
+                        languageCode: lang,
+                        l10n: l10n,
+                      ),
+                  ],
                 ),
+              ),
+
+              // Scrollable Content: History Cards Only
+              Expanded(
+                child: ListView(
+                  key: const ValueKey('transactions_scrollable_cards'),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 108),
+                  children: [
+                    if (showShimmer)
+                      const _TransactionsListShimmer()
+                    else if (items.isEmpty)
+                      GlassCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 30,
+                        ),
+                        child: Column(
+                          children: [
+                            AppIllustration(
+                              assetPath: AppAssets.emptyTransactions,
+                              size: 132,
+                              haloColor: tokens.primary,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              l10n.emptyExpenses,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 14,
+                                height: 1.45,
+                                color: tokens.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else if (isSortedByDate)
+                      ..._groupByDate(items, lang, l10n).map(
+                        (group) => Padding(
+                          padding: const EdgeInsets.only(bottom: 14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: 8,
+                                  left: 4,
+                                  right: 4,
+                                ),
+                                child: Text(
+                                  group.label,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: tokens.textMuted,
+                                  ),
+                                ),
+                              ),
+                              GlassCard(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 4),
+                                borderRadius: 20,
+                                child: Column(
+                                  children: List.generate(group.items.length, (i) {
+                                    final item = group.items[i];
+                                    return Column(
+                                      children: [
+                                        _CleanTransactionRow(
+                                          item: item,
+                                          dailyRate: dailyRate,
+                                          languageCode: lang,
+                                          l10n: l10n,
+                                          onTap: () =>
+                                              TransactionDetailSheet.show(
+                                            context,
+                                            transaction: item,
+                                          ),
+                                          onConvertTap: item.isUsdIncome
+                                              ? () => ConvertIncomeSheet.show(
+                                                    context,
+                                                    income: item,
+                                                  )
+                                              : null,
+                                        ),
+                                        if (i < group.items.length - 1)
+                                          Divider(
+                                            height: 1,
+                                            indent: 66,
+                                            endIndent: 16,
+                                            color: tokens.glassBorderSubtle,
+                                          ),
+                                      ],
+                                    );
+                                  }),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else
+                      GlassCard(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        borderRadius: 20,
+                        child: Column(
+                          children: List.generate(items.length, (i) {
+                            final item = items[i];
+                            return Column(
+                              children: [
+                                _CleanTransactionRow(
+                                  item: item,
+                                  dailyRate: dailyRate,
+                                  languageCode: lang,
+                                  l10n: l10n,
+                                  showDateInSubtitle: true,
+                                  onTap: () => TransactionDetailSheet.show(
+                                    context,
+                                    transaction: item,
+                                  ),
+                                  onConvertTap: item.isUsdIncome
+                                      ? () => ConvertIncomeSheet.show(
+                                            context,
+                                            income: item,
+                                          )
+                                      : null,
+                                ),
+                                if (i < items.length - 1)
+                                  Divider(
+                                    height: 1,
+                                    indent: 66,
+                                    endIndent: 16,
+                                    color: tokens.glassBorderSubtle,
+                                  ),
+                              ],
+                            );
+                          }),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),

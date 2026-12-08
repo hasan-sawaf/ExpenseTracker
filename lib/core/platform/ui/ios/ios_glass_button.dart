@@ -436,6 +436,7 @@ class IosGlassPillButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.selected = false,
+    this.enabled = true,
     this.icon,
     this.sfSymbol,
     this.tintColor,
@@ -444,8 +445,9 @@ class IosGlassPillButton extends StatelessWidget {
   });
 
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool selected;
+  final bool enabled;
   final IconData? icon;
   final String? sfSymbol;
   final Color? tintColor;
@@ -471,7 +473,7 @@ class IosGlassPillButton extends StatelessWidget {
       expand: false,
       fontSize: compact ? 12.5 : 13.5,
       horizontalPadding: compact ? 12.0 : 14.0,
-      onPressed: onTap,
+      onPressed: enabled ? onTap : null,
     );
   }
 }
