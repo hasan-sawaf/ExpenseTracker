@@ -1,3 +1,4 @@
+import CoreText
 import Flutter
 import ObjectiveC.runtime
 import UIKit
@@ -8,11 +9,13 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    ExpenseTrackerAppFont.registerBundledFontsIfNeeded()
     ExpenseTrackerTabBarSwizzle.installIfNeeded()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    ExpenseTrackerAppFont.registerBundledFontsIfNeeded()
     ExpenseTrackerTabBarSwizzle.installIfNeeded()
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     ExpenseTrackerLiquidGlassPlugin.register(with: engineBridge.applicationRegistrar)
@@ -22,6 +25,113 @@ import UIKit
     ExpenseTrackerBackdropSnapshot.attach(
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     )
+  }
+}
+
+// MARK: - Native App Font Registry (PlusJakartaSans + Cairo with CoreText Cascade)
+
+fileprivate enum ExpenseTrackerAppFont {
+  private static var didRegisterFonts = false
+
+  static func registerBundledFontsIfNeeded() {
+    guard !didRegisterFonts else { return }
+    didRegisterFonts = true
+
+    var candidateDirs: [URL] = [
+      Bundle.main.bundleURL.appendingPathComponent(
+        "Frameworks/App.framework/flutter_assets/assets/fonts",
+        isDirectory: true
+      ),
+      Bundle.main.bundleURL.appendingPathComponent(
+        "flutter_assets/assets/fonts",
+        isDirectory: true
+      ),
+    ]
+
+    for bundle in Bundle.allFrameworks {
+      candidateDirs.append(
+        bundle.bundleURL.appendingPathComponent(
+          "flutter_assets/assets/fonts",
+          isDirectory: true
+        )
+      )
+      candidateDirs.append(
+        bundle.bundleURL.appendingPathComponent(
+          "assets/fonts",
+          isDirectory: true
+        )
+      )
+    }
+
+    var seenUrls = Set<URL>()
+    let fm = FileManager.default
+    for dir in candidateDirs {
+      guard let files = try? fm.contentsOfDirectory(
+        at: dir,
+        includingPropertiesForKeys: nil,
+        options: [.skipsHiddenFiles]
+      ) else { continue }
+      for url in files where url.pathExtension.lowercased() == "ttf" {
+        if seenUrls.insert(url).inserted {
+          CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        }
+      }
+    }
+  }
+
+  static func containsArabic(_ text: String) -> Bool {
+    for scalar in text.unicodeScalars {
+      let v = scalar.value
+      if (v >= 0x0600 && v <= 0x06FF) ||
+          (v >= 0x0750 && v <= 0x077F) ||
+          (v >= 0x0870 && v <= 0x08FF) ||
+          (v >= 0xFB50 && v <= 0xFDFF) ||
+          (v >= 0xFE70 && v <= 0xFEFF) {
+        return true
+      }
+    }
+    return false
+  }
+
+  static func font(
+    size: CGFloat,
+    weight: UIFont.Weight,
+    isArabic: Bool,
+    text: String? = nil
+  ) -> UIFont {
+    registerBundledFontsIfNeeded()
+
+    let preferCairo = isArabic || (text.map(containsArabic) ?? false)
+    let suffix: String
+    if weight.rawValue >= UIFont.Weight.heavy.rawValue {
+      suffix = "ExtraBold"
+    } else if weight.rawValue >= UIFont.Weight.bold.rawValue {
+      suffix = "Bold"
+    } else if weight.rawValue >= UIFont.Weight.semibold.rawValue {
+      suffix = "SemiBold"
+    } else if weight.rawValue >= UIFont.Weight.medium.rawValue {
+      suffix = "Medium"
+    } else {
+      suffix = "Regular"
+    }
+
+    let primaryName = preferCairo ? "Cairo-\(suffix)" : "PlusJakartaSans-\(suffix)"
+    let fallbackName = preferCairo ? "PlusJakartaSans-\(suffix)" : "Cairo-\(suffix)"
+
+    if let primary = UIFont(name: primaryName, size: size) {
+      if let fallback = UIFont(name: fallbackName, size: size) {
+        let cascaded = primary.fontDescriptor.addingAttributes([
+          UIFontDescriptor.AttributeName.cascadeList: [fallback.fontDescriptor]
+        ])
+        return UIFont(descriptor: cascaded, size: size)
+      }
+      return primary
+    }
+
+    if let fallback = UIFont(name: fallbackName, size: size) {
+      return fallback
+    }
+    return UIFont.systemFont(ofSize: size, weight: weight)
   }
 }
 
@@ -139,8 +249,10 @@ fileprivate final class ExpenseTrackerLiquidGlassButtonPlatformView: NSObject, F
   private var isLoading: Bool = false
   private var isDark: Bool = false
   private var isRtl: Bool = false
+  private var isArabic: Bool = false
   private var fontSize: CGFloat = 15.0
   private var iconSize: CGFloat = 17.0
+  private var horizontalPadding: CGFloat?
   private var tint: UIColor?
 
   init(frame: CGRect, viewId: Int64, args: Any?, messenger: FlutterBinaryMessenger) {
@@ -207,8 +319,20 @@ fileprivate final class ExpenseTrackerLiquidGlassButtonPlatformView: NSObject, F
     if let v = dict["isLoading"] as? NSNumber { isLoading = v.boolValue }
     if let v = dict["isDark"] as? NSNumber { isDark = v.boolValue }
     if let v = dict["isRtl"] as? NSNumber { isRtl = v.boolValue }
+    if let v = dict["isArabic"] as? NSNumber {
+      isArabic = v.boolValue
+    } else {
+      isArabic = isRtl
+    }
     if let v = dict["fontSize"] as? NSNumber { fontSize = CGFloat(truncating: v) }
     if let v = dict["iconSize"] as? NSNumber { iconSize = CGFloat(truncating: v) }
+    if dict.keys.contains("horizontalPadding") {
+      if let v = dict["horizontalPadding"] as? NSNumber {
+        horizontalPadding = CGFloat(truncating: v)
+      } else {
+        horizontalPadding = nil
+      }
+    }
     if dict.keys.contains("tint") {
       if let n = dict["tint"] as? NSNumber {
         tint = ExpenseTrackerLiquidGlassPlugin.colorFromARGB(n.intValue)
@@ -314,18 +438,24 @@ fileprivate final class ExpenseTrackerLiquidGlassButtonPlatformView: NSObject, F
         config.title = isLoading ? nil : label
         config.titleLineBreakMode = .byTruncatingTail
         let weight: UIFont.Weight = isProminent ? .bold : .semibold
-        let resolvedFont = UIFont.systemFont(ofSize: fontSize, weight: weight)
+        let resolvedFont = ExpenseTrackerAppFont.font(
+          size: fontSize,
+          weight: weight,
+          isArabic: isArabic,
+          text: label
+        )
         config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
           var outgoing = incoming
           outgoing.font = resolvedFont
           return outgoing
         }
+        let hPad = horizontalPadding ?? (variant == "plain" ? 8.0 : (isCompact ? 12.0 : 16.0))
         if variant == "plain" {
-          config.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8)
+          config.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: hPad, bottom: 4, trailing: hPad)
         } else if isCompact {
-          config.contentInsets = NSDirectionalEdgeInsets(top: 5, leading: 12, bottom: 5, trailing: 12)
+          config.contentInsets = NSDirectionalEdgeInsets(top: 5, leading: hPad, bottom: 5, trailing: hPad)
         } else {
-          config.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16)
+          config.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: hPad, bottom: 10, trailing: hPad)
         }
       }
 
@@ -352,8 +482,22 @@ fileprivate final class ExpenseTrackerLiquidGlassButtonPlatformView: NSObject, F
 
       config.showsActivityIndicator = isLoading
       button.configuration = config
+      button.titleLabel?.adjustsFontForContentSizeCategory = false
+      button.titleLabel?.adjustsFontSizeToFitWidth = true
+      button.titleLabel?.minimumScaleFactor = 0.72
+      button.titleLabel?.allowsDefaultTighteningForTruncation = true
     } else {
       button.setTitle(isIconOnly || isLoading ? nil : label, for: .normal)
+      let isProminentLegacy = variant == "prominent" || (variant == "destructive" && filledDestructive)
+      let weight: UIFont.Weight = isProminentLegacy ? .bold : .semibold
+      button.titleLabel?.font = ExpenseTrackerAppFont.font(
+        size: fontSize,
+        weight: weight,
+        isArabic: isArabic,
+        text: label
+      )
+      button.titleLabel?.adjustsFontSizeToFitWidth = true
+      button.titleLabel?.minimumScaleFactor = 0.72
       if let symbolName = sfSymbol, !symbolName.isEmpty {
         if symbolName == "brand.google" {
           button.setImage(Self.renderGoogleMark(size: max(18, iconSize)), for: .normal)
@@ -786,7 +930,12 @@ fileprivate final class ExpenseTrackerLiquidGlassSegmentedControl: UIControl {
       let logical = visualToLogical(v)
       let slot = slotViews[v]
       slot.label.text = labels[logical]
-      slot.label.font = UIFont.systemFont(ofSize: fontSize, weight: .semibold)
+      slot.label.font = ExpenseTrackerAppFont.font(
+        size: fontSize,
+        weight: .semibold,
+        isArabic: isRtlMode,
+        text: labels[logical]
+      )
       slot.stack.semanticContentAttribute = effectiveRtl ? .forceRightToLeft : .forceLeftToRight
 
       let symbolName = logical < sfSymbols.count ? sfSymbols[logical] : ""
@@ -1541,20 +1690,79 @@ fileprivate enum ExpenseTrackerTabBarSwizzle {
     return nil
   }
 
-  static func configureTabBarItem(_ item: UITabBarItem) {
-    guard let rawSymbol = extractSymbolName(from: item.image) ?? extractSymbolName(from: item.selectedImage) else {
-      return
-    }
-    let baseName = rawSymbol.hasSuffix(".fill")
-      ? String(rawSymbol.dropLast(".fill".count))
-      : rawSymbol
-    let filledName = "\(baseName).fill"
+  static func configureTabBarItem(_ item: UITabBarItem, isArabic: Bool) {
+    if let rawSymbol = extractSymbolName(from: item.image) ?? extractSymbolName(from: item.selectedImage) {
+      let baseName = rawSymbol.hasSuffix(".fill")
+        ? String(rawSymbol.dropLast(".fill".count))
+        : rawSymbol
+      let filledName = "\(baseName).fill"
 
-    if let outlineImage = UIImage(systemName: baseName) {
-      item.image = outlineImage
+      if let outlineImage = UIImage(systemName: baseName) {
+        item.image = outlineImage
+      }
+      if let filledImage = UIImage(systemName: filledName) {
+        item.selectedImage = filledImage
+      }
     }
-    if let filledImage = UIImage(systemName: filledName) {
-      item.selectedImage = filledImage
+
+    let fontSize: CGFloat = isArabic ? 10.5 : 10.0
+    let normalFont = ExpenseTrackerAppFont.font(
+      size: fontSize,
+      weight: .medium,
+      isArabic: isArabic,
+      text: item.title
+    )
+    let selectedFont = ExpenseTrackerAppFont.font(
+      size: fontSize,
+      weight: .bold,
+      isArabic: isArabic,
+      text: item.title
+    )
+    item.setTitleTextAttributes([.font: normalFont], for: .normal)
+    item.setTitleTextAttributes([.font: selectedFont], for: .selected)
+  }
+
+  static func applyTabBarFontAppearance(to tabBar: UITabBar, items: [UITabBarItem]?) {
+    let hasArabic = items?.contains(where: {
+      ExpenseTrackerAppFont.containsArabic($0.title ?? "")
+    }) ?? false
+    let fontSize: CGFloat = hasArabic ? 10.5 : 10.0
+    let normalFont = ExpenseTrackerAppFont.font(
+      size: fontSize,
+      weight: .medium,
+      isArabic: hasArabic
+    )
+    let selectedFont = ExpenseTrackerAppFont.font(
+      size: fontSize,
+      weight: .bold,
+      isArabic: hasArabic
+    )
+
+    if #available(iOS 13.0, *) {
+      let appearance = UITabBarAppearance(barAppearance: tabBar.standardAppearance)
+      for itemAp in [
+        appearance.stackedLayoutAppearance,
+        appearance.inlineLayoutAppearance,
+        appearance.compactInlineLayoutAppearance,
+      ] {
+        var normalAttrs = itemAp.normal.titleTextAttributes
+        normalAttrs[.font] = normalFont
+        itemAp.normal.titleTextAttributes = normalAttrs
+
+        var selectedAttrs = itemAp.selected.titleTextAttributes
+        selectedAttrs[.font] = selectedFont
+        itemAp.selected.titleTextAttributes = selectedAttrs
+      }
+      tabBar.standardAppearance = appearance
+      if #available(iOS 15.0, *) {
+        tabBar.scrollEdgeAppearance = appearance
+      }
+    }
+
+    if let items = items {
+      for item in items {
+        configureTabBarItem(item, isArabic: hasArabic)
+      }
     }
   }
 }
@@ -1574,15 +1782,17 @@ extension UIImage {
 
 extension UITabBar {
   @objc func et_setItems(_ items: [UITabBarItem]?, animated: Bool) {
+    ExpenseTrackerTabBarSwizzle.applyTabBarFontAppearance(to: self, items: items)
     if let items = items {
-      for item in items {
-        ExpenseTrackerTabBarSwizzle.configureTabBarItem(item)
-      }
       if let existing = self.items, !existing.isEmpty, existing.count == items.count {
+        let hasArabic = items.contains(where: {
+          ExpenseTrackerAppFont.containsArabic($0.title ?? "")
+        })
         for i in 0..<existing.count {
           if existing[i].title != items[i].title {
             existing[i].title = items[i].title
           }
+          ExpenseTrackerTabBarSwizzle.configureTabBarItem(existing[i], isArabic: hasArabic)
           if ExpenseTrackerTabBarSwizzle.extractSymbolName(from: existing[i].image) !=
              ExpenseTrackerTabBarSwizzle.extractSymbolName(from: items[i].image) {
             existing[i].image = items[i].image

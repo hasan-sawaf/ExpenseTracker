@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/platform/native_backdrop_freeze.dart';
+import 'package:expense_tracker/core/theme/app_theme.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/utils/thousands_separator_input_formatter.dart';
@@ -428,77 +429,102 @@ class _ExchangeRateSheetState extends State<ExchangeRateSheet> {
         ),
         const SizedBox(height: 16),
 
-        // Native iOS Liquid Glass Stepper (-500/+500 Old or -5/+5 New) + Input
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              label: l10n.decreaseRateAria,
-              button: true,
-              child: Directionality(
-                textDirection: TextDirection.ltr,
-                child: AppGlassButton(
-                  label: '-$stepText',
-                  variant: AppGlassButtonVariant.glass,
-                  tint: tokens.primary,
+        // Responsive Native iOS Liquid Glass Stepper (-500/+500 Old or -5/+5 New) + Input
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isTight = constraints.maxWidth < 350;
+            final gap = isTight ? 8.0 : 10.0;
+            final stepFontSize = isTight ? 13.0 : 14.0;
+            final stepPad = isTight ? 10.0 : 14.0;
+            final pillWidth = _computeResponsiveStepperWidth(
+              context: context,
+              labels: ['-$stepText', '+$stepText'],
+              fontSize: stepFontSize,
+              horizontalPadding: stepPad,
+              availableRowWidth: constraints.maxWidth,
+              gap: gap,
+            );
+
+            Widget buildStepperButton({
+              required Key buttonKey,
+              required String ariaLabel,
+              required String text,
+              required VoidCallback onPressed,
+            }) {
+              return Semantics(
+                label: ariaLabel,
+                button: true,
+                child: SizedBox(
+                  width: pillWidth,
                   height: 54,
-                  expand: false,
-                  fontSize: 14,
-                  horizontalPadding: 14,
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: AppGlassButton(
+                      key: buttonKey,
+                      label: text,
+                      variant: AppGlassButtonVariant.glass,
+                      tint: tokens.primary,
+                      height: 54,
+                      expand: true,
+                      fontSize: stepFontSize,
+                      horizontalPadding: stepPad,
+                      onPressed: onPressed,
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                buildStepperButton(
+                  buttonKey: const ValueKey('rate_step_decrease_btn'),
+                  ariaLabel: l10n.decreaseRateAria,
+                  text: '-$stepText',
                   onPressed: () => _stepManual(-step, unit),
                 ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: GlassTextField(
-                controller: _rateCtrl,
-                hintText: unit.rateHint,
-                errorText: _rateError,
-                fillColor: inputBackdrop,
-                keyboardType: TextInputType.numberWithOptions(
-                  decimal: unit.allowsDecimals,
-                ),
-                textDirection: TextDirection.ltr,
-                textAlign: TextAlign.center,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 13,
-                ),
-                inputFormatters: [
-                  ThousandsSeparatorInputFormatter(
-                    allowDecimal: unit.allowsDecimals,
+                SizedBox(width: gap),
+                Expanded(
+                  child: GlassTextField(
+                    controller: _rateCtrl,
+                    hintText: unit.rateHint,
+                    errorText: _rateError,
+                    fillColor: inputBackdrop,
+                    keyboardType: TextInputType.numberWithOptions(
+                      decimal: unit.allowsDecimals,
+                    ),
+                    textDirection: TextDirection.ltr,
+                    textAlign: TextAlign.center,
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: isTight ? 8 : 12,
+                      vertical: 13,
+                    ),
+                    inputFormatters: [
+                      ThousandsSeparatorInputFormatter(
+                        allowDecimal: unit.allowsDecimals,
+                      ),
+                    ],
+                    style: TextStyle(
+                      fontSize: isTight ? 19 : 21,
+                      fontWeight: FontWeight.w800,
+                      color: tokens.textPrimary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                    onChanged: (_) => setState(() => _rateError = null),
+                    onSubmitted: (_) => _saveManual(),
                   ),
-                ],
-                style: TextStyle(
-                  fontSize: 21,
-                  fontWeight: FontWeight.w800,
-                  color: tokens.textPrimary,
-                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
-                onChanged: (_) => setState(() => _rateError = null),
-                onSubmitted: (_) => _saveManual(),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Semantics(
-              label: l10n.increaseRateAria,
-              button: true,
-              child: Directionality(
-                textDirection: TextDirection.ltr,
-                child: AppGlassButton(
-                  label: '+$stepText',
-                  variant: AppGlassButtonVariant.glass,
-                  tint: tokens.primary,
-                  height: 54,
-                  expand: false,
-                  fontSize: 14,
-                  horizontalPadding: 14,
+                SizedBox(width: gap),
+                buildStepperButton(
+                  buttonKey: const ValueKey('rate_step_increase_btn'),
+                  ariaLabel: l10n.increaseRateAria,
+                  text: '+$stepText',
                   onPressed: () => _stepManual(step, unit),
                 ),
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         ),
         const SizedBox(height: 20),
 
@@ -797,6 +823,48 @@ class _ExchangeRateSheetState extends State<ExchangeRateSheet> {
         ),
       ],
     );
+  }
+
+  double _computeResponsiveStepperWidth({
+    required BuildContext context,
+    required List<String> labels,
+    required double fontSize,
+    required double horizontalPadding,
+    required double availableRowWidth,
+    required double gap,
+  }) {
+    final textScaler = MediaQuery.textScalerOf(context);
+    var maxTextWidth = 0.0;
+    for (final text in labels) {
+      for (final family in const [
+        AppTheme.latinFontFamily,
+        AppTheme.arabicFontFamily,
+      ]) {
+        final painter = TextPainter(
+          text: TextSpan(
+            text: text,
+            style: TextStyle(
+              fontFamily: family,
+              fontSize: fontSize,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          maxLines: 1,
+          textDirection: TextDirection.ltr,
+          textScaler: textScaler,
+        )..layout();
+        if (painter.width > maxTextWidth) {
+          maxTextWidth = painter.width;
+        }
+      }
+    }
+
+    // Reserve full iOS 26 .glass() capsule padding + optical margin so `-500` /
+    // `+500` never ellipsize while keeping at least 104px for the center input.
+    final desiredWidth = maxTextWidth + (horizontalPadding * 2) + 22.0;
+    final maxAllowedWidth = ((availableRowWidth - (gap * 2) - 104.0) / 2.0)
+        .clamp(64.0, 140.0);
+    return desiredWidth.clamp(68.0, maxAllowedWidth).ceilToDouble();
   }
 }
 

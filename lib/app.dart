@@ -12,11 +12,13 @@ import 'package:expense_tracker/core/theme/app_theme.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
 // Required so `cupertino_native` (which still imports `flutter/cupertino.dart`)
 // receives live dark/light CupertinoTheme brightness & localization updates.
+// Required so internal `flutter/cupertino` text selection delegates receive `'ar'`
+// alongside `cupertino_native` without falling back to English-only defaults.
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart' as flutter_cupertino;
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_localizations/flutter_localizations.dart'
-    show GlobalWidgetsLocalizations;
+    as flutter_localizations;
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -65,12 +67,16 @@ class _MoneyTrackerAppState extends State<MoneyTrackerApp> {
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
-          flutter_cupertino.DefaultCupertinoLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
+          // ignore: deprecated_member_use
+          flutter_localizations.GlobalCupertinoLocalizations.delegate,
+          flutter_localizations.GlobalWidgetsLocalizations.delegate,
         ],
         builder: (context, child) {
           final theme = Theme.of(context);
           final fontFamily = AppTheme.fontFamilyFor(
+            isArabic: settings.isArabic,
+          );
+          final fontFamilyFallback = AppTheme.fontFamilyFallbackFor(
             isArabic: settings.isArabic,
           );
           final mediaQuery = MediaQuery.of(context);
@@ -84,8 +90,8 @@ class _MoneyTrackerAppState extends State<MoneyTrackerApp> {
                   : SystemUiOverlayStyle.dark)
               .copyWith(statusBarColor: Colors.transparent);
           // Sync BOTH `package:cupertino_ui` and `package:flutter/cupertino.dart`
-          // CupertinoThemes (brightness + app fontFamily), status bar contrast,
-          // and DefaultTextStyle so Login/Auth & all screens render cleanly.
+          // CupertinoThemes (brightness + app fontFamily & Arabic fallback),
+          // status bar contrast, and DefaultTextStyle across all screens.
           return AnnotatedRegion<SystemUiOverlayStyle>(
             value: overlayStyle,
             child: MediaQuery(
@@ -95,7 +101,10 @@ class _MoneyTrackerAppState extends State<MoneyTrackerApp> {
                   brightness: theme.brightness,
                   primaryColor: theme.colorScheme.primary,
                   textTheme: flutter_cupertino.CupertinoTextThemeData(
-                    textStyle: TextStyle(fontFamily: fontFamily),
+                    textStyle: TextStyle(
+                      fontFamily: fontFamily,
+                      fontFamilyFallback: fontFamilyFallback,
+                    ),
                   ),
                 ),
                 child: CupertinoTheme(
@@ -103,11 +112,17 @@ class _MoneyTrackerAppState extends State<MoneyTrackerApp> {
                     brightness: theme.brightness,
                     primaryColor: theme.colorScheme.primary,
                     textTheme: CupertinoTextThemeData(
-                      textStyle: TextStyle(fontFamily: fontFamily),
+                      textStyle: TextStyle(
+                        fontFamily: fontFamily,
+                        fontFamilyFallback: fontFamilyFallback,
+                      ),
                     ),
                   ),
                   child: DefaultTextStyle.merge(
-                    style: TextStyle(fontFamily: fontFamily),
+                    style: TextStyle(
+                      fontFamily: fontFamily,
+                      fontFamilyFallback: fontFamilyFallback,
+                    ),
                     child: child ?? const SizedBox.shrink(),
                   ),
                 ),

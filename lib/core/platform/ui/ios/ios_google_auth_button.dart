@@ -1,6 +1,7 @@
 import 'package:expense_tracker/core/platform/native_glass_scope.dart';
 import 'package:expense_tracker/core/platform/ui/android/android_google_auth_button.dart'
     show GoogleLogoMark;
+import 'package:expense_tracker/core/theme/app_theme.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/widgets/native_liquid_glass_controls.dart';
 import 'package:flutter/services.dart';
@@ -130,11 +131,14 @@ class _IosGoogleAuthButtonState extends State<IosGoogleAuthButton> {
                         widget.label,
                         maxLines: 1,
                         softWrap: false,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.15,
-                          color: tokens.textPrimary,
+                        style: AppTheme.resolveTextStyle(
+                          context,
+                          TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.15,
+                            color: tokens.textPrimary,
+                          ),
                         ),
                       ),
                     ],

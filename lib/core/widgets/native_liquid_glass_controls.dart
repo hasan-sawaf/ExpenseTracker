@@ -1,3 +1,4 @@
+import 'package:expense_tracker/core/theme/app_theme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -249,6 +250,8 @@ class _NativeLiquidGlassButtonState extends State<NativeLiquidGlassButton> {
   Map<String, dynamic> _buildParams(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final isArabic =
+        Localizations.maybeLocaleOf(context)?.languageCode == 'ar' || isRtl;
     return <String, dynamic>{
       'label': widget.label,
       'sfSymbol': widget.sfSymbol,
@@ -260,8 +263,10 @@ class _NativeLiquidGlassButtonState extends State<NativeLiquidGlassButton> {
       'isLoading': widget.isLoading,
       'isDark': isDark,
       'isRtl': isRtl,
+      'isArabic': isArabic,
       'fontSize': widget.fontSize,
       'iconSize': widget.iconSize,
+      'horizontalPadding': widget.horizontalPadding,
       'tint': widget.tint?.toARGB32(),
     };
   }
@@ -271,29 +276,47 @@ class _NativeLiquidGlassButtonState extends State<NativeLiquidGlassButton> {
     if (widget.isIconOnly) return widget.height;
 
     final textScale = MediaQuery.textScalerOf(context);
-    final painter = TextPainter(
-      text: TextSpan(
-        text: widget.label,
-        style: TextStyle(
-          fontSize: widget.fontSize,
-          fontWeight: FontWeight.w700,
+    double measureWithFont(String family, List<String> fallback) {
+      final p = TextPainter(
+        text: TextSpan(
+          text: widget.label,
+          style: TextStyle(
+            fontFamily: family,
+            fontFamilyFallback: fallback,
+            fontSize: widget.fontSize,
+            fontWeight: FontWeight.w700,
+          ),
         ),
+        maxLines: 1,
+        textDirection: Directionality.of(context),
+        textScaler: textScale,
+      )..layout();
+      return p.width;
+    }
+
+    final resolvedStyle = AppTheme.resolveTextStyle(
+      context,
+      TextStyle(fontSize: widget.fontSize, fontWeight: FontWeight.w700),
+    );
+    final labelWidth = [
+      measureWithFont(
+        resolvedStyle.fontFamily ?? AppTheme.latinFontFamily,
+        resolvedStyle.fontFamilyFallback ?? const [AppTheme.arabicFontFamily],
       ),
-      maxLines: 1,
-      textDirection: Directionality.of(context),
-      textScaler: textScale,
-    )..layout();
+      measureWithFont(AppTheme.latinFontFamily, const [AppTheme.arabicFontFamily]),
+      measureWithFont(AppTheme.arabicFontFamily, const [AppTheme.latinFontFamily]),
+    ].reduce((a, b) => a > b ? a : b);
 
     final hasIcon = widget.sfSymbol != null && widget.sfSymbol!.isNotEmpty;
     // Account for wider multi-glyph SF Symbols (e.g. `arrow.left.arrow.right`)
-    // plus UIButton's native imagePadding so compact pills never truncate.
+    // plus UIButton's native imagePadding and iOS 26 .glass() capsule margin.
     final iconWidth = hasIcon ? (widget.iconSize * 1.45 + 10.0) : 0.0;
     final hPad = widget.variantName == 'plain'
         ? 22.0
         : (widget.horizontalPadding != null
-            ? widget.horizontalPadding! * 2 + 8.0
-            : (widget.height <= 42.0 ? 30.0 : 38.0));
-    return (painter.width + iconWidth + hPad).ceilToDouble().clamp(44.0, 340.0);
+            ? widget.horizontalPadding! * 2 + 16.0
+            : (widget.height <= 42.0 ? 34.0 : 42.0));
+    return (labelWidth + iconWidth + hPad).ceilToDouble().clamp(44.0, 360.0);
   }
 
   @override

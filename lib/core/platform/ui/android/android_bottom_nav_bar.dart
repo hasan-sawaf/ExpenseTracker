@@ -1,3 +1,4 @@
+import 'package:expense_tracker/core/theme/app_theme.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/navigation/app_adaptive_bottom_nav_bar.dart'
@@ -59,11 +60,14 @@ class AndroidBottomNavBar extends StatelessWidget {
                         item.label,
                         maxLines: 1,
                         softWrap: false,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w600,
-                          color: selected ? tokens.primary : tokens.textMuted,
+                        style: AppTheme.resolveTextStyle(
+                          context,
+                          TextStyle(
+                            fontSize: 11,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w600,
+                            color: selected ? tokens.primary : tokens.textMuted,
+                          ),
                         ),
                       ),
                     ),

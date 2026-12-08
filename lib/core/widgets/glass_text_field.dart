@@ -1,5 +1,7 @@
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
+import 'package:expense_tracker/core/theme/app_theme.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
+import 'package:expense_tracker/core/utils/bidi_text_helper.dart';
 import 'package:expense_tracker/core/widgets/keyboard_dismiss_scope.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -7,9 +9,11 @@ import 'package:material_ui/material_ui.dart';
 
 /// Polished Liquid Glass text field with:
 /// - Soft gray hint text (never solid black)
+/// - Bundled `Cairo` + `PlusJakartaSans` font & fallback across all locales
+/// - Automatic UAX #9 first-strong bidirectional (`RTL`/`LTR`) detection and
+///   alignment unless [textDirection] is explicitly constrained
 /// - Smooth focus border, fill tint, and outer glow animation
-/// - Animated prefix icon highlight
-/// - Optional animated password visibility toggle or clear button
+/// - Animated prefix icon highlight & password/clear trailing toggles
 /// - Smooth inline error reveal without harsh layout jumps
 class GlassTextField extends StatefulWidget {
   const GlassTextField({
@@ -26,7 +30,7 @@ class GlassTextField extends StatefulWidget {
     this.inputFormatters,
     this.autofillHints,
     this.textDirection,
-    this.textAlign = TextAlign.start,
+    this.textAlign,
     this.maxLines = 1,
     this.minLines,
     this.maxLength,
@@ -55,7 +59,7 @@ class GlassTextField extends StatefulWidget {
   final List<TextInputFormatter>? inputFormatters;
   final Iterable<String>? autofillHints;
   final TextDirection? textDirection;
-  final TextAlign textAlign;
+  final TextAlign? textAlign;
   final int maxLines;
   final int? minLines;
   final int? maxLength;
@@ -79,12 +83,15 @@ class _GlassTextFieldState extends State<GlassTextField> {
   bool _isFocused = false;
   bool _obscureText = false;
   bool _hasText = false;
+  TextDirection? _detectedTextDirection;
 
   @override
   void initState() {
     super.initState();
     _obscureText = widget.isPassword;
     _hasText = widget.controller.text.isNotEmpty;
+    _detectedTextDirection =
+        BidiTextHelper.detectFirstStrongDirection(widget.controller.text);
     if (widget.focusNode != null) {
       _focusNode = widget.focusNode!;
     } else {
@@ -102,6 +109,8 @@ class _GlassTextFieldState extends State<GlassTextField> {
       oldWidget.controller.removeListener(_handleTextChange);
       widget.controller.addListener(_handleTextChange);
       _hasText = widget.controller.text.isNotEmpty;
+      _detectedTextDirection =
+          BidiTextHelper.detectFirstStrongDirection(widget.controller.text);
     }
     if (oldWidget.focusNode != widget.focusNode) {
       _focusNode.removeListener(_handleFocusChange);
@@ -127,9 +136,14 @@ class _GlassTextFieldState extends State<GlassTextField> {
   }
 
   void _handleTextChange() {
-    final nextHasText = widget.controller.text.isNotEmpty;
-    if (_hasText != nextHasText) {
-      setState(() => _hasText = nextHasText);
+    final text = widget.controller.text;
+    final nextHasText = text.isNotEmpty;
+    final nextDetected = BidiTextHelper.detectFirstStrongDirection(text);
+    if (_hasText != nextHasText || _detectedTextDirection != nextDetected) {
+      setState(() {
+        _hasText = nextHasText;
+        _detectedTextDirection = nextDetected;
+      });
     }
   }
 
@@ -215,9 +229,46 @@ class _GlassTextFieldState extends State<GlassTextField> {
       trailing = widget.suffix;
     }
 
+    final contextDirection = Directionality.of(context);
+    final isArabicLocale =
+        Localizations.maybeLocaleOf(context)?.languageCode == 'ar' ||
+            contextDirection == TextDirection.rtl;
     final defaultTextStyle = DefaultTextStyle.of(context).style;
+    final themeBodyStyle = Theme.of(context).textTheme.bodyMedium;
     final appFontFamily = defaultTextStyle.fontFamily ??
-        Theme.of(context).textTheme.bodyMedium?.fontFamily;
+        themeBodyStyle?.fontFamily ??
+        AppTheme.fontFamilyFor(isArabic: isArabicLocale);
+    final appFontFallback = AppTheme.mergeFontFamilyFallback(
+      primaryFontFamily: appFontFamily,
+      existing: defaultTextStyle.fontFamilyFallback ??
+          themeBodyStyle?.fontFamilyFallback,
+    );
+
+    final resolvedLayout = BidiTextHelper.resolveInputLayout(
+      text: widget.controller.text,
+      fallbackDirection: contextDirection,
+      hintText: widget.hintText,
+      explicitDirection: widget.textDirection,
+      explicitAlign: widget.textAlign,
+    );
+    final hintDirection = widget.textDirection ??
+        BidiTextHelper.detectFirstStrongDirection(widget.hintText) ??
+        contextDirection;
+
+    final baseInputStyle = widget.style ??
+        TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
+          color: tokens.textPrimary,
+        );
+    final effectiveInputFamily = baseInputStyle.fontFamily ?? appFontFamily;
+    final resolvedInputStyle = baseInputStyle.copyWith(
+      fontFamily: effectiveInputFamily,
+      fontFamilyFallback: AppTheme.mergeFontFamilyFallback(
+        primaryFontFamily: effectiveInputFamily,
+        existing: baseInputStyle.fontFamilyFallback ?? appFontFallback,
+      ),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -228,6 +279,7 @@ class _GlassTextFieldState extends State<GlassTextField> {
             duration: const Duration(milliseconds: 180),
             style: defaultTextStyle.copyWith(
               fontFamily: appFontFamily,
+              fontFamilyFallback: appFontFallback,
               fontSize: 13,
               fontWeight: FontWeight.w600,
               color: labelColor,
@@ -296,26 +348,22 @@ class _GlassTextFieldState extends State<GlassTextField> {
                       textInputAction: widget.textInputAction,
                       inputFormatters: widget.inputFormatters,
                       autofillHints: widget.autofillHints,
-                      textDirection: widget.textDirection,
-                      textAlign: widget.textAlign,
+                      textDirection: resolvedLayout.textDirection,
+                      textAlign: resolvedLayout.textAlign,
                       maxLines: widget.isPassword ? 1 : widget.maxLines,
                       minLines: widget.isPassword ? 1 : widget.minLines,
                       maxLength: widget.maxLength,
                       onChanged: widget.onChanged,
                       onSubmitted: widget.onSubmitted,
                       onTapOutside: (_) => dismissKeyboard(node: _focusNode),
-                      style: (widget.style ??
-                              TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w500,
-                                color: tokens.textPrimary,
-                              ))
-                          .copyWith(fontFamily: appFontFamily),
+                      style: resolvedInputStyle,
                       cursorColor: tokens.primary,
                       decoration: InputDecoration(
                         hintText: widget.hintText,
+                        hintTextDirection: hintDirection,
                         hintStyle: TextStyle(
                           fontFamily: appFontFamily,
+                          fontFamilyFallback: appFontFallback,
                           color: tokens.hintColor,
                           fontSize: 14.5,
                           fontWeight: FontWeight.w400,
@@ -372,6 +420,7 @@ class _GlassTextFieldState extends State<GlassTextField> {
                             widget.errorText!,
                             style: TextStyle(
                               fontFamily: appFontFamily,
+                              fontFamilyFallback: appFontFallback,
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
                               color: tokens.danger,

@@ -1,3 +1,4 @@
+import 'package:expense_tracker/core/theme/app_theme.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart'
     show GlassSegment;
@@ -330,15 +331,15 @@ class _AndroidGlassSegmentedControlState<T>
                                 AnimatedDefaultTextStyle(
                                   duration: const Duration(milliseconds: 140),
                                   curve: Curves.easeOut,
-                                  style: TextStyle(
-                                    fontFamily: DefaultTextStyle.of(context)
-                                        .style
-                                        .fontFamily,
-                                    fontSize: fontSize,
-                                    fontWeight: isSelected
-                                        ? FontWeight.w800
-                                        : FontWeight.w600,
-                                    color: fgColor,
+                                  style: AppTheme.resolveTextStyle(
+                                    context,
+                                    TextStyle(
+                                      fontSize: fontSize,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
+                                      color: fgColor,
+                                    ),
                                   ),
                                   child: Text(
                                     seg.label,

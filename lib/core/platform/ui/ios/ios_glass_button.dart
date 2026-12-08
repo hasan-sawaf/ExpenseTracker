@@ -1,6 +1,7 @@
 import 'package:cupertino_native/cupertino_native.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
 import 'package:expense_tracker/core/platform/native_glass_scope.dart';
+import 'package:expense_tracker/core/theme/app_theme.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/widgets/app_glass_button.dart'
     show AppGlassButtonVariant, defaultSfSymbolForIcon;
@@ -225,11 +226,14 @@ class _IosGlassButtonState extends State<IosGlassButton> {
                   widget.label,
                   maxLines: 1,
                   softWrap: false,
-                  style: TextStyle(
-                    fontSize: widget.fontSize,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.15,
-                    color: fgColor,
+                  style: AppTheme.resolveTextStyle(
+                    context,
+                    TextStyle(
+                      fontSize: widget.fontSize,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.15,
+                      color: fgColor,
+                    ),
                   ),
                 ),
               ],

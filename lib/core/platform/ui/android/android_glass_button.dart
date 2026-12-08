@@ -1,3 +1,4 @@
+import 'package:expense_tracker/core/theme/app_theme.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/widgets/app_glass_button.dart'
     show AppGlassButtonVariant;
@@ -85,10 +86,13 @@ class AndroidGlassButton extends StatelessWidget {
               label,
               maxLines: 1,
               softWrap: false,
-              style: TextStyle(
-                fontSize: fontSize,
-                fontWeight: FontWeight.w700,
-                color: fgColor,
+              style: AppTheme.resolveTextStyle(
+                context,
+                TextStyle(
+                  fontSize: fontSize,
+                  fontWeight: FontWeight.w700,
+                  color: fgColor,
+                ),
               ),
             ),
           ],
@@ -381,10 +385,13 @@ class _AndroidGlassPillButtonState extends State<AndroidGlassPillButton> {
               ],
               Text(
                 widget.label,
-                style: TextStyle(
-                  fontSize: widget.compact ? 12 : 13,
-                  fontWeight: FontWeight.w700,
-                  color: fg,
+                style: AppTheme.resolveTextStyle(
+                  context,
+                  TextStyle(
+                    fontSize: widget.compact ? 12 : 13,
+                    fontWeight: FontWeight.w700,
+                    color: fg,
+                  ),
                 ),
               ),
             ],
