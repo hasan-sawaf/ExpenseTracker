@@ -51,9 +51,11 @@ class AndroidGlassButton extends StatelessWidget {
         tint ?? tokens.primary,
     };
 
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(borderRadius),
-    );
+    final OutlinedBorder shape = borderRadius >= GlassThemeTokens.pillRadius
+        ? const StadiumBorder()
+        : RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(borderRadius),
+          );
     final pad = EdgeInsets.symmetric(
       horizontal: horizontalPadding ?? (expand ? 18 : 14),
     );

@@ -1,4 +1,6 @@
 import 'package:expense_tracker/core/platform/native_glass_scope.dart';
+import 'package:expense_tracker/core/platform/platform_liquid_glass.dart';
+import 'package:expense_tracker/core/platform/ui/android/android_route_transitions.dart';
 import 'package:expense_tracker/core/platform/ui/ios/auth_sequential_page.dart';
 import 'package:expense_tracker/features/add_edit_transaction/presentation/views/add_entry_page.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
@@ -12,6 +14,7 @@ import 'package:expense_tracker/features/overview/presentation/views/overview_pa
 import 'package:expense_tracker/features/profile/presentation/views/profile_page.dart';
 import 'package:expense_tracker/features/transaction_history/presentation/views/transactions_page.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Declarative route paths for the Money Tracker application.
 abstract final class AppRoutes {
@@ -24,6 +27,23 @@ abstract final class AppRoutes {
   static const String exchanges = '/exchanges';
   static const String transactions = '/transactions';
   static const String profile = '/profile';
+}
+
+/// Builds a top-level shell route [Page]:
+/// - On **iOS 26 / iOS 27**: keeps [NoTransitionPage] so native `UiKitView`s
+///   and `CNTabBar` never overlap across root shell replacements.
+/// - On **Android / Desktop / Web**: uses [buildAndroidRootRoutePage] for a
+///   clean, simple fade across `Onboarding -> Login`, `Login -> Main App`, and
+///   `Main App -> Sign Out -> Login`.
+Page<void> buildRootShellRoutePage({
+  required BuildContext context,
+  required LocalKey key,
+  required Widget child,
+}) {
+  if (PlatformLiquidGlass.isIosNative(context)) {
+    return NoTransitionPage<void>(key: key, child: child);
+  }
+  return buildAndroidRootRoutePage(key: key, child: child);
 }
 
 /// Builds the application [GoRouter] guarded by onboarding & real auth state.
@@ -58,15 +78,17 @@ GoRouter createAppRouter(AuthController authController) {
       GoRoute(
         path: AppRoutes.onboarding,
         name: 'onboarding',
-        pageBuilder: (context, state) => NoTransitionPage<void>(
+        pageBuilder: (context, state) => buildRootShellRoutePage(
+          context: context,
           key: state.pageKey,
           child: const OnboardingPage(),
         ),
       ),
       // Passive pastel canvas shell around Auth routes (zero stacked buttons;
-      // each Auth page owns its own header & sequential zero-overlap transition).
+      // each Auth page owns its own header & zero-overlap transition).
       ShellRoute(
-        pageBuilder: (context, state, child) => NoTransitionPage<void>(
+        pageBuilder: (context, state, child) => buildRootShellRoutePage(
+          context: context,
           key: state.pageKey,
           child: AuthBackgroundShell(child: child),
         ),
@@ -103,7 +125,8 @@ GoRouter createAppRouter(AuthController authController) {
       ),
       StatefulShellRoute.indexedStack(
         pageBuilder: (context, state, navigationShell) =>
-            NoTransitionPage<void>(
+            buildRootShellRoutePage(
+          context: context,
           key: state.pageKey,
           child: AppShellView(navigationShell: navigationShell),
         ),

@@ -1,4 +1,5 @@
 import 'package:expense_tracker/core/platform/platform_liquid_glass.dart';
+import 'package:expense_tracker/core/platform/ui/android/android_route_transitions.dart';
 import 'package:expense_tracker/core/widgets/ambient_background.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -78,8 +79,8 @@ class AuthRouteVisibilityScope extends InheritedWidget {
 /// - On **iOS 26 / iOS 27**: uses a crisp 220ms zero-overlap sequential
 ///   glide-fade transition with a symmetric `0.46 .. 0.54` deadband so two Auth
 ///   pages never mount competing native `UiKitView`s simultaneously.
-/// - On **Android / Desktop / Web**: uses standard [MaterialPage] (or
-///   [NoTransitionPage] for [isRootLanding]) with zero iOS overhead.
+/// - On **Android / Desktop / Web**: delegates to [buildAndroidAuthRoutePage]
+///   for a clean, simple zero-overlap fade over the continuous ambient canvas.
 Page<void> buildAuthRoutePage({
   required BuildContext context,
   required LocalKey key,
@@ -87,10 +88,11 @@ Page<void> buildAuthRoutePage({
   bool isRootLanding = false,
 }) {
   if (!PlatformLiquidGlass.isIosNative(context)) {
-    if (isRootLanding) {
-      return NoTransitionPage<void>(key: key, child: child);
-    }
-    return MaterialPage<void>(key: key, child: child);
+    return buildAndroidAuthRoutePage(
+      key: key,
+      child: child,
+      isRootLanding: isRootLanding,
+    );
   }
 
   return CustomTransitionPage<void>(

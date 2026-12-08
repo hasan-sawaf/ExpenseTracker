@@ -237,6 +237,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 tint: tokens.primary,
                 height: 54,
                 fontSize: 15.5,
+                borderRadius: GlassThemeTokens.pillRadius,
                 isLoading: isBusy,
                 onPressed: _submit,
               ),

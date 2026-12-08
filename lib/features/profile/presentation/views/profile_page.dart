@@ -8,6 +8,7 @@ import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_confirm_dialog.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/ltr_number_text.dart';
+import 'package:expense_tracker/features/auth/domain/entities/app_user.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
 import 'package:expense_tracker/features/settings/presentation/widgets/exchange_rate_sheet.dart';
@@ -17,8 +18,17 @@ import 'package:material_ui/material_ui.dart';
 
 /// Page 4: Clean Profile & Preferences page (Appearance, lag-free Language,
 /// Exchange Rate shortcut, and themed Liquid Glass Sign Out confirmation).
-class ProfilePage extends StatelessWidget {
+class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  // Retains the last signed-in user identity while Sign Out fades cleanly to
+  // LoginPage on Android so the avatar/name never flash blank mid-transition.
+  AppUser? _lastSignedInUser;
 
   Future<void> _confirmSignOut(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
@@ -80,7 +90,14 @@ class ProfilePage extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 680),
         child: Obx(() {
-          final user = auth.user.value;
+          final liveUser = auth.user.value;
+          if (liveUser != null) {
+            _lastSignedInUser = liveUser;
+          }
+          final user = liveUser ?? _lastSignedInUser;
+          final displayInitials = user?.initials ?? auth.initials;
+          final displayName = user?.effectiveName ?? auth.displayName;
+          final displayEmail = user?.email ?? auth.email;
           final settings = settingsCtrl.settings.value;
           final isDark = settings.themeMode == ThemeMode.dark ||
               (settings.themeMode == ThemeMode.system &&
@@ -149,7 +166,7 @@ class ProfilePage extends StatelessWidget {
                             ],
                           ),
                           child: Text(
-                            auth.initials,
+                            displayInitials,
                             style: const TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w800,
@@ -163,7 +180,7 @@ class ProfilePage extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                auth.displayName,
+                                displayName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -174,7 +191,7 @@ class ProfilePage extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                auth.email,
+                                displayEmail,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
