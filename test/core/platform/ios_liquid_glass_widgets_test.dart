@@ -17,6 +17,7 @@ import 'package:expense_tracker/core/widgets/glass_text_field.dart';
 import 'package:expense_tracker/core/widgets/native_liquid_glass_controls.dart';
 import 'package:expense_tracker/core/widgets/navigation/app_adaptive_bottom_nav_bar.dart';
 import 'package:expense_tracker/features/auth/presentation/widgets/auth_scaffold.dart';
+import 'package:expense_tracker/features/auth/presentation/widgets/google_auth_section.dart';
 import 'package:expense_tracker/features/overview/presentation/widgets/cash_flow_chart_card.dart';
 import 'package:expense_tracker/features/settings/domain/entities/app_settings.dart';
 import 'package:expense_tracker/features/settings/domain/entities/exchange_rate_entities.dart';
@@ -1108,6 +1109,7 @@ void main() {
                 child: AuthScaffold(
                   title: 'Welcome Back',
                   subtitle: 'Sign in',
+                  enableNativeTopBar: true,
                   formChild: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -1120,6 +1122,10 @@ void main() {
                       AppGlassButton(
                         label: 'Sign In',
                         variant: AppGlassButtonVariant.prominent,
+                        onPressed: () {},
+                      ),
+                      GoogleAuthSection(
+                        isBusy: false,
                         onPressed: () {},
                       ),
                     ],
@@ -1157,12 +1163,19 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Auth pages use 120fps pure-Flutter iOS Liquid Glass (zero UiKitViews).
-        expect(find.byType(NativeLiquidGlassButton), findsNothing);
+        // Sign In landing page mounts native iOS 26/27 Liquid Glass ONLY on the
+        // top-right Theme & Language buttons (2), while Sign In & Continue with
+        // Google stay in 120fps pure-Flutter pill Liquid Glass.
+        expect(find.byType(NativeLiquidGlassButton), findsNWidgets(2));
         expect(find.text('Sign In'), findsOneWidget);
-        expect(find.text('العربية'), findsOneWidget);
+        final googleBtnFinder = find.byKey(const ValueKey('google_liquid_glass_btn'));
+        expect(googleBtnFinder, findsOneWidget);
+        final googleBox =
+            tester.widget<Container>(googleBtnFinder).decoration as BoxDecoration;
+        expect(googleBox.borderRadius, BorderRadius.circular(999));
 
-        // Push Forgot Password with standard native iOS page transition.
+        // Push Forgot Password -> SecondaryRouteNativeGlassGate immediately
+        // unmounts Login's top-bar UiKitViews so navigation is 100% glitch-free.
         await tester.tap(find.text('Forgot password?'));
         await tester.pumpAndSettle();
 
@@ -1170,11 +1183,11 @@ void main() {
         expect(find.text('Reset Password'), findsOneWidget);
         expect(find.text('Send Reset Link'), findsOneWidget);
 
-        // Pop back to Login via Forgot Password's own Back button.
+        // Pop back to Login -> native Theme & Language buttons cleanly remount.
         await tester.tap(find.byTooltip('Back to Sign In'));
         await tester.pumpAndSettle();
 
-        expect(find.byType(NativeLiquidGlassButton), findsNothing);
+        expect(find.byType(NativeLiquidGlassButton), findsNWidgets(2));
         expect(find.text('Welcome Back'), findsOneWidget);
         expect(find.text('Sign In'), findsOneWidget);
       },

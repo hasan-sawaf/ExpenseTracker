@@ -13,11 +13,16 @@ import 'package:material_ui/material_ui.dart';
 
 /// Shared responsive Liquid Glass layout for Login, Register, and Forgot Password screens.
 ///
-/// Each Auth page owns its own complete header (`Back`, `Theme`, `Language`) and
-/// runs inside `NativeGlassScope(allowNativeViews: false)` so every button renders
-/// in silky 120 FPS pure-Flutter iOS Liquid Glass — delivering authentic native
-/// iOS push & interactive edge swipe-back with zero `UiKitView` overlap glitches,
-/// zero theme-toggle square artifacts, and zero stacked top-bar overlays.
+/// - Each Auth page owns its own complete header (`Back`, `Theme`, `Language`)
+///   so nothing floats or stacks across routes during native iOS push & edge
+///   swipe-back transitions.
+/// - Form action buttons (`Sign In`, `Create Account`, `Send Reset Link`,
+///   `Continue with Google`) render in 120 FPS pure-Flutter iOS Liquid Glass
+///   for rock-solid navigation.
+/// - When [enableNativeTopBar] is `true` (used on the Sign In landing page),
+///   the top-right `Theme` & `Language` controls render as genuine native iOS
+///   26/27 Liquid Glass buttons guarded by [SecondaryRouteNativeGlassGate] so
+///   they cleanly yield the instant a sub-page pushes or swipes over them.
 class AuthScaffold extends StatelessWidget {
   const AuthScaffold({
     required this.title,
@@ -28,6 +33,7 @@ class AuthScaffold extends StatelessWidget {
     this.successBannerText,
     this.headerIllustrationAsset,
     this.onBack,
+    this.enableNativeTopBar = false,
     super.key,
   });
 
@@ -39,6 +45,7 @@ class AuthScaffold extends StatelessWidget {
   final String? successBannerText;
   final String? headerIllustrationAsset;
   final VoidCallback? onBack;
+  final bool enableNativeTopBar;
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +91,7 @@ class AuthScaffold extends StatelessWidget {
                         final isDark = settings.themeMode == ThemeMode.dark ||
                             (settings.themeMode == ThemeMode.system &&
                                 platformBrightness == Brightness.dark);
-                        return Row(
+                        final topRightControls = Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             AppGlassIconButton(
@@ -104,6 +111,7 @@ class AuthScaffold extends StatelessWidget {
                             AppGlassButton(
                               label: isArabic ? 'English' : 'العربية',
                               icon: LucideIcons.globe,
+                              sfSymbol: 'globe',
                               onPressed: settingsController.toggleLanguage,
                               variant: AppGlassButtonVariant.glass,
                               height: 40,
@@ -114,6 +122,12 @@ class AuthScaffold extends StatelessWidget {
                             ),
                           ],
                         );
+                        if (enableNativeTopBar) {
+                          return SecondaryRouteNativeGlassGate(
+                            child: topRightControls,
+                          );
+                        }
+                        return topRightControls;
                       }),
                     ],
                   ),

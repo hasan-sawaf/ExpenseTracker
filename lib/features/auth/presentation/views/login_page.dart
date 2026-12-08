@@ -117,6 +117,7 @@ class _LoginPageState extends State<LoginPage> {
         title: l10n.authWelcomeBack,
         subtitle: l10n.authLoginSubtitle,
         errorBannerText: bannerError,
+        enableNativeTopBar: true,
         formChild: AutofillGroup(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
