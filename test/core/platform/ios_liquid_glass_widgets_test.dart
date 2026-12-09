@@ -1937,7 +1937,7 @@ void main() {
         );
         expect(find.text('Add Income'), findsOneWidget);
 
-        // 2. Simulate $200 income recorded -> Expense shows available $200.00 (≈ 3,000,000 SYP).
+        // 2. Simulate $200 income recorded -> Expense defaults to SYP (3,000,000 SYP ≈ $200.00).
         txCtrl.allTransactions.add(
           TransactionEntity(
             id: 'inc_1',
@@ -1950,12 +1950,19 @@ void main() {
         );
         txRepo.items.add(txCtrl.allTransactions.first);
         await tester.pump();
+        expect(formCtrl.currency.value, CurrencyCode.syp);
+        expect(
+          find.textContaining('Available balance: 3,000,000 SYP'),
+          findsOneWidget,
+        );
+
+        // 3. Switching to USD shows $200.00 and attempting to save $250 expense blocks it.
+        formCtrl.setCurrency(CurrencyCode.usd);
+        await tester.pump();
         expect(
           find.textContaining(r'Available balance: $200.00'),
           findsOneWidget,
         );
-
-        // 3. Attempting to save $250 expense shows localized balance exceeded error.
         formCtrl.title.value = 'Too Big';
         formCtrl.amount.value = 250;
         final ok = await formCtrl.submit();

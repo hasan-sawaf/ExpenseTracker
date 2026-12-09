@@ -577,4 +577,198 @@ void main() {
       await storage.dispose();
     });
   });
+
+  group('Default SYP Expense, Full Cache Wipe on Sign Out & Empty Fields', () {
+    late Directory tempDir;
+
+    setUp(() async {
+      tempDir = await Directory.systemTemp.createTemp('signout_wipe_');
+      Hive.init(tempDir.path);
+    });
+
+    tearDown(() async {
+      await Hive.close();
+      if (tempDir.existsSync()) {
+        await tempDir.delete(recursive: true);
+      }
+    });
+
+    test(
+      'defaults expense currency to SYP, wipes all local user cache on signOut, and keeps all fields empty on next login',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final secure = SecureStorageService();
+        final connectivity = ConnectivityMonitor(
+          overrideStream: const Stream<bool>.empty(),
+          initialOnline: false,
+          debounceDuration: Duration.zero,
+        );
+        await connectivity.initialize();
+
+        final storage = AccountHiveStorage(
+          secureStorage: secure,
+          legacyPrefs: prefs,
+          keyProvider: (uidHash) async => _testKeyFor(uidHash),
+        );
+        final syncEngine = OfflineSyncEngine(
+          storage: storage,
+          connectivity: connectivity,
+          observeLifecycle: false,
+        )..onInit();
+        final coordinator = AccountSessionCoordinator(
+          storage: storage,
+          syncEngine: syncEngine,
+        );
+        final authService = FirebaseAuthService(
+          secureStorage: secure,
+          prefs: prefs,
+        );
+        final authCtrl = AuthController(
+          authService: authService,
+          prefs: prefs,
+          sessionCoordinator: coordinator,
+        )..onInit();
+        final settingsRepo = SettingsRepositoryImpl(
+          LocalSettingsDataSource(prefs, accountStorage: storage),
+        );
+        final settingsCtrl = AppSettingsController(
+          repository: settingsRepo,
+          connectivityMonitor: connectivity,
+          syncEngine: syncEngine,
+        )..onInit();
+        final txRepo = OfflineFirstTransactionRepository(
+          storage: storage,
+          syncEngine: syncEngine,
+          currentUserId: () => authCtrl.uid ?? '',
+        );
+        const validator = ValidateTransactionUseCase();
+        double rate() => settingsCtrl.dailyRate;
+
+        final txCtrl = TransactionsController(
+          watchTransactions: WatchTransactionsUseCase(txRepo),
+          filterTransactions: const FilterTransactionsUseCase(),
+          deleteTransaction: DeleteTransactionUseCase(
+            txRepo,
+            validator: validator,
+            currentRate: rate,
+          ),
+          deleteIncomeConversion: DeleteIncomeConversionUseCase(txRepo),
+          authController: authCtrl,
+          settingsController: settingsCtrl,
+        )..onInit();
+        final formCtrl = TransactionFormController(
+          createTransaction: CreateTransactionUseCase(
+            txRepo,
+            validator,
+            currentRate: rate,
+          ),
+          updateTransaction: UpdateTransactionUseCase(
+            txRepo,
+            validator,
+            currentRate: rate,
+          ),
+          settingsController: settingsCtrl,
+          transactionsController: txCtrl,
+        );
+
+        coordinator
+          ..registerParticipant(
+            onAttach: (uid, _) => settingsCtrl.loadAccountScopedSettings(uid),
+            onReset: settingsCtrl.resetAccountScopedSettings,
+          )
+          ..registerParticipant(
+            onAttach: txCtrl.attachForUser,
+            onReset: txCtrl.resetForAccountChange,
+          )
+          ..registerParticipant(
+            onAttach: (_, _) => formCtrl.resetForAccountChange(),
+            onReset: formCtrl.resetForAccountChange,
+          );
+
+        // 1. User A logs in -> default expense currency is SYP.
+        expect(
+          await authCtrl.register(
+            fullName: 'User A',
+            email: 'usera@example.com',
+            password: 'password123',
+          ),
+          isTrue,
+        );
+        final uidA = authCtrl.uid!;
+        expect(formCtrl.type.value, TransactionType.expense);
+        expect(formCtrl.currency.value, CurrencyCode.syp);
+
+        // Switching to Income -> USD, then switching back to Expense -> defaults back to SYP.
+        formCtrl.setType(TransactionType.income);
+        formCtrl.setCurrency(CurrencyCode.usd);
+        formCtrl.prepareQuickAdd(TransactionType.expense);
+        expect(formCtrl.currency.value, CurrencyCode.syp);
+
+        // Create income & expense so Hive boxes + prefs exist on disk for User A.
+        formCtrl.setType(TransactionType.income);
+        formCtrl.setCurrency(CurrencyCode.usd);
+        formCtrl.amount.value = 100;
+        expect(await formCtrl.submit(), isTrue);
+
+        // Type draft values into text fields and search field for User A.
+        formCtrl.prepareQuickAdd(TransactionType.expense);
+        formCtrl.title.value = 'User A Secret Expense';
+        formCtrl.amount.value = 25000;
+        formCtrl.notes.value = 'Private Note A';
+        txCtrl.setSearchQuery('Secret Query A');
+
+        expect(await Hive.boxExists(AccountHiveStorage.txBoxName(uidA)), isTrue);
+        expect(
+          await Hive.boxExists(AccountHiveStorage.prefsBoxName(uidA)),
+          isTrue,
+        );
+
+        // 2. Sign out -> ALL local cached Hive boxes & user data for User A are deleted.
+        await authCtrl.signOut();
+        expect(authCtrl.isAuthenticated, isFalse);
+        expect(
+          await Hive.boxExists(AccountHiveStorage.txBoxName(uidA)),
+          isFalse,
+        );
+        expect(
+          await Hive.boxExists(AccountHiveStorage.outboxBoxName(uidA)),
+          isFalse,
+        );
+        expect(
+          await Hive.boxExists(AccountHiveStorage.prefsBoxName(uidA)),
+          isFalse,
+        );
+        expect(prefs.getString(AppConstants.prefLocalCurrentUserKey), isNull);
+        expect(
+          prefs.getString('${AppConstants.prefLocalTransactionsPrefix}$uidA'),
+          isNull,
+        );
+
+        // 3. Sign in with User B -> all text fields are completely empty.
+        expect(
+          await authCtrl.register(
+            fullName: 'User B',
+            email: 'userb@example.com',
+            password: 'password123',
+          ),
+          isTrue,
+        );
+        expect(formCtrl.title.value, isEmpty);
+        expect(formCtrl.amount.value, 0.0);
+        expect(formCtrl.notes.value, isEmpty);
+        expect(formCtrl.type.value, TransactionType.expense);
+        expect(formCtrl.currency.value, CurrencyCode.syp);
+        expect(txCtrl.searchText.value, isEmpty);
+        expect(txCtrl.filter.value.search, isEmpty);
+
+        formCtrl.onClose();
+        txCtrl.onClose();
+        authCtrl.onClose();
+        syncEngine.onClose();
+        connectivity.onClose();
+        await storage.dispose();
+      },
+    );
+  });
 }

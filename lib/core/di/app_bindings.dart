@@ -260,6 +260,7 @@ Future<void> initAppDependencies({
       onReset: transactionsController.resetForAccountChange,
     )
     ..registerParticipant(
+      onAttach: (_, _) => formController.resetForAccountChange(),
       onReset: formController.resetForAccountChange,
     )
     ..registerParticipant(

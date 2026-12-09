@@ -860,8 +860,17 @@ class FirebaseAuthService {
   }
 
   /// Signs out cleanly from both cloud auth and Google Sign-In and clears secure tokens.
-  Future<void> signOut() async {
+  Future<void> signOut({String? uid}) async {
     await secureStorage.clearAuthSession();
+    final targetUid = uid?.trim();
+    if (targetUid != null && targetUid.isNotEmpty) {
+      await _removeUidProvider(targetUid);
+      await prefs.remove(
+        '${AppConstants.prefLocalTransactionsPrefix}$targetUid',
+      );
+    }
+    await prefs.remove(AppConstants.prefDailyRateKey);
+    await prefs.remove(AppConstants.prefDisplayCurrencyKey);
     if (_googleInitialized) {
       try {
         await GoogleSignIn.instance.signOut();
@@ -872,6 +881,7 @@ class FirebaseAuthService {
     final auth = _auth;
     if (auth != null) {
       await auth.signOut();
+      await prefs.remove(AppConstants.prefLocalCurrentUserKey);
       return;
     }
     await prefs.remove(AppConstants.prefLocalCurrentUserKey);

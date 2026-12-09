@@ -106,9 +106,11 @@ class _TransactionsPageState extends State<TransactionsPage>
                   Get.find<OfflineSyncEngine>().isInitialCloudLoading.value)) &&
           items.isEmpty;
 
-      // Keep search field synced when Reset Filters or Overview drill-down runs
+      // Keep search field synced when Reset Filters, session reset, or
+      // Overview drill-down runs.
       if (txCtrl.searchText.value != _searchCtrl.text &&
-          !FocusScope.of(context).hasFocus) {
+          (txCtrl.searchText.value.isEmpty ||
+              !FocusScope.of(context).hasFocus)) {
         _searchCtrl.text = txCtrl.searchText.value;
       }
 

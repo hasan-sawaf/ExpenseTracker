@@ -246,10 +246,16 @@ class AuthController extends GetxController {
     isBusy.value = true;
     errorCode.value = null;
     try {
-      // Tear down sync listeners, all controller state, and active Hive boxes
-      // BEFORE signing out so zero data can ever leak into the next session.
-      await sessionCoordinator.teardownSession();
-      await authService.signOut();
+      final activeUid = user.value?.uid ?? sessionCoordinator.activeUid;
+      // Stop sync, reset all controllers & text fields, and permanently wipe
+      // all locally cached Hive boxes, encryption keys, and user prefs so no
+      // local data for this user remains on disk after sign-out.
+      if (activeUid != null && activeUid.trim().isNotEmpty) {
+        await sessionCoordinator.deleteUserDataAndTeardown(activeUid);
+      } else {
+        await sessionCoordinator.teardownSession();
+      }
+      await authService.signOut(uid: activeUid);
       _authEventEpoch++;
       user.value = null;
       _notifyRouter();

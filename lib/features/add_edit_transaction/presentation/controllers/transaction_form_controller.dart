@@ -35,7 +35,7 @@ class TransactionFormController extends GetxController {
   final Rx<TransactionType> type = TransactionType.expense.obs;
   final RxString title = ''.obs;
   final RxDouble amount = 0.0.obs;
-  final Rx<CurrencyCode> currency = CurrencyCode.usd.obs;
+  final Rx<CurrencyCode> currency = CurrencyCode.syp.obs;
   final Rx<TransactionCategory> category = TransactionCategory.salary.obs;
   final Rx<DateTime> date = DateTime.now().toUtc().obs;
   final RxString notes = ''.obs;
@@ -108,6 +108,9 @@ class TransactionFormController extends GetxController {
   void prepareQuickAdd(TransactionType targetType) {
     editingId.value = null;
     setType(targetType);
+    if (targetType == TransactionType.expense) {
+      currency.value = CurrencyCode.syp;
+    }
     _clearErrors();
   }
 
@@ -118,7 +121,7 @@ class TransactionFormController extends GetxController {
     type.value = TransactionType.expense;
     title.value = '';
     amount.value = 0;
-    currency.value = CurrencyCode.usd;
+    currency.value = CurrencyCode.syp;
     category.value = TransactionCategory.salary;
     date.value = DateTime.now().toUtc();
     notes.value = '';
@@ -147,6 +150,8 @@ class TransactionFormController extends GetxController {
       if (!TransactionCategory.incomeCategories.contains(category.value)) {
         category.value = TransactionCategory.salary;
       }
+    } else if (!isEditing && amount.value == 0) {
+      currency.value = CurrencyCode.syp;
     }
     _clearErrors();
   }

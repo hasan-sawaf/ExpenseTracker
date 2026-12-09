@@ -87,6 +87,9 @@ class TransactionsController extends GetxController {
   void attachForUser(String uid, int sessionEpoch) {
     _activeUid = uid;
     _activeEpoch = sessionEpoch;
+    searchText.value = '';
+    filter.value = const TransactionFilter();
+    filtersExpanded.value = false;
     _subscribe();
   }
 
