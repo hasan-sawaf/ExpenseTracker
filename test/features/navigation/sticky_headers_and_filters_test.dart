@@ -10,6 +10,7 @@ import 'package:expense_tracker/core/storage/account_hive_storage.dart';
 import 'package:expense_tracker/core/sync/connectivity_monitor.dart';
 import 'package:expense_tracker/core/sync/offline_sync_engine.dart';
 import 'package:expense_tracker/core/theme/app_theme.dart';
+import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/features/add_edit_transaction/presentation/controllers/transaction_form_controller.dart';
 import 'package:expense_tracker/features/add_edit_transaction/presentation/views/add_entry_page.dart';
 import 'package:expense_tracker/features/auth/data/firebase_auth_service.dart';
@@ -766,5 +767,119 @@ void main() {
 
     await simulateIosNativeRetap(3);
     expect(await scrollOffsetOf(historyScroll), 0.0);
+  });
+
+  testWidgets(
+      'Overview opens on All Time and shows Current USD / Current SYP ONLY in All Time (Android & iOS)',
+      (tester) async {
+    Future<void> verifyPlatform({required bool isIos}) async {
+      PlatformLiquidGlass.isIosNativeOverride = isIos;
+      final txs = <TransactionEntity>[
+        TransactionEntity(
+          id: 'nov-inc',
+          type: TransactionType.income,
+          category: TransactionCategory.salary,
+          amount: 16350000, // 163,500 New SYP stored canonically in Old SYP
+          currency: CurrencyCode.syp,
+          date: DateTime.utc(2026, 11, 15),
+        ),
+        TransactionEntity(
+          id: 'dec-exp',
+          title: 'Rent',
+          type: TransactionType.expense,
+          amount: 7000000, // 70,000 New SYP stored canonically in Old SYP
+          currency: CurrencyCode.syp,
+          date: DateTime.utc(2026, 12, 5),
+        ),
+      ];
+
+      final ctx = await _setupControllers(tester, initialItems: txs);
+      final settingsCtrl = Get.find<AppSettingsController>();
+      await settingsCtrl.setSypDenomination(SypDenomination.newSyp);
+      await settingsCtrl.setBalanceCurrency(CurrencyCode.syp);
+
+      // Default scope on startup must be All Time.
+      expect(ctx.overviewCtrl.scope.value, BalancePeriodScope.allTime);
+      ctx.overviewCtrl.attachForUser('test-uid', 1);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light().copyWith(
+            platform: isIos ? TargetPlatform.iOS : TargetPlatform.android,
+          ),
+          themeAnimationDuration: Duration.zero,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+            // ignore: deprecated_member_use
+            flutter_localizations.GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(
+            body: SizedBox(
+              width: 430,
+              height: 780,
+              child: OverviewPage(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final balancesRowFinder =
+          find.byKey(const ValueKey('overview_current_balances_row'));
+
+      // 1. All Time (default): Current USD & Current SYP ARE displayed (93,500 SYP).
+      expect(ctx.overviewCtrl.scope.value, BalancePeriodScope.allTime);
+      expect(balancesRowFinder, findsOneWidget);
+      expect(find.text('Current USD'), findsOneWidget);
+      expect(find.text('Current SYP'), findsOneWidget);
+      expect(find.text('93,500 SYP'), findsOneWidget);
+
+      // 2. Month scope (Dec 2026): shows -70,000 Net Balance, hides Current USD / Current SYP.
+      ctx.overviewCtrl.selectMonth(2026, 12);
+      ctx.overviewCtrl.setScope(BalancePeriodScope.month);
+      await tester.pumpAndSettle();
+      expect(balancesRowFinder, findsNothing);
+      expect(find.text('Current USD'), findsNothing);
+      expect(find.text('Current SYP'), findsNothing);
+      expect(find.textContaining('70,000 SYP'), findsWidgets);
+
+      // 3. November 2026: shows 163,500 Net Balance, hides Current USD / Current SYP.
+      ctx.overviewCtrl.selectMonth(2026, 11);
+      await tester.pumpAndSettle();
+      expect(balancesRowFinder, findsNothing);
+      expect(find.text('Current USD'), findsNothing);
+      expect(find.text('Current SYP'), findsNothing);
+      expect(find.textContaining('163,500 SYP'), findsWidgets);
+
+      // 4. Year scope (2026): hides Current USD / Current SYP.
+      ctx.overviewCtrl.selectYear(2026);
+      ctx.overviewCtrl.setScope(BalancePeriodScope.year);
+      await tester.pumpAndSettle();
+      expect(balancesRowFinder, findsNothing);
+      expect(find.text('Current USD'), findsNothing);
+      expect(find.text('Current SYP'), findsNothing);
+
+      // 5. Return to All Time: restores Current USD & Current SYP.
+      ctx.overviewCtrl.setScope(BalancePeriodScope.allTime);
+      await tester.pumpAndSettle();
+      expect(balancesRowFinder, findsOneWidget);
+      expect(find.text('Current USD'), findsOneWidget);
+      expect(find.text('Current SYP'), findsOneWidget);
+
+      // 6. Account reset restores default All Time scope.
+      ctx.overviewCtrl.setScope(BalancePeriodScope.month);
+      ctx.overviewCtrl.resetForAccountChange();
+      expect(ctx.overviewCtrl.scope.value, BalancePeriodScope.allTime);
+
+      // Tear down GetX registrations and global SYP denomination cleanly before running the second platform.
+      await tester.pumpWidget(const SizedBox.shrink());
+      AppFormatters.activeSypDenomination = SypDenomination.oldSyp;
+      Get.reset();
+    }
+
+    await verifyPlatform(isIos: false);
+    await verifyPlatform(isIos: true);
   });
 }

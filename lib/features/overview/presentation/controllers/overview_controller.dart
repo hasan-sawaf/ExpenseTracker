@@ -31,7 +31,7 @@ class OverviewController extends GetxController {
   final AuthController authController;
   final AppSettingsController settingsController;
 
-  final Rx<BalancePeriodScope> scope = BalancePeriodScope.month.obs;
+  final Rx<BalancePeriodScope> scope = BalancePeriodScope.allTime.obs;
   final RxInt year = DateTime.now().toUtc().year.obs;
   final RxInt month = DateTime.now().toUtc().month.obs;
   final Rx<CashFlowMode> flowMode = CashFlowMode.daily.obs;
@@ -72,7 +72,7 @@ class OverviewController extends GetxController {
     _streamSub = null;
 
     final now = DateTime.now().toUtc();
-    scope.value = BalancePeriodScope.month;
+    scope.value = BalancePeriodScope.allTime;
     year.value = now.year;
     month.value = now.month;
     flowMode.value = CashFlowMode.daily;

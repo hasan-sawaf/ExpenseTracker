@@ -1053,10 +1053,12 @@ class _CircleStepBtn extends StatelessWidget {
 
 /// Unified Hero Net Balance Card showing:
 /// 1. Live combined Net Balance in USD or SYP (toggled with the clean USD | SYP pill)
-///    - SYP: currentSYP + (currentUSD * dailyRate)
-///    - USD: currentUSD + (currentSYP / dailyRate)
-/// 2. Both Current USD and Current SYP balances side-by-side
-/// 3. Monthly Income vs. Spent split and spent-ratio bar
+///    - SYP: netSYP + (netUSD * dailyRate)
+///    - USD: netUSD + (netSYP / dailyRate)
+/// 2. Current USD and Current SYP cash-in-hand balances side-by-side (**All Time**
+///    only; omitted for specific Month/Year filters where only that period's Net
+///    Balance and Income/Spent flow apply)
+/// 3. Period Income vs. Spent split and spent-ratio bar
 class _HeroNetBalanceCard extends StatelessWidget {
   const _HeroNetBalanceCard({
     required this.summary,
@@ -1242,35 +1244,39 @@ class _HeroNetBalanceCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Current USD & Current SYP Side-by-Side Balances
-          Row(
-            children: [
-              Expanded(
-                child: _CurrencyBalanceTile(
-                  badge: 'USD',
-                  badgeColor: tokens.primary,
-                  badgeBg: tokens.primarySoft,
-                  label: l10n.currentUsdBalanceLabel,
-                  amount: currentUsdText,
-                  equivalent: currentUsdEqText,
-                  isNegative: wallet.walletUSD < 0,
+          // Current USD & Current SYP Side-by-Side Balances (All Time only;
+          // month/year filters show that period's Net Balance and Income/Spent).
+          if (scope == BalancePeriodScope.allTime) ...[
+            Row(
+              key: const ValueKey('overview_current_balances_row'),
+              children: [
+                Expanded(
+                  child: _CurrencyBalanceTile(
+                    badge: 'USD',
+                    badgeColor: tokens.primary,
+                    badgeBg: tokens.primarySoft,
+                    label: l10n.currentUsdBalanceLabel,
+                    amount: currentUsdText,
+                    equivalent: currentUsdEqText,
+                    isNegative: wallet.walletUSD < 0,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _CurrencyBalanceTile(
-                  badge: 'SYP',
-                  badgeColor: tokens.income,
-                  badgeBg: tokens.incomeBg,
-                  label: l10n.currentSypBalanceLabel,
-                  amount: currentSypText,
-                  equivalent: currentSypEqText,
-                  isNegative: wallet.walletSYP < 0,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _CurrencyBalanceTile(
+                    badge: 'SYP',
+                    badgeColor: tokens.income,
+                    badgeBg: tokens.incomeBg,
+                    label: l10n.currentSypBalanceLabel,
+                    amount: currentSypText,
+                    equivalent: currentSypEqText,
+                    isNegative: wallet.walletSYP < 0,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
 
           // Compact Monthly Income vs. Spent Row
           Row(
