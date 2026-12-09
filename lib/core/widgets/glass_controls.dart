@@ -352,6 +352,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     this.width,
     this.selectedColor,
     this.directionLocked = false,
+    this.frostedGlassBackground = false,
     super.key,
   });
 
@@ -363,6 +364,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
   final double? width;
   final Color? selectedColor;
   final bool directionLocked;
+  final bool frostedGlassBackground;
 
   @override
   Widget build(BuildContext context) {
@@ -388,6 +390,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
       width: width,
       selectedColor: selectedColor,
       directionLocked: directionLocked,
+      frostedGlassBackground: frostedGlassBackground,
     );
   }
 }

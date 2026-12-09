@@ -1,6 +1,7 @@
 import 'package:expense_tracker/core/constants/app_assets.dart';
 import 'package:expense_tracker/core/constants/app_constants.dart';
 import 'package:expense_tracker/core/l10n/app_localizations.dart';
+import 'package:expense_tracker/core/platform/platform_liquid_glass.dart';
 import 'package:expense_tracker/core/router/app_router.dart';
 import 'package:expense_tracker/core/sync/offline_sync_engine.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
@@ -256,6 +257,7 @@ class _ExchangesPageState extends State<ExchangesPage>
                         expand: true,
                         selected: _filter,
                         selectedColor: tokens.primary,
+                        frostedGlassBackground: true,
                         onChanged: (next) => setState(() => _filter = next),
                         segments: [
                           GlassSegment(
@@ -431,11 +433,13 @@ class _PinnedExchangeFilterDelegate extends SliverPersistentHeaderDelegate {
     double shrinkOffset,
     bool overlapsContent,
   ) {
+    final useBackdropScrim =
+        overlapsContent && PlatformLiquidGlass.isIos(context);
     return Container(
       height: height,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        gradient: overlapsContent
+        gradient: useBackdropScrim
             ? LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,

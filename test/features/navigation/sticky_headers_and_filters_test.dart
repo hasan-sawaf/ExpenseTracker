@@ -380,6 +380,27 @@ void main() {
     if (summaryCard.evaluate().isNotEmpty) {
       expect(tester.getTopLeft(summaryCard).dy, lessThan(0));
     }
+
+    // Android: Exchange pinned switch (All | Available | Completed) uses a
+    // frosted BackdropFilter glass track like the bottom navigation bar.
+    expect(
+      find.descendant(
+        of: pinnedBar,
+        matching: find.byType(BackdropFilter),
+      ),
+      findsOneWidget,
+    );
+
+    // Other switch controls (e.g. Overview's period switch) remain unchanged.
+    await tester.pumpWidget(_wrapPage(const OverviewPage()));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('overview_fixed_header')),
+        matching: find.byType(BackdropFilter),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets(

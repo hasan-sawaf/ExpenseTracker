@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:expense_tracker/core/theme/app_theme.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart'
@@ -19,6 +21,7 @@ class AndroidGlassSegmentedControl<T> extends StatefulWidget {
     this.width,
     this.selectedColor,
     this.directionLocked = false,
+    this.frostedGlassBackground = false,
     super.key,
   });
 
@@ -30,6 +33,7 @@ class AndroidGlassSegmentedControl<T> extends StatefulWidget {
   final double? width;
   final Color? selectedColor;
   final bool directionLocked;
+  final bool frostedGlassBackground;
 
   @override
   State<AndroidGlassSegmentedControl<T>> createState() =>
@@ -170,22 +174,35 @@ class _AndroidGlassSegmentedControlState<T>
           : const [Color(0xFFFFFFFF), Color(0xFFF8FAFC)];
     }
 
-    final Widget track = Container(
+    final pillRadius = BorderRadius.circular(GlassThemeTokens.pillRadius);
+    final trackDecoration = widget.frostedGlassBackground
+        ? BoxDecoration(
+            borderRadius: pillRadius,
+            border: Border.all(color: tokens.glassBorder),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [tokens.glassGradientStart, tokens.glassGradientEnd],
+            ),
+          )
+        : BoxDecoration(
+            color: isDark
+                ? const Color(0xB8141E30)
+                : const Color(0xB8E2E8F0).withValues(alpha: 0.62),
+            borderRadius: pillRadius,
+            border: Border.all(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.12)
+                  : Colors.white.withValues(alpha: 0.85),
+              width: 0.9,
+            ),
+          );
+
+    final Widget trackInner = Container(
       height: trackHeight,
       width: widget.expand ? double.infinity : (widget.width ?? count * 84.0),
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: isDark
-            ? const Color(0xB8141E30)
-            : const Color(0xB8E2E8F0).withValues(alpha: 0.62),
-        borderRadius: BorderRadius.circular(GlassThemeTokens.pillRadius),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.12)
-              : Colors.white.withValues(alpha: 0.85),
-          width: 0.9,
-        ),
-      ),
+      decoration: trackDecoration,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final innerWidth = constraints.maxWidth;
@@ -361,6 +378,30 @@ class _AndroidGlassSegmentedControlState<T>
         },
       ),
     );
+
+    final Widget track = widget.frostedGlassBackground
+        ? RepaintBoundary(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: pillRadius,
+                boxShadow: [
+                  BoxShadow(
+                    color: tokens.shadowColor,
+                    blurRadius: 22,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: pillRadius,
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                  child: trackInner,
+                ),
+              ),
+            ),
+          )
+        : trackInner;
 
     return Directionality(
       textDirection: TextDirection.ltr,
