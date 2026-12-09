@@ -214,7 +214,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get toastConversionDeleted => 'تم حذف عملية التصريف';
 
   @override
-  String get addTransaction => 'إضافة عملية جديدة';
+  String get addTransaction => 'إضافة عملية';
 
   @override
   String get addPageSubtitle =>

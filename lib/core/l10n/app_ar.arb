@@ -286,7 +286,7 @@
   "@toastConversionDeleted": {
     "description": "Toast Conversion Deleted: Exchange removed"
   },
-  "addTransaction": "إضافة عملية جديدة",
+  "addTransaction": "إضافة عملية",
   "@addTransaction": {
     "description": "Add Transaction: Add Transaction"
   },
