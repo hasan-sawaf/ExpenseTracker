@@ -17,7 +17,6 @@ import 'package:expense_tracker/features/overview/presentation/controllers/overv
 import 'package:expense_tracker/features/overview/presentation/widgets/cash_flow_chart_card.dart';
 import 'package:expense_tracker/features/overview/presentation/widgets/category_flow_card.dart';
 import 'package:expense_tracker/features/settings/presentation/controllers/app_settings_controller.dart';
-import 'package:expense_tracker/features/settings/presentation/widgets/exchange_rate_sheet.dart';
 import 'package:expense_tracker/features/transaction_history/presentation/controllers/transactions_controller.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/cash_wallet_entity.dart';
 import 'package:expense_tracker/features/transactions/domain/entities/monthly_summary_entity.dart';
@@ -792,7 +791,6 @@ class _OverviewPageState extends State<OverviewPage>
                       languageCode: lang,
                       l10n: l10n,
                       onCurrencyChanged: settingsCtrl.setBalanceCurrency,
-                      onRateTap: () => ExchangeRateSheet.show(context),
                     ),
                   const SizedBox(height: 14),
 
@@ -1068,7 +1066,6 @@ class _HeroNetBalanceCard extends StatelessWidget {
     required this.languageCode,
     required this.l10n,
     required this.onCurrencyChanged,
-    required this.onRateTap,
   });
 
   final MonthlySummaryEntity? summary;
@@ -1078,7 +1075,6 @@ class _HeroNetBalanceCard extends StatelessWidget {
   final String languageCode;
   final AppLocalizations l10n;
   final ValueChanged<CurrencyCode> onCurrencyChanged;
-  final VoidCallback onRateTap;
 
   @override
   Widget build(BuildContext context) {
@@ -1205,40 +1201,6 @@ class _HeroNetBalanceCard extends StatelessWidget {
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.8,
                 color: combinedNumeric < 0 ? tokens.danger : tokens.textPrimary,
-              ),
-            ),
-          ),
-          const SizedBox(height: 5),
-
-          // Tappable Conversion Rate Caption
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: InkWell(
-              onTap: onRateTap,
-              borderRadius: BorderRadius.circular(999),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      LucideIcons.arrowLeftRight,
-                      size: 12,
-                      color: tokens.primary,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      l10n.convertedAtRateHint(
-                        AppFormatters.formatRate(dailyRate),
-                      ),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: tokens.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
               ),
             ),
           ),

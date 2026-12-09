@@ -16,7 +16,8 @@ const _items = [
 void main() {
   tearDown(() => PlatformLiquidGlass.isIosNativeOverride = null);
 
-  testWidgets('hold & slide moves lens without navigating; release commits',
+  testWidgets(
+      'hold & slide glides lens continuously across intermediate positions without jumping; release commits',
       (tester) async {
     final selected = <int>[];
     await tester.pumpWidget(
@@ -40,15 +41,29 @@ void main() {
     final lens = find.byKey(const ValueKey('android_nav_lens'));
     final startX = tester.getCenter(lens).dx;
     final oneC = tester.getCenter(find.text('One'));
+    final twoC = tester.getCenter(find.text('Two'));
     final threeC = tester.getCenter(find.text('Three'));
 
     final g = await tester.startGesture(oneC);
     await tester.pump();
+
+    // Slide smoothly halfway between One and Two -> lens must occupy continuous
+    // intermediate coordinates rather than snapping strictly to Tab 0 or Tab 1.
+    final halfwayOneToTwo = Offset((oneC.dx + twoC.dx) * 0.5, oneC.dy);
+    await g.moveTo(halfwayOneToTwo);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 220));
+    final midX = tester.getCenter(lens).dx;
+    expect(midX, greaterThan(startX + 15));
+    expect(midX, lessThan(twoC.dx - 15));
+    expect(selected, isEmpty);
+
+    // Continue sliding to Three -> lens follows without navigating.
     await g.moveTo(threeC);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(tester.getCenter(lens).dx, greaterThan(startX + 50));
-    expect(selected, isEmpty); // sliding alone never navigates
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(tester.getCenter(lens).dx, greaterThan(twoC.dx + 40));
+    expect(selected, isEmpty);
 
     await g.up();
     await tester.pumpAndSettle();
@@ -57,12 +72,14 @@ void main() {
     // Cancelled touch leaves page untouched.
     final g2 = await tester.startGesture(oneC);
     await g2.moveTo(threeC);
+    await tester.pump(const Duration(milliseconds: 16));
     await g2.cancel();
     await tester.pumpAndSettle();
     expect(selected, [2]);
 
     // Plain tap still works.
     await tester.tap(find.text('Two'));
+    await tester.pumpAndSettle();
     expect(selected, [2, 1]);
   });
 }

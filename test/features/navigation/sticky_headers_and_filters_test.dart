@@ -829,12 +829,14 @@ void main() {
       final balancesRowFinder =
           find.byKey(const ValueKey('overview_current_balances_row'));
 
-      // 1. All Time (default): Current USD & Current SYP ARE displayed (93,500 SYP).
+      // 1. All Time (default): Current USD & Current SYP ARE displayed (93,500 SYP),
+      //    and the "Combined at 1$ = ..." rate caption is absent.
       expect(ctx.overviewCtrl.scope.value, BalancePeriodScope.allTime);
       expect(balancesRowFinder, findsOneWidget);
       expect(find.text('Current USD'), findsOneWidget);
       expect(find.text('Current SYP'), findsOneWidget);
       expect(find.text('93,500 SYP'), findsOneWidget);
+      expect(find.textContaining('Combined at'), findsNothing);
 
       // 2. Month scope (Dec 2026): shows -70,000 Net Balance, hides Current USD / Current SYP.
       ctx.overviewCtrl.selectMonth(2026, 12);

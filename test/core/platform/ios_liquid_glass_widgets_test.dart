@@ -1667,6 +1667,33 @@ void main() {
           ),
           findsOneWidget,
         );
+
+        // Profile tab (`currentIndex == 4`) hides BOTH the Daily Exchange Rate
+        // pill and the Refresh button on both Android and iOS, while keeping
+        // them on Overview/Add/Exchange/History (0..3).
+        for (final isIos in [false, true]) {
+          PlatformLiquidGlass.isIosNativeOverride = isIos;
+          await tester.pumpWidget(
+            _wrapTestApp(
+              child: Theme(
+                data: AppTheme.light().copyWith(
+                  platform: isIos ? TargetPlatform.iOS : TargetPlatform.android,
+                ),
+                child: const AppShellHeader(
+                  currentIndex: 4,
+                  showBrand: true,
+                  hideNativeChrome: false,
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+          expect(find.byKey(const ValueKey('app_header_refresh_btn')), findsNothing);
+          expect(find.textContaining(r'1$ ='), findsNothing);
+          expect(find.byType(NativeLiquidGlassButton), findsNothing);
+          expect(find.byType(AndroidGlassButton), findsNothing);
+          expect(find.byType(AndroidGlassIconButton), findsNothing);
+        }
       },
     );
 

@@ -337,52 +337,54 @@ class AppShellHeader extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-
             // Clean Tappable Exchange Rate Pill + Global Refresh Icon Button.
-            // - iOS 26/27: genuine native Apple Liquid Glass (`UIButton.Configuration.glass()`).
-            // - Android / Desktop: matching Material 3 circular/pill glass theme.
-            // Both unmount cleanly behind the frozen UIWindow snapshot whenever
-            // a modal covers the shell (zero background UiKitViews behind sheets).
-            NativeGlassScope(
-              allowNativeViews: !hideNativeChrome,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Semantics(
-                    label: l10n.todayRateLabel,
-                    button: true,
-                    child: Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: AppGlassButton(
-                        label:
-                            '1\$ = ${AppFormatters.formatRate(dailyRate, sypDenomination: sypUnit)}',
-                        icon: LucideIcons.arrowLeftRight,
-                        sfSymbol: 'arrow.left.arrow.right',
-                        onPressed: () => ExchangeRateSheet.show(context),
-                        variant: AppGlassButtonVariant.glass,
-                        height: 38,
-                        expand: false,
-                        fontSize: 13,
-                        borderRadius: GlassThemeTokens.pillRadius,
-                        horizontalPadding: 13,
+            // Omitted on the Profile tab (`currentIndex == 4`) so Profile keeps a
+            // distraction-free header (while Profile body already surfaces Quick
+            // Exchange Rate). On all other tabs, keep both controls intact.
+            if (currentIndex == 4)
+              const SizedBox(height: 38)
+            else ...[
+              const SizedBox(width: 8),
+              NativeGlassScope(
+                allowNativeViews: !hideNativeChrome,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Semantics(
+                      label: l10n.todayRateLabel,
+                      button: true,
+                      child: Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: AppGlassButton(
+                          label:
+                              '1\$ = ${AppFormatters.formatRate(dailyRate, sypDenomination: sypUnit)}',
+                          icon: LucideIcons.arrowLeftRight,
+                          sfSymbol: 'arrow.left.arrow.right',
+                          onPressed: () => ExchangeRateSheet.show(context),
+                          variant: AppGlassButtonVariant.glass,
+                          height: 38,
+                          expand: false,
+                          fontSize: 13,
+                          borderRadius: GlassThemeTokens.pillRadius,
+                          horizontalPadding: 13,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  AppGlassIconButton(
-                    key: const ValueKey('app_header_refresh_btn'),
-                    icon: LucideIcons.refreshCw,
-                    sfSymbol: 'arrow.clockwise',
-                    tooltip: l10n.refreshAppTooltip,
-                    size: 38,
-                    iconSize: 16.5,
-                    isLoading: isRefreshing,
-                    onPressed: () => _handleRefresh(context, refreshCtrl),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    AppGlassIconButton(
+                      key: const ValueKey('app_header_refresh_btn'),
+                      icon: LucideIcons.refreshCw,
+                      sfSymbol: 'arrow.clockwise',
+                      tooltip: l10n.refreshAppTooltip,
+                      size: 38,
+                      iconSize: 16.5,
+                      isLoading: isRefreshing,
+                      onPressed: () => _handleRefresh(context, refreshCtrl),
+                    ),
+                  ],
+                ),
               ),
-            ),
+            ],
           ],
         ),
       );
