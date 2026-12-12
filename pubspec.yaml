@@ -86,6 +86,7 @@ flutter:
     - assets/illustrations/onboarding/
     - assets/illustrations/empty_states/
     - assets/illustrations/auth/
+    - shorebird.yaml
   fonts:
     - family: Cairo
       fonts:
