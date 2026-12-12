@@ -420,7 +420,9 @@ class OfflineSyncEngine extends GetxController with WidgetsBindingObserver {
           );
           _refreshPendingCount(uid);
           lastSyncError.value = e.toString();
-          status.value = isOnline ? SyncStatus.error : SyncStatus.offline;
+          status.value = (!isOnline || _isNetworkUnavailableError(e))
+              ? SyncStatus.offline
+              : SyncStatus.error;
           _scheduleRetry(uid, epoch, nextRetry);
           return;
         }
@@ -428,20 +430,32 @@ class OfflineSyncEngine extends GetxController with WidgetsBindingObserver {
 
       if (!_isAuthorizedSession(uid, epoch)) return;
 
+      var reachedServer = ops.isNotEmpty;
+
       // Hydrate cloud daily rate once per session if no local rate update is queued.
       if (!_profileHydratedForSession && !_hasPendingProfileOp(uid)) {
         _profileHydratedForSession = true;
         try {
           final remoteRate = await gateway.fetchUserDailyRate(uid);
+          reachedServer = true;
           if (_isAuthorizedSession(uid, epoch) &&
               remoteRate != null &&
               remoteRate > 0 &&
               !_hasPendingProfileOp(uid)) {
             await onRemoteDailyRateFetched?.call(uid, remoteRate);
           }
-        } catch (_) {
+        } catch (e) {
           // Non-fatal: local rate remains authoritative offline.
           _profileHydratedForSession = false;
+          if (!reachedServer && _isNetworkUnavailableError(e)) {
+            if (_isAuthorizedSession(uid, epoch)) {
+              status.value = SyncStatus.offline;
+              if (_remoteSnapshotSub == null) {
+                _attachRemoteListener(uid, epoch);
+              }
+            }
+            return;
+          }
         }
       }
 
@@ -658,6 +672,15 @@ class OfflineSyncEngine extends GetxController with WidgetsBindingObserver {
     if (error is NotFoundException) return true;
     if (error is FirestoreDataException && error.code == 'not-found') {
       return true;
+    }
+    return false;
+  }
+
+  bool _isNetworkUnavailableError(Object error) {
+    if (error is TimeoutException) return true;
+    if (error is FirestoreDataException) {
+      return error.code == 'unavailable' ||
+          error.code == 'deadline-exceeded';
     }
     return false;
   }

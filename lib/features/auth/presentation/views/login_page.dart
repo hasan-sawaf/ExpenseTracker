@@ -2,6 +2,7 @@ import 'package:expense_tracker/core/l10n/app_localizations.dart';
 import 'package:expense_tracker/core/router/app_router.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/widgets/app_glass_button.dart';
+import 'package:expense_tracker/core/widgets/app_version_footer.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
 import 'package:expense_tracker/core/widgets/glass_text_field.dart';
 import 'package:expense_tracker/features/auth/presentation/controllers/auth_controller.dart';
@@ -192,27 +193,34 @@ class _LoginPageState extends State<LoginPage> {
             ],
           ),
         ),
-        footer: Wrap(
-          alignment: WrapAlignment.center,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 6,
+        footer: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              l10n.authNoAccountPrompt,
-              style: TextStyle(fontSize: 14, color: tokens.textMuted),
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              children: [
+                Text(
+                  l10n.authNoAccountPrompt,
+                  style: TextStyle(fontSize: 14, color: tokens.textMuted),
+                ),
+                AppGlassButton(
+                  label: l10n.authCreateAccountBtn,
+                  variant: AppGlassButtonVariant.plain,
+                  tint: tokens.primary,
+                  height: 34,
+                  expand: false,
+                  fontSize: 14,
+                  horizontalPadding: 6,
+                  onPressed: isBusy
+                      ? null
+                      : () => _openAuthSubpage(AppRoutes.register),
+                ),
+              ],
             ),
-            AppGlassButton(
-              label: l10n.authCreateAccountBtn,
-              variant: AppGlassButtonVariant.plain,
-              tint: tokens.primary,
-              height: 34,
-              expand: false,
-              fontSize: 14,
-              horizontalPadding: 6,
-              onPressed: isBusy
-                  ? null
-                  : () => _openAuthSubpage(AppRoutes.register),
-            ),
+            const SizedBox(height: 16),
+            const AppVersionFooter(),
           ],
         ),
       );

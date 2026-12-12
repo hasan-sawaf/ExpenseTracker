@@ -29,7 +29,7 @@ class ConnectivityMonitor extends GetxController {
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   StreamSubscription<bool>? _overrideSub;
   Timer? _debounceTimer;
-  bool _initialized = false;
+  Future<void>? _initFuture;
 
   /// Emits whenever debounced online state actually changes.
   Stream<bool> get onStatusChanged => _statusController.stream;
@@ -40,10 +40,16 @@ class ConnectivityMonitor extends GetxController {
     unawaited(initialize());
   }
 
-  Future<void> initialize() async {
-    if (_initialized) return;
-    _initialized = true;
+  /// Ensures initial connectivity state has been checked before returning.
+  ///
+  /// Concurrent callers (e.g. `onInit()` + `await connectivityMonitor.initialize()`)
+  /// share the exact same in-flight Future so startup never proceeds with a stale
+  /// `isOnline == true` value when the device launched offline.
+  Future<void> initialize() {
+    return _initFuture ??= _performInitialize();
+  }
 
+  Future<void> _performInitialize() async {
     final override = overrideStream;
     if (override != null) {
       _overrideSub = override.listen(_scheduleUpdate);
@@ -51,10 +57,12 @@ class ConnectivityMonitor extends GetxController {
     }
 
     try {
-      final initial = await _connectivity.checkConnectivity();
+      final initial = await _connectivity
+          .checkConnectivity()
+          .timeout(const Duration(seconds: 2));
       _applyImmediate(_isAnyConnected(initial));
     } catch (_) {
-      // Keep default state if platform connectivity check isn't supported.
+      // Keep default state if platform connectivity check isn't supported or times out.
     }
 
     _connectivitySub = _connectivity.onConnectivityChanged.listen((results) {

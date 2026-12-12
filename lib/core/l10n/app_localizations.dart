@@ -2119,6 +2119,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notes cannot exceed 500 characters.'**
   String get validationNotesTooLong;
+
+  /// Short label displayed before the application semantic version number in footers
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get appVersionLabel;
 }
 
 class _AppLocalizationsDelegate

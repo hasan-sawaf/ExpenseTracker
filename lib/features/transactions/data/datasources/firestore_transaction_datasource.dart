@@ -42,6 +42,13 @@ class FirestoreTransactionDataSource
   }
 
   FirestoreDataException _mapDataError(Object error, String fallbackMessage) {
+    if (error is TimeoutException) {
+      debugPrint('Cloud storage timeout: $error');
+      return const FirestoreDataException(
+        'No internet connection. Please try again when online.',
+        code: 'deadline-exceeded',
+      );
+    }
     if (error is FirebaseException) {
       debugPrint('Cloud storage error [${error.code}]: ${error.message}');
       switch (error.code) {
@@ -249,7 +256,9 @@ class FirestoreTransactionDataSource
     if (normalizedUid.isEmpty) return;
     try {
       final docRef = _userDoc(normalizedUid);
-      final existing = await docRef.get();
+      final existing = await docRef
+          .get(const GetOptions(source: Source.server))
+          .timeout(const Duration(seconds: 10));
       final prev = existing.data() ?? const <String, dynamic>{};
 
       // Write a strictly allowlisted full document so any deprecated legacy
@@ -293,7 +302,7 @@ class FirestoreTransactionDataSource
         cleanDoc['defaultDailyRate'] = nextRate;
       }
 
-      await docRef.set(cleanDoc);
+      await docRef.set(cleanDoc).timeout(const Duration(seconds: 10));
     } catch (e) {
       throw _mapDataError(e, 'Could not sync profile preferences.');
     }
@@ -304,7 +313,9 @@ class FirestoreTransactionDataSource
     final normalizedUid = uid.trim();
     if (normalizedUid.isEmpty) return null;
     try {
-      final snap = await _userDoc(normalizedUid).get();
+      final snap = await _userDoc(normalizedUid)
+          .get(const GetOptions(source: Source.server))
+          .timeout(const Duration(seconds: 6));
       if (!snap.exists) return null;
       final rate = (snap.data()?['defaultDailyRate'] as num?)?.toDouble();
       return (rate != null && rate > 0) ? rate : null;
@@ -318,7 +329,10 @@ class FirestoreTransactionDataSource
     final normalizedUid = uid.trim();
     if (normalizedUid.isEmpty) return const Stream<double?>.empty();
 
-    return _userDoc(normalizedUid).snapshots().map((snap) {
+    return _userDoc(normalizedUid)
+        .snapshots()
+        .where((snap) => !snap.metadata.isFromCache)
+        .map((snap) {
       if (!snap.exists) return null;
       final rate = (snap.data()?['defaultDailyRate'] as num?)?.toDouble();
       return (rate != null && rate > 0) ? rate : null;
@@ -333,6 +347,10 @@ class FirestoreTransactionDataSource
     return _txCollection(normalizedUid)
         .orderBy('date', descending: true)
         .snapshots()
+        // Never treat Firestore's empty local cache snapshot (with persistence
+        // disabled) as authoritative server state — otherwise launching offline
+        // or on Wi-Fi without internet would reconcile `[]` and wipe Hive cache.
+        .where((snap) => !snap.metadata.isFromCache)
         .map((snap) {
       unawaited(_maybeSanitizeLegacyDocs(normalizedUid, snap));
       return snap.docs.map(_fromDoc).toList();
@@ -351,7 +369,9 @@ class FirestoreTransactionDataSource
       }
 
       final docRef = _txCollection(normalizedUid).doc(transaction.id);
-      final existing = await docRef.get();
+      final existing = await docRef
+          .get(const GetOptions(source: Source.server))
+          .timeout(const Duration(seconds: 10));
 
       final isUsdIncome = transaction.type == TransactionType.income &&
           transaction.currency == CurrencyCode.usd;
@@ -391,7 +411,7 @@ class FirestoreTransactionDataSource
             : FieldValue.serverTimestamp();
       }
 
-      await docRef.set(payload);
+      await docRef.set(payload).timeout(const Duration(seconds: 10));
     } on AppException {
       rethrow;
     } catch (e) {
@@ -409,7 +429,10 @@ class FirestoreTransactionDataSource
       if (normalizedUid.isEmpty) {
         throw const ValidationException('Sign in required to sync data.');
       }
-      await _txCollection(normalizedUid).doc(transactionId).delete();
+      await _txCollection(normalizedUid)
+          .doc(transactionId)
+          .delete()
+          .timeout(const Duration(seconds: 10));
     } on AppException {
       rethrow;
     } catch (e) {
@@ -442,6 +465,7 @@ class FirestoreTransactionDataSource
         )
         .orderBy('date', descending: true)
         .snapshots()
+        .where((snap) => !snap.metadata.isFromCache)
         .map((snap) => snap.docs.map(_fromDoc).toList());
   }
 

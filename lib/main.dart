@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:expense_tracker/app.dart';
 import 'package:expense_tracker/core/config/env_config.dart';
 import 'package:expense_tracker/core/di/app_bindings.dart';
+import 'package:expense_tracker/core/platform/app_version_service.dart';
 import 'package:expense_tracker/core/platform/platform_liquid_glass.dart';
 import 'package:expense_tracker/core/security/secure_storage_service.dart';
 import 'package:expense_tracker/core/theme/app_theme.dart';
@@ -18,7 +21,11 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // 0. Detect iOS major version once for native iOS 26/27+ Liquid Glass gating
-  await PlatformLiquidGlass.initialize();
+  //    and read native app version string (`X.Y.Z`) without blocking startup.
+  await Future.wait([
+    PlatformLiquidGlass.initialize(),
+    AppVersionService.initialize(),
+  ]);
 
   // 1. Load environment configuration (API keys, project IDs, emulator settings) from `.env`
   await EnvConfig.load();
@@ -57,19 +64,20 @@ Future<void> main() async {
         );
       }
 
-      // Preserve any already-authenticated session across restarts without anonymous auto-login.
+      // Preserve any already-authenticated session across restarts without
+      // blocking startup on a network token refresh (which hangs on Wi-Fi with
+      // no internet and freezes the native launch splash screen).
       final existingUser = FirebaseAuth.instance.currentUser;
       if (existingUser != null && !existingUser.isAnonymous) {
         try {
-          final token = await existingUser.getIdToken();
           await secureStorage.saveAuthSession(
             uid: existingUser.uid,
-            idToken: token,
             email: existingUser.email,
           );
         } catch (_) {
-          // Offline startup with persisted session is valid; token refreshes when online.
+          // Non-fatal local keystore warning.
         }
+        unawaited(_refreshIdTokenInBackground(existingUser, secureStorage));
       }
 
       useCloudBackend = true;
@@ -86,4 +94,22 @@ Future<void> main() async {
   // screen (Login / Overview) renders so labels & titles never flash system font.
   await AppTheme.preloadFonts();
   runApp(const MoneyTrackerApp());
+}
+
+Future<void> _refreshIdTokenInBackground(
+  User user,
+  SecureStorageService secureStorage,
+) async {
+  try {
+    final token = await user.getIdToken().timeout(const Duration(seconds: 6));
+    if (token != null && token.isNotEmpty) {
+      await secureStorage.saveAuthSession(
+        uid: user.uid,
+        idToken: token,
+        email: user.email,
+      );
+    }
+  } catch (_) {
+    // Offline or dead-Wi-Fi startup is valid; token refreshes automatically when online.
+  }
 }

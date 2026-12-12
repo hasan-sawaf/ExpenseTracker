@@ -4,6 +4,7 @@ import 'package:expense_tracker/core/sync/offline_sync_engine.dart';
 import 'package:expense_tracker/core/theme/glass_tokens.dart';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:expense_tracker/core/widgets/app_glass_button.dart';
+import 'package:expense_tracker/core/widgets/app_version_footer.dart';
 import 'package:expense_tracker/core/widgets/glass_card.dart';
 import 'package:expense_tracker/core/widgets/glass_confirm_dialog.dart';
 import 'package:expense_tracker/core/widgets/glass_controls.dart';
@@ -551,6 +552,8 @@ class _ProfilePageState extends State<ProfilePage>
                     ? null
                     : () => _confirmDeleteAccount(context),
               ),
+              const SizedBox(height: 22),
+              const AppVersionFooter(),
             ],
           );
         }),

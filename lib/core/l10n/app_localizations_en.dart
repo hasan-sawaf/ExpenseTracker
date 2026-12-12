@@ -1104,4 +1104,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get validationNotesTooLong => 'Notes cannot exceed 500 characters.';
+
+  @override
+  String get appVersionLabel => 'Version';
 }

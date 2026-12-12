@@ -84,7 +84,13 @@ class FirebaseAuthService {
       String? token;
       final cloudUser = _auth?.currentUser;
       if (cloudUser != null && !cloudUser.isAnonymous) {
-        token = await cloudUser.getIdToken();
+        try {
+          token = await cloudUser
+              .getIdToken()
+              .timeout(const Duration(seconds: 6));
+        } catch (_) {
+          // Non-fatal if token refresh fails or times out on dead Wi-Fi.
+        }
       }
       await secureStorage.saveAuthSession(
         uid: user.uid,

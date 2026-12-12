@@ -1098,4 +1098,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get validationNotesTooLong => 'لا يمكن أن تتجاوز الملاحظات 500 حرف.';
+
+  @override
+  String get appVersionLabel => 'الإصدار';
 }

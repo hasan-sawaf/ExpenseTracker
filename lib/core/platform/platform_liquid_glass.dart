@@ -42,7 +42,9 @@ abstract final class PlatformLiquidGlass {
     if (kIsWeb || !Platform.isIOS) return;
 
     try {
-      final info = await DeviceInfoPlugin().iosInfo;
+      final info = await DeviceInfoPlugin()
+          .iosInfo
+          .timeout(const Duration(seconds: 2));
       final firstSegment = info.systemVersion.split('.').first;
       _iosMajorVersion = int.tryParse(firstSegment);
     } catch (_) {

@@ -25,6 +25,9 @@ import UIKit
     ExpenseTrackerBackdropSnapshot.attach(
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     )
+    ExpenseTrackerAppInfoChannel.attach(
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
   }
 }
 
@@ -1952,5 +1955,30 @@ fileprivate enum ExpenseTrackerBackdropSnapshot {
       return key
     }
     return windows.first(where: { !$0.isHidden })
+  }
+}
+
+// MARK: - Native App Version Channel (`expense_tracker/app_info`)
+
+fileprivate enum ExpenseTrackerAppInfoChannel {
+  private static var channels: [FlutterMethodChannel] = []
+
+  static func attach(binaryMessenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(
+      name: "expense_tracker/app_info",
+      binaryMessenger: binaryMessenger
+    )
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "getAppVersion":
+        let version = Bundle.main.object(
+          forInfoDictionaryKey: "CFBundleShortVersionString"
+        ) as? String
+        result(version)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    channels.append(channel)
   }
 }

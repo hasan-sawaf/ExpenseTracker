@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:expense_tracker/core/error/exceptions.dart';
 import 'package:expense_tracker/core/security/secure_storage_service.dart';
 import 'package:expense_tracker/core/storage/account_hive_storage.dart';
@@ -19,6 +20,8 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockCloudGateway extends Mock implements CloudSyncGateway {}
+
+class _MockConnectivity extends Mock implements Connectivity {}
 
 Uint8List _testKeyFor(String uidHash) {
   final seed = utf8.encode(uidHash);
@@ -322,5 +325,108 @@ void main() {
       isCloudAccount: true,
     );
     expect(syncEngine.isInitialCloudLoading.value, isFalse);
+  });
+
+  test('ConnectivityMonitor.initialize awaits in-flight checkConnectivity started in onInit', () async {
+    final mockConnectivity = _MockConnectivity();
+    final checkCompleter = Completer<List<ConnectivityResult>>();
+    when(mockConnectivity.checkConnectivity)
+        .thenAnswer((_) => checkCompleter.future);
+    when(() => mockConnectivity.onConnectivityChanged)
+        .thenAnswer((_) => const Stream<List<ConnectivityResult>>.empty());
+
+    final monitor = ConnectivityMonitor(
+      connectivity: mockConnectivity,
+      initialOnline: true,
+      debounceDuration: Duration.zero,
+    );
+    // Simulates Get.put(ConnectivityMonitor()) calling onInit() before await initialize().
+    monitor.onInit();
+
+    var initCompleted = false;
+    final initFuture = monitor.initialize().then((_) => initCompleted = true);
+
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(initCompleted, isFalse);
+
+    // Device launched with Wi-Fi disconnected -> checkConnectivity resolves to none.
+    checkCompleter.complete(const [ConnectivityResult.none]);
+    await initFuture;
+
+    expect(initCompleted, isTrue);
+    expect(monitor.isOnline.value, isFalse);
+    monitor.onClose();
+  });
+
+  test('preserves cached Hive data on dead Wi-Fi (no internet) and reconciles once internet returns', () async {
+    // 1. Seed existing cached transactions from a previous online session
+    final cachedIncome = TransactionEntity(
+      id: 'tx_cached_income',
+      title: '',
+      type: TransactionType.income,
+      amount: 500,
+      currency: CurrencyCode.usd,
+      category: TransactionCategory.salary,
+      date: DateTime.utc(2026, 12, 1),
+    );
+    final cachedExpense = TransactionEntity(
+      id: 'tx_cached_expense',
+      title: 'Groceries',
+      type: TransactionType.expense,
+      amount: 150000,
+      currency: CurrencyCode.syp,
+      date: DateTime.utc(2026, 12, 2),
+    );
+    await storage.putTransaction('uid_1', cachedIncome);
+    await storage.putTransaction('uid_1', cachedExpense);
+    await storage.saveLastSyncedAt('uid_1', DateTime.utc(2026, 12, 2));
+    await syncEngine.stopAndDetach();
+
+    // 2. Cold launch while connected to Wi-Fi that has NO internet:
+    //    - Connectivity reports online (Wi-Fi interface is UP)
+    //    - Remote profile fetch times out (deadline-exceeded)
+    //    - watchTransactionsForUid filters out Firestore isFromCache snapshots,
+    //      so cloudStream emits nothing while internet is unavailable.
+    when(() => gateway.fetchUserDailyRate(any())).thenThrow(
+      const FirestoreDataException(
+        'No internet connection. Please try again when online.',
+        code: 'deadline-exceeded',
+      ),
+    );
+
+    netController.add(true);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await storage.openForUser('uid_1');
+
+    syncEngine.startForUser(
+      uid: 'uid_1',
+      sessionEpoch: 20,
+      isCloudAccount: true,
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+
+    // Cached data MUST stay 100% intact (never wiped to 0) and status must be offline
+    final preserved = storage.readTransactions('uid_1');
+    expect(preserved.length, 2);
+    expect(preserved.map((t) => t.id), containsAll(['tx_cached_income', 'tx_cached_expense']));
+    expect(syncEngine.isInitialCloudLoading.value, isFalse);
+    expect(syncEngine.status.value, SyncStatus.offline);
+
+    // 3. Internet returns -> real server snapshot arrives and reconciles smoothly
+    when(() => gateway.fetchUserDailyRate(any())).thenAnswer((_) async => 15000);
+    final serverAdded = TransactionEntity(
+      id: 'tx_server_new',
+      title: 'Coffee',
+      type: TransactionType.expense,
+      amount: 3,
+      currency: CurrencyCode.usd,
+      date: DateTime.utc(2026, 12, 3),
+    );
+    cloudStream.add([cachedIncome, cachedExpense, serverAdded]);
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+
+    final reconciled = storage.readTransactions('uid_1');
+    expect(reconciled.length, 3);
+    expect(syncEngine.status.value, SyncStatus.synced);
   });
 }
